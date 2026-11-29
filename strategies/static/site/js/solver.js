@@ -27,6 +27,9 @@
     prev: document.getElementById("page-prev"),
     next: document.getElementById("page-next"),
     tabCharts: document.getElementById("tab-charts"),
+    compare: document.getElementById("result-compare"),
+    compareNotes: document.getElementById("result-compare-notes"),
+    compareNote: document.getElementById("result-compare-note"),
     tabTable: document.getElementById("tab-table")
   };
 
@@ -108,13 +111,53 @@
 
   /* ------------------------------------------------------------------ charts */
 
+  /* Series colours by slot (the server gives every trace a slot: 0 = the strategy, 1 = RK45,
+     2 = DOP853, or x1..x4 for systems). Checked for colour-blind separation and contrast on the
+     card surface, separately for the light and the dark theme. Line style and marker shape also
+     follow the slot, so the series stay distinguishable without colour. */
+  var SERIES = {
+    light: ["#138a72", "#257de0", "#e0621f", "#8a5a00"],
+    dark: ["#22a886", "#338ced", "#e76624", "#dc6cbc"]
+  };
+
   function chartColors() {
     var dark = document.documentElement.getAttribute("data-bs-theme") === "dark";
     return {
       font: dark ? "#e6edf3" : "#1f2a37",
+      muted: dark ? "#9aa7b4" : "#5b6573",
+      surface: dark ? "#161d26" : "#ffffff",
       grid: dark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)",
-      zero: dark ? "rgba(255,255,255,0.25)" : "rgba(15,23,42,0.25)"
+      zero: dark ? "rgba(255,255,255,0.25)" : "rgba(15,23,42,0.25)",
+      series: dark ? SERIES.dark : SERIES.light
     };
+  }
+
+  function seriesColor(slot) {
+    var list = chartColors().series;
+    return list[(slot || 0) % list.length];
+  }
+
+  function styledTraces(chart) {
+    var c = chartColors();
+    return (chart.traces || []).map(function (trace, index) {
+      var copy = {};
+      Object.keys(trace).forEach(function (key) {
+        if (key !== "slot" && key !== "dash" && key !== "symbol") { copy[key] = trace[key]; }
+      });
+      if (trace.type === "scatter3d") {
+        copy.line = { color: seriesColor(trace.slot), width: 4 };
+        return copy;
+      }
+      var slot = trace.slot === undefined ? index : trace.slot;
+      var color = seriesColor(slot);
+      var onlyMarkers = (trace.mode || "") === "markers";
+      copy.line = { color: color, width: 2, dash: trace.dash || "solid" };
+      copy.marker = {
+        color: color, size: onlyMarkers ? 8 : 6, symbol: trace.symbol || "circle",
+        line: { color: c.surface, width: 1 }
+      };
+      return copy;
+    });
   }
 
   function chartLayout(chart) {
@@ -133,9 +176,24 @@
       font: { color: c.font, family: "Inter, system-ui, sans-serif" },
       margin: { l: 60, r: 20, t: 48, b: 48 },
       hovermode: "closest",
-      legend: { orientation: "h", y: -0.2 },
-      colorway: ["#138a72", "#3b6fd8", "#e07b39", "#a54ec9", "#d64560", "#6b7280"]
+      legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom", font: { color: c.font } },
+      colorway: c.series
     };
+    if ((chart.traces || []).length > 1) {
+      layout.margin.t = 72; /* room for the legend under the title */
+      layout.title.y = 0.97;
+      layout.title.yanchor = "top";
+    }
+    if (chart.hline) {
+      layout.shapes = [{
+        type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: chart.hline.y, y1: chart.hline.y,
+        line: { color: c.muted, width: 1.5, dash: "longdash" }, layer: "below"
+      }];
+      layout.annotations = [{
+        xref: "paper", x: 1, xanchor: "right", yref: "y", y: chart.hline.y, yanchor: "top", yshift: -2,
+        text: chart.hline.label, showarrow: false, font: { size: 12, color: c.muted }
+      }];
+    }
     if (chart.scene) {
       layout.scene = {
         xaxis: axis(chart.scene.xaxis), yaxis: axis(chart.scene.yaxis), zaxis: axis(chart.scene.zaxis)
@@ -144,6 +202,20 @@
     } else {
       layout.xaxis = axis(chart.xaxis);
       layout.yaxis = axis(chart.yaxis);
+      if (layout.yaxis.type === "log") {
+        /* Label only powers of ten (10⁻², 10⁻¹, 10⁰ …); every second one when the data span many decades. */
+        var low = Infinity, high = -Infinity;
+        (chart.traces || []).forEach(function (trace) {
+          (trace.y || []).forEach(function (v) {
+            if (typeof v === "number" && v > 0) { low = Math.min(low, v); high = Math.max(high, v); }
+          });
+        });
+        if (chart.hline) { low = Math.min(low, chart.hline.y); high = Math.max(high, chart.hline.y); }
+        var decades = isFinite(low) ? Math.log10(high) - Math.log10(low) : 0;
+        layout.yaxis.dtick = decades > 8 ? 2 : 1;
+        layout.yaxis.exponentformat = "power";
+        layout.yaxis.minor = { showgrid: false };
+      }
     }
     return layout;
   }
@@ -177,7 +249,7 @@
       div.id = "chart-" + chart.id;
       block.appendChild(div);
       els.charts.appendChild(block);
-      window.Plotly.newPlot(div, chart.traces, chartLayout(chart), plotConfig());
+      window.Plotly.newPlot(div, styledTraces(chart), chartLayout(chart), plotConfig());
     });
   }
 
@@ -185,7 +257,7 @@
     if (!window.Plotly) { return; }
     state.charts.forEach(function (chart) {
       var div = document.getElementById("chart-" + chart.id);
-      if (div) { window.Plotly.relayout(div, chartLayout(chart)); }
+      if (div) { window.Plotly.react(div, styledTraces(chart), chartLayout(chart), plotConfig()); }
     });
   }
 
@@ -280,6 +352,60 @@
       state.tabShown = true;
     }
     renderCharts(result.charts);
+    renderComparison(result.comparison);
+  }
+
+  function renderComparison(table) {
+    if (!els.compare) { return; }
+    if (!table) {
+      els.compare.classList.add("d-none");
+      return;
+    }
+    var head = els.compare.querySelector("thead");
+    var body = els.compare.querySelector("tbody");
+    head.innerHTML = "";
+    body.innerHTML = "";
+    var tr = document.createElement("tr");
+    table.columns.forEach(function (label, index) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = label;
+      if (index > 0) { th.className = "text-end"; }
+      tr.appendChild(th);
+    });
+    head.appendChild(tr);
+    table.rows.forEach(function (row, slot) {
+      var line = document.createElement("tr");
+      row.forEach(function (value, index) {
+        var cell = document.createElement(index === 0 ? "th" : "td");
+        if (index === 0) {
+          cell.scope = "row";
+          var swatch = document.createElement("span");
+          swatch.className = "series-swatch";
+          swatch.setAttribute("data-slot", String(slot));
+          swatch.style.backgroundColor = seriesColor(slot);
+          cell.appendChild(swatch);
+          cell.appendChild(document.createTextNode(value));
+        } else {
+          cell.className = "text-end";
+          cell.textContent = value;
+        }
+        line.appendChild(cell);
+      });
+      body.appendChild(line);
+    });
+    if (els.compareNote) { els.compareNote.textContent = table.note || ""; }
+    var notes = table.notes || [];
+    els.compareNotes.textContent = notes.join(" ");
+    els.compareNotes.classList.toggle("d-none", notes.length === 0);
+    els.compare.classList.remove("d-none");
+  }
+
+  function recolorSwatches() {
+    if (!els.compare) { return; }
+    Array.prototype.forEach.call(els.compare.querySelectorAll(".series-swatch"), function (swatch) {
+      swatch.style.backgroundColor = seriesColor(Number(swatch.getAttribute("data-slot")));
+    });
   }
 
   /* ------------------------------------------------------------------ solving */
@@ -399,6 +525,7 @@
   if (els.next) { els.next.addEventListener("click", function () { state.page += 1; renderTablePage(); }); }
   if (els.tabCharts) { els.tabCharts.addEventListener("shown.bs.tab", resizeCharts); }
   document.addEventListener("themechange", restyleCharts);
+  document.addEventListener("themechange", recolorSwatches);
 
   if (config.result) {
     renderResult(config.result);

@@ -112,6 +112,11 @@ class ProblemForm(forms.Form):
                     choices=[(str(k), str(k)) for k in range(1, MAX_TAYLOR_ORDER + 1)],
                     help_text=gettext_lazy("Order of the Taylor method (k = 1 is Euler's method)."),
                 )
+            if problem.method in ("error", "taylor"):
+                fields["cmp"] = forms.BooleanField(
+                    required=False, label=gettext_lazy("Compare with RK45 and DOP853 (SciPy)"),
+                    widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+                )
             return
 
         fields["t0"] = NumberField(label="t_{0}", help_text=gettext_lazy("Initial time."))
@@ -121,6 +126,10 @@ class ProblemForm(forms.Form):
         fields["d"] = NumberField(
             label=r"\delta_{L}", strictly_positive=True,
             help_text=gettext_lazy("Desired local error level of every step."),
+        )
+        fields["cmp"] = forms.BooleanField(
+            required=False, label=gettext_lazy("Compare with RK45 and DOP853 (SciPy)"),
+            widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
         )
         for i in range(1, n + 1):
             for j in range(1, n + 1):
@@ -144,13 +153,14 @@ class ProblemForm(forms.Form):
             for name in ("d", "k"):
                 if name in self.fields:
                     params.append(self[name])
-            return {"expressions": [self["f"]], "params": params}
+            return {"expressions": [self["f"]], "params": params, "compare": self["cmp"] if "cmp" in self.fields else None}
         n = p.n
         layout = {
             "params": [self[k] for k in ("t0", "a", "b", "hp", "d")],
             "A": [[self[f"a{i}{j}"] for j in range(1, n + 1)] for i in range(1, n + 1)],
             "X0": [self[f"x{i}1"] for i in range(1, n + 1)],
             "expressions": [],
+            "compare": self["cmp"],
         }
         if p.family == "nonlinear":
             layout["expressions"] = [self[f"fi{i}"] for i in range(n)]

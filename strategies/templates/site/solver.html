@@ -125,6 +125,17 @@
               </div>
             {% endfor %}
           </div>
+          {% if layout.compare %}
+            <div class="compare-option mt-3">
+              <div class="form-check mb-0">
+                <input type="checkbox" name="{{ layout.compare.html_name }}" id="{{ layout.compare.auto_id }}" value="on"
+                       class="form-check-input"{% if layout.compare.value %} checked{% endif %}>
+                <label class="form-check-label" for="{{ layout.compare.auto_id }}">{{ layout.compare.label }}</label>
+              </div>
+              <div class="form-text mt-1">{% translate "Solves the same problem with SciPy's adaptive Runge–Kutta methods and shows the realised local error of every step for all three." %}
+                <a href="{% url 'rkdp' %}">{% translate "How do they choose the step?" %}</a></div>
+            </div>
+          {% endif %}
           <p class="form-text mt-3 mb-0"><i class="bi bi-info-circle"></i> {% translate "Decimal comma or point both work (0,5 = 0.5); pi and 1e-3 are accepted." %}</p>
         </div>
 
@@ -161,6 +172,14 @@
           <div class="d-none" id="results">
             <div class="alert alert-info d-none" role="status" id="result-notice"></div>
             <div class="summary-grid mb-3" id="result-summary"></div>
+            <div class="compare-table d-none mb-3" id="result-compare">
+              <h3 class="h6 mb-2">{% translate "Comparison" %}</h3>
+              <div class="table-scroll border rounded">
+                <table class="table table-sm mb-0"><thead></thead><tbody></tbody></table>
+              </div>
+              <p class="form-text mb-0 mt-2" id="result-compare-note"></p>
+              <p class="form-text text-danger mb-0 d-none" id="result-compare-notes"></p>
+            </div>
             <ul class="nav nav-tabs" role="tablist">
               <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="tab-charts" data-bs-toggle="tab" data-bs-target="#pane-charts" type="button" role="tab" aria-controls="pane-charts" aria-selected="true">

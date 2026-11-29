@@ -71,39 +71,39 @@ msgstr "Çözümün varlığı önceden bilinmeyen x' = f(t, x) problemleri içi
 msgid "For x' = f(t, x). Taylor methods of order 1 to 4: the step keeps the local error of every step below δ and the solution inside Picard's rectangle."
 msgstr "x' = f(t, x) için. 1'den 4'e kadar mertebeden Taylor yöntemleri: adım uzunluğu, her adımın yerel hatasını δ'nın altında ve çözümü Picard dikdörtgeninin içinde tutar."
 
-#: catalog.py:179
+#: catalog.py:184
 msgid "The next point stays in the rectangle of Picard's theorem."
 msgstr "Bir sonraki nokta Picard teoreminin dikdörtgeni içinde kalır."
 
-#: catalog.py:180
+#: catalog.py:185
 msgid "The local error of every step stays below δ_L."
 msgstr "Her adımın yerel hatası δ_L'nin altında kalır."
 
-#: catalog.py:181
+#: catalog.py:186
 msgid "Picard's rectangle, shrunk with an error estimate in every step."
 msgstr "Picard dikdörtgeni, her adımda bir hata tahminiyle daraltılır."
 
-#: catalog.py:182
+#: catalog.py:187
 msgid "The local error of every step stays below δ_L, and the solution stays in Picard's rectangle."
 msgstr "Her adımın yerel hatası δ_L'nin altında kalır ve çözüm Picard dikdörtgeninin içinde kalır."
 
-#: catalog.py:187
+#: catalog.py:192
 msgid "Existence and uniqueness of the solution are known."
 msgstr "Çözümün varlığı ve tekliği biliniyor."
 
-#: catalog.py:189
+#: catalog.py:194
 msgid "Existence of the solution need not be known."
 msgstr "Çözümün varlığının bilinmesi gerekmez."
 
-#: catalog.py:190
+#: catalog.py:195
 msgid "f is k + 1 times continuously differentiable."
 msgstr "f, k + 1 kez sürekli türevlenebilir."
 
-#: catalog.py:191
+#: catalog.py:196
 msgid "Constant coefficient matrix A."
 msgstr "Sabit katsayılı A matrisi."
 
-#: catalog.py:192
+#: catalog.py:197
 msgid "φ is continuously differentiable."
 msgstr "φ sürekli türevlenebilir."
 
@@ -127,57 +127,69 @@ msgstr "Lineer sistem"
 msgid "Non-linear system"
 msgstr "Lineer olmayan sistem"
 
-#: catalog.py:230
+#: catalog.py:235
+msgid "Reference methods"
+msgstr "Referans yöntemler"
+
+#: catalog.py:239
 msgid "Project"
 msgstr "Proje"
 
-#: catalog.py:224
+#: catalog.py:229
 msgid "Theory"
 msgstr "Teori"
 
-#: catalog.py:226
+#: catalog.py:231
 msgid "Solver"
 msgstr "Çözücü"
 
-#: catalog.py:232
+#: catalog.py:241
 msgid "Home"
 msgstr "Ana sayfa"
 
-#: catalog.py:233
+#: catalog.py:242
 msgid "About"
 msgstr "Hakkında"
 
-#: charts.py:32
+#: charts.py:100
+msgid "Realised local error / δ"
+msgstr "Gerçekleşen yerel hata / δ"
+
+#: charts.py:45
 msgid "Numerical solution"
 msgstr "Sayısal çözüm"
 
-#: charts.py:33
+#: charts.py:46
 msgid "Step size"
 msgstr "Adım uzunluğu"
 
-#: charts.py:48
+#: charts.py:61
 msgid "Components of the solution"
 msgstr "Çözümün bileşenleri"
 
-#: charts.py:49
+#: charts.py:62
 msgid "Norm of the numerical solution"
 msgstr "Sayısal çözümün normu"
 
-#: charts.py:61
+#: charts.py:74
 msgid "Phase plane"
 msgstr "Faz düzlemi"
 
-#: charts.py:38
+#: charts.py:51
 msgid "Local error bound"
 msgstr "Yerel hata sınırı"
 
-#: charts.py:56
+#: charts.py:69
 msgid "Local error"
 msgstr "Yerel hata"
 
-#: charts.py:67
+#: charts.py:80
 msgid "Trajectory in 3D"
 msgstr "3B yörünge"
+
+#: charts.py:101
+msgid "local error = δ"
+msgstr "yerel hata = δ"
 
 #: context_processors.py:30
 msgid "Gazi University, Ankara, September 2021"
@@ -231,17 +243,21 @@ msgstr "İzin verilen en küçük adım uzunluğu. Adım bunun altına düşerse
 msgid "Must be greater than 0."
 msgstr "0'dan büyük olmalı."
 
-#: forms.py:117
+#: forms.py:122
 msgid "Initial time."
 msgstr "Başlangıç zamanı."
 
-#: forms.py:118
+#: forms.py:123
 msgid "Length of the interval [t₀, t₀ + a]."
 msgstr "[t₀, t₀ + a] aralığının uzunluğu."
 
-#: forms.py:123
+#: forms.py:128
 msgid "Desired local error level of every step."
 msgstr "Her adım için istenen yerel hata seviyesi."
+
+#: forms.py:131
+msgid "Compare with RK45 and DOP853 (SciPy)"
+msgstr "RK45 ve DOP853 ile karşılaştır (SciPy)"
 
 #: forms.py:54
 msgid "Must be at least %(min)s."
@@ -259,51 +275,55 @@ msgstr "Başlangıç değeri x(t₀)."
 msgid "Order of the Taylor method (k = 1 is Euler's method)."
 msgstr "Taylor yönteminin mertebesi (k = 1, Euler yöntemidir)."
 
-#: numerics.py:83
+#: numerics.py:84
 msgid "a must be greater than 0."
 msgstr "a, 0'dan büyük olmalı."
 
-#: numerics.py:85
+#: numerics.py:86
 msgid "b must be greater than 0."
 msgstr "b, 0'dan büyük olmalı."
 
-#: numerics.py:87
+#: numerics.py:88
 msgid "h* must not be negative."
 msgstr "h* negatif olamaz."
 
-#: numerics.py:89
+#: numerics.py:90
 msgid "The error tolerance must be greater than 0."
 msgstr "Hata toleransı 0'dan büyük olmalı."
 
-#: numerics.py:128
+#: numerics.py:129
 msgid "The function is not finite on the rectangle around the current point (division by zero, logarithm of a negative number, overflow ...)."
 msgstr "Fonksiyon, mevcut noktanın etrafındaki dikdörtgende sonlu değil (sıfıra bölme, negatif sayının logaritması, taşma ...)."
 
-#: numerics.py:140
+#: numerics.py:141
 msgid "The function value is not finite at a computed point."
 msgstr "Fonksiyonun değeri hesaplanan bir noktada sonlu değil."
 
-#: numerics.py:146
+#: numerics.py:147
 msgid "The solution became infinite or undefined (the solution blows up)."
 msgstr "Çözüm sonsuz ya da tanımsız oldu (çözüm patlıyor)."
 
-#: numerics.py:151
+#: numerics.py:152
 msgid "More than %(n)d steps would be needed. Increase h*, reduce a, or increase the error tolerance."
 msgstr "%(n)d adımdan fazlası gerekecek. h* değerini büyütün, a'yı küçültün ya da hata toleransını artırın."
 
-#: numerics.py:359
+#: numerics.py:424
+msgid "The local error could not be computed (the solution is not finite)."
+msgstr "Yerel hata hesaplanamadı (çözüm sonlu değil)."
+
+#: numerics.py:502
 msgid "Matrix and initial vector sizes do not match."
 msgstr "Matris ile başlangıç vektörünün boyutları uyuşmuyor."
 
-#: numerics.py:480
+#: numerics.py:623
 msgid "Matrix, vector and phi sizes do not match."
 msgstr "Matris, vektör ve φ boyutları uyuşmuyor."
 
-#: numerics.py:499
+#: numerics.py:642
 msgid "phi (or its derivative) is not finite at the bounding point."
 msgstr "φ (ya da türevi) sınır noktasında sonlu değil."
 
-#: numerics.py:509
+#: numerics.py:652
 msgid "phi is not finite at a computed point."
 msgstr "φ hesaplanan bir noktada sonlu değil."
 
@@ -515,47 +535,91 @@ msgstr "Sabit değer aralığın dışında."
 msgid "%(name)s(%(value)s) is not defined."
 msgstr "%(name)s(%(value)s) tanımlı değil."
 
-#: services.py:95
+#: services.py:126
+msgid "Error analysis (Euler)"
+msgstr "Hata analizi (Euler)"
+
+#: services.py:156
+msgid "The strategy chooses every step before taking it, from a bound: no step may exceed δ. RK45 and DOP853 (atol = δ) choose the step after trying it, from an error estimate: for them δ is a target, not a bound. Most evaluations of the strategy come from its bounds on a 50 × 50 grid."
+msgstr "Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ'yı aşamaz. RK45 ve DOP853 (atol = δ) adımı denedikten sonra bir hata tahminiyle seçer: onlar için δ bir sınır değil, bir hedeftir. Stratejinin değerlendirmelerinin çoğu, 50 × 50 noktalık ızgaradaki sınır hesabından gelir."
+
+#: services.py:217
+msgid "The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound (atol = δ_L/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L)."
+msgstr "Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ_L'yi aşamaz. RK45 ve DOP853 adımı denedikten sonra bir hata tahminiyle seçer: onlar için δ_L bir sınır değil, bir hedeftir (atol = δ_L/√N alınır; böylece hedef, yerel hatanın aynı Öklid normudur: ‖LE‖ ≤ δ_L)."
+
+#: services.py:97
 msgid "The integration stopped because the step size became smaller than h*."
 msgstr "Adım uzunluğu h* değerinin altına düştüğü için integrasyon durdu."
 
-#: services.py:65
+#: services.py:121
+msgid "Linear system strategy (Euler)"
+msgstr "Lineer sistem stratejisi (Euler)"
+
+#: services.py:123
+msgid "Non-linear system strategy (Euler)"
+msgstr "Lineer olmayan sistem stratejisi (Euler)"
+
+#: services.py:67
 msgid "Steps"
 msgstr "Adım sayısı"
 
-#: services.py:66
+#: services.py:68
 msgid "Reached t"
 msgstr "Ulaşılan t"
 
-#: services.py:82
+#: services.py:84
 msgid "Computation time"
 msgstr "Hesaplama süresi"
 
-#: services.py:97
+#: services.py:99
 msgid "No step was taken."
 msgstr "Hiç adım atılmadı."
 
-#: services.py:70
+#: services.py:125
+msgid "Taylor, k = %(k)d"
+msgstr "Taylor, k = %(k)d"
+
+#: services.py:164
+msgid "Method"
+msgstr "Yöntem"
+
+#: services.py:164
+msgid "Evaluations of f and its derivatives"
+msgstr "f ve türevlerinin değerlendirme sayısı"
+
+#: services.py:165
+msgid "Largest local error / δ"
+msgstr "En büyük yerel hata / δ"
+
+#: services.py:165
+msgid "Steps above δ"
+msgstr "δ'yı aşan adım"
+
+#: services.py:165
+msgid "Time"
+msgstr "Süre"
+
+#: services.py:72
 msgid "Smallest step"
 msgstr "En küçük adım"
 
-#: services.py:71
+#: services.py:73
 msgid "Largest step"
 msgstr "En büyük adım"
 
-#: services.py:74
+#: services.py:76
 msgid "Final value x"
 msgstr "Son değer x"
 
-#: services.py:79
+#: services.py:81
 msgid "Final value X"
 msgstr "Son değer X"
 
-#: services.py:76
+#: services.py:78
 msgid "Largest local error bound"
 msgstr "En büyük yerel hata sınırı"
 
-#: services.py:81
+#: services.py:83
 msgid "Largest local error"
 msgstr "En büyük yerel hata"
 
@@ -775,59 +839,87 @@ msgstr "Çözücüyü aç"
 msgid "Not sure which one?"
 msgstr "Hangisini seçeceğinizden emin değil misiniz?"
 
-#: index.html:57
-msgid "Existence and uniqueness known: Picard theorem or error analysis."
-msgstr "Varlık ve teklik biliniyorsa: Picard teoremi ya da hata analizi."
+#: index.html:56
+msgid "Start from what you know about your problem."
+msgstr "Probleminiz hakkında bildiklerinizden başlayın."
 
-#: index.html:58
-msgid "Existence not known: Picard theorem + error analysis."
-msgstr "Varlık bilinmiyorsa: Picard teoremi + hata analizi."
+#: index.html:62
+msgid "Existence and uniqueness are known"
+msgstr "Varlık ve teklik biliniyor"
 
-#: index.html:59
-msgid "Fewer, larger steps for the same error: Taylor methods of order 2 to 4."
-msgstr "Aynı hata için daha az ve daha büyük adım: 2'den 4'e kadar mertebeden Taylor yöntemleri."
+#: index.html:63
+msgid "The step keeps the next point in Picard's rectangle, or the local error of every Euler step below δ."
+msgstr "Adım, bir sonraki noktayı Picard dikdörtgeninde ya da her Euler adımının yerel hatasını δ'nın altında tutar."
 
-#: index.html:60
-msgid "Systems of equations: the linear or non-linear system strategy."
-msgstr "Denklem sistemleri için: lineer ya da lineer olmayan sistem stratejisi."
+#: index.html:72
+msgid "Existence is not known"
+msgstr "Varlık bilinmiyor"
 
-#: index.html:69
+#: index.html:73
+msgid "The Picard bound is combined with an error estimate that shrinks the search rectangle in every step."
+msgstr "Picard sınırı, arama dikdörtgenini her adımda küçülten bir hata tahminiyle birleştirilir."
+
+#: index.html:82
+msgid "Fewer, larger steps"
+msgstr "Daha az, daha büyük adım"
+
+#: index.html:83
+msgid "Taylor methods of order 2 to 4 reach the same δ with far fewer steps than Euler's method."
+msgstr "2'den 4'e kadar mertebeden Taylor yöntemleri aynı δ'ya Euler yönteminden çok daha az adımla ulaşır."
+
+#: index.html:92
+msgid "A system of equations"
+msgstr "Bir denklem sistemi"
+
+#: index.html:93
+msgid "X′ = AX or X′ = AX + φ(t, X), with 2 to 4 unknowns."
+msgstr "X′ = AX ya da X′ = AX + φ(t, X); 2 ile 4 bilinmeyenli."
+
+#: index.html:101
+msgid "Every solver with a tolerance δ can also solve the same problem with RK45 and DOP853 and show how far each step stays below δ."
+msgstr "δ toleransı olan her çözücü aynı problemi RK45 ve DOP853 ile de çözebilir ve her adımın δ'nın ne kadar altında kaldığını gösterir."
+
+#: index.html:102
+msgid "How do they differ?"
+msgstr "Farkları ne?"
+
+#: index.html:108
 msgid "Euler's method with a variable step size"
 msgstr "Değişken adım uzunluklu Euler yöntemi"
 
-#: index.html:72
+#: index.html:111
 msgid "Euler's method approximates the solution of $x' = f(t,x)$ step by step: $x_{i+1} = x_i + h_i f(t_i, x_i)$. With a fixed step $h$, a step small enough for the steep parts of the solution wastes work where the solution is flat, and a large step loses accuracy where the solution changes quickly."
 msgstr "Euler yöntemi $x' = f(t,x)$ denkleminin çözümüne adım adım yaklaşır: $x_{i+1} = x_i + h_i f(t_i, x_i)$. Sabit bir $h$ adımında, çözümün dik bölümleri için yeterince küçük bir adım, çözümün düz olduğu yerlerde boşuna iş yaptırır; büyük bir adım ise çözümün hızla değiştiği yerlerde doğruluğu kaybeder."
 
-#: index.html:75
+#: index.html:114
 msgid "A step size strategy chooses $h_i$ anew in every step from bounds of the problem: so that the next point stays where Picard's theorem guarantees a unique solution, or so that the local error stays below a chosen level $\\delta$. Here you can try these strategies on your own equations and on classical engineering models, and watch the step size adapt."
 msgstr "Bir adım uzunluğu stratejisi, $h_i$ değerini her adımda problemin sınırlarından yeniden seçer: bir sonraki nokta Picard teoreminin tek çözüm garanti ettiği bölgede kalsın ya da yerel hata seçilen bir $\\delta$ seviyesinin altında kalsın diye. Burada bu stratejileri kendi denklemlerinizde ve klasik mühendislik modellerinde deneyebilir, adım uzunluğunun nasıl uyum sağladığını izleyebilirsiniz."
 
-#: index.html:85
+#: index.html:124
 msgid "How it works"
 msgstr "Nasıl çalışır?"
 
-#: index.html:88
+#: index.html:127
 msgid "Pick a strategy and an example"
 msgstr "Bir strateji ve örnek seçin"
 
-#: index.html:89
+#: index.html:128
 msgid "Every solver page has ready-made engineering examples, or type your own function — a live preview shows how it is read."
 msgstr "Her çözücü sayfasında hazır mühendislik örnekleri var; isterseniz kendi fonksiyonunuzu yazın — canlı önizleme nasıl okunduğunu gösterir."
 
-#: index.html:93
+#: index.html:132
 msgid "Solve"
 msgstr "Çöz"
 
-#: index.html:94
+#: index.html:133
 msgid "Euler's method runs with a step size chosen by the strategy at every step."
 msgstr "Euler yöntemi, her adımda stratejinin seçtiği adım uzunluğuyla çalışır."
 
-#: index.html:98
+#: index.html:137
 msgid "Explore the result"
 msgstr "Sonucu inceleyin"
 
-#: index.html:99
+#: index.html:138
 msgid "Zoom into interactive charts, check the step sizes and local errors, and download the full table as Excel."
 msgstr "Etkileşimli grafiklerde yakınlaştırın, adım uzunluklarını ve yerel hataları inceleyin, tablonun tamamını Excel olarak indirin."
 
@@ -891,43 +983,55 @@ msgstr "Değişkenler"
 msgid "functions"
 msgstr "fonksiyonlar"
 
-#: solver.html:128
+#: solver.html:135
+msgid "Solves the same problem with SciPy's adaptive Runge–Kutta methods and shows the realised local error of every step for all three."
+msgstr "Aynı problemi SciPy'nin uyarlamalı Runge–Kutta yöntemleriyle de çözer ve üç yöntemin her adımının gerçekleşen yerel hatasını gösterir."
+
+#: solver.html:136
+msgid "How do they choose the step?"
+msgstr "Adımı nasıl seçiyorlar?"
+
+#: solver.html:139
 msgid "Decimal comma or point both work (0,5 = 0.5); pi and 1e-3 are accepted."
 msgstr "Ondalık için virgül de nokta da kullanılabilir (0,5 = 0.5); pi ve 1e-3 gibi yazımlar da kabul edilir."
 
-#: solver.html:138
+#: solver.html:149
 msgid "Excel file"
 msgstr "Excel dosyası"
 
-#: solver.html:143
+#: solver.html:154
 msgid "to download results as Excel and charts as images."
 msgstr "yaparak sonuçları Excel, grafikleri resim olarak indirebilirsiniz."
 
-#: solver.html:153
+#: solver.html:164
 msgid "Results"
 msgstr "Sonuçlar"
 
-#: solver.html:157
+#: solver.html:168
 msgid "No result yet"
 msgstr "Henüz sonuç yok"
 
-#: solver.html:158
+#: solver.html:169
 msgid "Choose an example from the list or enter your own values, then press Solve. Charts, a summary and the full table of steps will appear here."
 msgstr "Listeden bir örnek seçin ya da kendi değerlerinizi girip Çöz'e basın. Grafikler, özet ve adımların tam tablosu burada görünecek."
 
-#: solver.html:167
+#: solver.html:176
+msgid "Comparison"
+msgstr "Karşılaştırma"
+
+#: solver.html:186
 msgid "Charts"
 msgstr "Grafikler"
 
-#: solver.html:172
+#: solver.html:191
 msgid "Table"
 msgstr "Tablo"
 
-#: solver.html:189
+#: solver.html:208
 msgid "Previous"
 msgstr "Önceki"
 
-#: solver.html:190
+#: solver.html:209
 msgid "Next"
 msgstr "Sonraki"
 
@@ -986,6 +1090,154 @@ msgstr "Euler yöntemi için Picard teoremine dayalı adım uzunluğu stratejisi
 #: pihata.html:4
 msgid "A step size strategy that combines Picard's theorem and error analysis for Cauchy problems whose solution is not known to exist. Formula and online solver."
 msgstr "Çözümünün varlığı bilinmeyen Cauchy problemleri için Picard teoremi ile hata analizini birleştiren adım uzunluğu stratejisi. Formül ve online çözücü."
+
+#: rkdp.html:8
+msgid "Step Size Selection with an Error Estimate: RK45 and DOP853"
+msgstr "Hata Tahminiyle Adım Seçimi: RK45 ve DOP853"
+
+#: rkdp.html:8
+msgid "How SciPy's adaptive Runge-Kutta methods RK45 and DOP853 choose the step from an error estimate, and how this differs from a priori step size strategies."
+msgstr "SciPy'nin uyarlamalı Runge-Kutta yöntemleri RK45 ve DOP853'ün adımı bir hata tahminiyle nasıl seçtiği ve bunun önceden (a priori) adım uzunluğu stratejilerinden farkı."
+
+#: rkdp.html:22
+msgid "Reference methods (SciPy)"
+msgstr "Referans yöntemler (SciPy)"
+
+#: rkdp.html:24
+msgid "How SciPy's adaptive Runge–Kutta methods choose the step, and how this differs from the strategies on this site. They are not strategies of the research group; the solvers use them for comparison."
+msgstr "SciPy'nin uyarlamalı Runge–Kutta yöntemlerinin adımı nasıl seçtiği ve bunun bu sitedeki stratejilerden farkı. Bunlar araştırma grubunun stratejileri değildir; çözücüler onları karşılaştırma için kullanır."
+
+#: rkdp.html:26
+msgid "Compare in the Taylor solver"
+msgstr "Taylor çözücüsünde karşılaştır"
+
+#: rkdp.html:27
+msgid "Compare in the error analysis solver"
+msgstr "Hata analizi çözücüsünde karşılaştır"
+
+#: rkdp.html:31
+msgid "The estimated local error of every accepted step stays below the tolerance."
+msgstr "Kabul edilen her adımın tahmini yerel hatası toleransın altında kalır."
+
+#: rkdp.html:32
+msgid "Only values of f; no bounds of derivatives."
+msgstr "Yalnızca f'nin değerleri; türevler için sınır gerekmez."
+
+#: rkdp.html:38
+msgid "Embedded Runge–Kutta pairs"
+msgstr "Gömülü Runge–Kutta çiftleri"
+
+#: rkdp.html:42
+msgid "One step of the pair"
+msgstr "Çiftin bir adımı"
+
+#: rkdp.html:47
+msgid "Accepting or rejecting a step"
+msgstr "Adımı kabul etmek ya da reddetmek"
+
+#: rkdp.html:51
+msgid "Scaled error"
+msgstr "Ölçeklenmiş hata"
+
+#: rkdp.html:63
+msgid "The two methods"
+msgstr "İki yöntem"
+
+#: rkdp.html:70
+msgid "Order of the solution"
+msgstr "Çözümün mertebesi"
+
+#: rkdp.html:71
+msgid "Error estimate"
+msgstr "Hata tahmini"
+
+#: rkdp.html:71
+msgid "embedded order 4 formula"
+msgstr "gömülü 4. mertebe formül"
+
+#: rkdp.html:71
+msgid "embedded order 5 and order 3 formulas"
+msgstr "gömülü 5. ve 3. mertebe formüller"
+
+#: rkdp.html:72
+msgid "Evaluations of f per step"
+msgstr "Adım başına f değerlendirmesi"
+
+#: rkdp.html:72
+msgid "6 (the 7th is reused in the next step)"
+msgstr "6 (7.'si bir sonraki adımda yeniden kullanılır)"
+
+#: rkdp.html:78
+msgid "Before or after the step"
+msgstr "Adımdan önce mi, sonra mı?"
+
+#: rkdp.html:82
+msgid "Strategies on this site"
+msgstr "Bu sitedeki stratejiler"
+
+#: rkdp.html:85
+msgid "The step is chosen"
+msgstr "Adım seçilir"
+
+#: rkdp.html:85
+msgid "before it is taken, from a bound"
+msgstr "atılmadan önce, bir sınırla"
+
+#: rkdp.html:85
+msgid "after it is tried, from an estimate"
+msgstr "denendikten sonra, bir tahminle"
+
+#: rkdp.html:86
+msgid "The tolerance δ is"
+msgstr "δ toleransı"
+
+#: rkdp.html:86
+msgid "a bound of the local error"
+msgstr "yerel hatanın bir sınırıdır"
+
+#: rkdp.html:86
+msgid "a target for the estimated error"
+msgstr "tahmini hata için bir hedeftir"
+
+#: rkdp.html:87
+msgid "Needs"
+msgstr "Gerekenler"
+
+#: rkdp.html:87
+msgid "bounds of f or of its derivatives on a rectangle"
+msgstr "bir dikdörtgen üzerinde f'nin ya da türevlerinin sınırları"
+
+#: rkdp.html:87
+msgid "only values of f"
+msgstr "yalnızca f'nin değerleri"
+
+#: rkdp.html:88
+msgid "Rejected steps"
+msgstr "Reddedilen adımlar"
+
+#: rkdp.html:88
+msgid "none"
+msgstr "yok"
+
+#: rkdp.html:88
+msgid "possible"
+msgstr "olabilir"
+
+#: rkdp.html:89
+msgid "Typical cost"
+msgstr "Tipik maliyet"
+
+#: rkdp.html:89
+msgid "more steps and many evaluations for the bounds"
+msgstr "daha çok adım ve sınırlar için çok sayıda değerlendirme"
+
+#: rkdp.html:89
+msgid "few steps and few evaluations"
+msgstr "az adım ve az değerlendirme"
+
+#: rkdp.html:95
+msgid "How the comparison in the solvers works"
+msgstr "Çözücülerdeki karşılaştırma nasıl yapılıyor?"
 
 #: sisalgo1.html:4
 msgid "Step size strategy for linear systems X' = AX: local error bound and step formula, with a free online solver for 2×2 to 4×4 systems."

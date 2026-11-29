@@ -11,19 +11,32 @@ from django.utils.translation import gettext as _
 
 from .numerics import ScalarResult, SystemResult
 
+# Every series has a fixed slot; the page script turns the slot into a colour of the
+# current theme (light or dark), so a series keeps its colour in every chart. Line style
+# and marker shape repeat the slot, so the series can be told apart without colour too.
+DASHES = ("solid", "dash", "dot", "dashdot")
+SYMBOLS = ("circle", "square", "diamond", "triangle-up")
 
-def _line(x, y, name: str, *, mode: str = "lines+markers") -> dict:
-    return {"type": "scatter", "mode": mode, "x": list(x), "y": list(y), "name": name}
 
-
-def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: str, *, log_y: bool = False) -> dict:
+def _line(x, y, name: str, *, mode: str = "lines+markers", slot: int = 0) -> dict:
     return {
+        "type": "scatter", "mode": mode, "x": list(x), "y": list(y), "name": name,
+        "slot": slot, "dash": DASHES[slot % len(DASHES)], "symbol": SYMBOLS[slot % len(SYMBOLS)],
+    }
+
+
+def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: str, *, log_y: bool = False,
+           hline: dict | None = None) -> dict:
+    chart = {
         "id": chart_id,
         "title": title,
         "traces": traces,
         "xaxis": {"title": xtitle},
         "yaxis": {"title": ytitle, "type": "log" if log_y else "linear"},
     }
+    if hline:
+        chart["hline"] = hline  # a labelled horizontal reference line, e.g. y = 1 for "local error = δ"
+    return chart
 
 
 def scalar_charts(result: ScalarResult) -> list[dict]:
@@ -43,7 +56,7 @@ def scalar_charts(result: ScalarResult) -> list[dict]:
 
 def system_charts(result: SystemResult, *, with_local_error: bool) -> list[dict]:
     steps = list(range(len(result.h)))
-    components = [_line(result.t, result.comps[j], f"x{j + 1}", mode="lines") for j in range(result.n)]
+    components = [_line(result.t, result.comps[j], f"x{j + 1}", mode="lines", slot=j) for j in range(result.n)]
     charts = [
         _chart("components", _("Components of the solution"), components, "t", "xⱼ(t)"),
         _chart("norm", _("Norm of the numerical solution"), [_line(result.t, result.norm, "‖X‖", mode="lines")], "t", "‖X(t)‖"),
@@ -75,3 +88,42 @@ def system_charts(result: SystemResult, *, with_local_error: bool) -> list[dict]
             }
         )
     return charts
+
+
+def _ratio_chart(runs: list[dict]) -> dict:
+    ratios = []
+    positive = True
+    for i, r in enumerate(runs):
+        values = [v if v > 0 else None for v in r["ratio"]]  # an exact step cannot be shown on a log axis
+        positive = positive and any(v is not None for v in values)
+        ratios.append(_line(r["t"][:-1], values, r["name"], mode="markers", slot=i))
+    return _chart("localerror", _("Realised local error / δ"), ratios, "tᵢ", "‖LEᵢ‖ / δ", log_y=positive,
+                  hline={"y": 1, "label": _("local error = δ")})
+
+
+def system_comparison_charts(runs: list[dict]) -> list[dict]:
+    """A system strategy next to RK45 and DOP853: norm, phase plane, step size and local error."""
+    norm = [_line(r["t"], r["norm"], r["name"], slot=i) for i, r in enumerate(runs)]
+    # SciPy takes few, long steps: joined by straight lines they would cut across the orbit, so only points.
+    phase = [_line(r["comps"][0], r["comps"][1], r["name"], slot=i, mode="lines+markers" if i == 0 else "markers")
+             for i, r in enumerate(runs)]
+    steps = [_line(r["t"][:-1], r["h"], r["name"], slot=i) for i, r in enumerate(runs)]
+    return [
+        _chart("norm", _("Norm of the numerical solution"), norm, "t", "‖X(t)‖"),
+        _chart("phase", _("Phase plane"), phase, "x1", "x2"),
+        _chart("stepsize", _("Step size"), steps, "tᵢ", "hᵢ", log_y=all(h > 0 for r in runs for h in r["h"])),
+        _ratio_chart(runs),
+    ]
+
+
+def comparison_charts(runs: list[dict]) -> list[dict]:
+    """A strategy next to RK45 and DOP853. ``runs``: dicts with name, t, x, h and ratio
+    (realised local error / δ of every step); the strategy comes first."""
+    solution = [_line(r["t"], r["x"], r["name"], slot=i) for i, r in enumerate(runs)]
+    steps = [_line(r["t"][:-1], r["h"], r["name"], slot=i) for i, r in enumerate(runs)]
+    return [
+        _chart("solution", _("Numerical solution"), solution, "t", "x(t)"),
+        _chart("stepsize", _("Step size"), steps, "tᵢ", "hᵢ",
+               log_y=all(h > 0 for r in runs for h in r["h"])),  # the steps differ by orders of magnitude
+        _ratio_chart(runs),
+    ]

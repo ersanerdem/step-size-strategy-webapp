@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import time
 
+import numpy as np
 import sympy as sp
 from django.utils.translation import gettext as _
 
@@ -105,9 +107,126 @@ def result_payload(problem: Problem, result, data: dict, elapsed: float) -> dict
     }
 
 
+# --------------------------------------------------------------------------- comparison with SciPy
+
+COMPARE_METHODS = ("error", "taylor")  # the strategies with an error tolerance delta
+
+
+def supports_comparison(problem: Problem) -> bool:
+    return problem.family != "scalar" or problem.method in COMPARE_METHODS
+
+
+def _strategy_label(problem: Problem, data: dict) -> str:
+    if problem.family == "linear":
+        return _("Linear system strategy (Euler)")
+    if problem.family == "nonlinear":
+        return _("Non-linear system strategy (Euler)")
+    if problem.method == "taylor":
+        return _("Taylor, k = %(k)d") % {"k": data["k"]}
+    return _("Error analysis (Euler)")
+
+
+def _strategy_evaluations(problem: Problem, data: dict, steps: int) -> int:
+    """Evaluations of f and its derivatives: the bounds are maxima over a grid of points."""
+    grid = numerics.GRID_POINTS**2
+    if problem.method == "taylor":
+        return steps * (data["k"] + 2 * grid)
+    return steps * (1 + grid)
+
+
+def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: float) -> tuple[list[dict], dict]:
+    """The same problem solved with SciPy's RK45 and DOP853 (``atol = delta``), and the realised
+    local error of every step of all three methods. Returns ``(charts, table)``."""
+    f = sp.lambdify((_T, _X), data["f"], modules="numpy")
+    delta = data["d"]
+    runs = [{
+        "name": _strategy_label(problem, data), "t": result.t, "x": result.x, "h": result.h,
+        "evals": _strategy_evaluations(problem, data, len(result.h)), "seconds": elapsed, "message": "",
+    }]
+    for method in numerics.REFERENCE_METHODS:
+        start = time.perf_counter()
+        ref = numerics.solve_reference(method, f, t0=data["t0"], x0=data["x0"], a=data["a"], delta=delta)
+        runs.append({
+            "name": method, "t": ref.t, "x": ref.x, "h": ref.h, "evals": ref.nfev,
+            "seconds": time.perf_counter() - start, "message": "" if ref.success else ref.message,
+        })
+    for item in runs:
+        item["ratio"] = [float(v) for v in numerics.realised_local_errors(f, item["t"], item["x"]) / delta]
+
+    note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ. RK45 and DOP853 "
+             "(atol = δ) choose the step after trying it, from an error estimate: for them δ is a target, not a bound. "
+             "Most evaluations of the strategy come from its bounds on a 50 × 50 grid.")
+    return charts.comparison_charts(runs), _comparison_table(runs, note)
+
+
+def _comparison_table(runs: list[dict], note: str) -> dict:
+    return {
+        "columns": [_("Method"), _("Steps"), _("Evaluations of f and its derivatives"),
+                    _("Largest local error / δ"), _("Steps above δ"), _("Time")],
+        "rows": [
+            [item["name"], str(len(item["h"])), f"{item['evals']:,}".replace(",", " "),
+             _fmt(max(item["ratio"])) if item["ratio"] else "–",
+             str(sum(1 for v in item["ratio"] if v > 1.0)), f"{item['seconds'] * 1000:.0f} ms"]
+            for item in runs
+        ],
+        "note": note,
+        "notes": [item["name"] + ": " + item["message"] for item in runs if item["message"]],
+    }
+
+
+def _system_functions(problem: Problem, data: dict):
+    """``(point, vectorised)``: the right-hand side ``A X (+ phi(t, X))`` for one state ``(n,)`` and for
+    many states at once (times ``(N,)``, states ``(n, N)``)."""
+    n = problem.n
+    A = np.array([[data[f"a{i}{j}"] for j in range(1, n + 1)] for i in range(1, n + 1)], dtype=float)
+    if problem.family == "linear":
+        return (lambda t, y: A @ y), (lambda tt, Z: A @ Z)
+    args = (numerics.TIME_SYMBOL, *numerics.STATE_SYMBOLS[:n])
+    parts = [sp.lambdify(args, data[f"fi{i}"], modules="numpy") for i in range(n)]
+
+    def phi(tt, Z):
+        with np.errstate(all="ignore"):
+            return np.stack([np.broadcast_to(np.asarray(c(tt, *Z), dtype=float), np.shape(tt)) for c in parts])
+
+    return (lambda t, y: A @ y + phi(np.float64(t), y)), (lambda tt, Z: A @ Z + phi(tt, Z))
+
+
+def system_comparison(problem: Problem, result: SystemResult, data: dict, elapsed: float) -> tuple[list[dict], dict]:
+    """A system strategy next to RK45 and DOP853. SciPy measures the error estimate in the RMS norm
+    of the components, so ``atol = delta / sqrt(n)`` targets ``||LE||_2 <= delta``, the norm used here."""
+    n = problem.n
+    delta = data["d"]
+    point, vectorised = _system_functions(problem, data)
+    steps = len(result.h)
+    runs = [{
+        "name": _strategy_label(problem, data), "t": result.t, "comps": result.comps, "h": result.h,
+        "evals": steps * (1 if problem.family == "linear" else 3), "seconds": elapsed, "message": "",
+    }]
+    for method in numerics.REFERENCE_METHODS:
+        start = time.perf_counter()
+        ref = numerics.solve_reference_system(method, point, t0=data["t0"], x0=[data[f"x{i}1"] for i in range(1, n + 1)],
+                                              a=data["a"], atol=delta / math.sqrt(n))
+        runs.append({
+            "name": method, "t": ref.t, "comps": ref.x, "h": ref.h, "evals": ref.nfev,
+            "seconds": time.perf_counter() - start, "message": "" if ref.success else ref.message,
+        })
+    for item in runs:
+        X = np.array(item["comps"], dtype=float)
+        item["norm"] = [float(v) for v in np.linalg.norm(X, axis=0)]
+        item["ratio"] = [float(v) for v in numerics.realised_local_errors_system(vectorised, item["t"], X) / delta]
+    note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 "
+             "choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound "
+             "(atol = δ_L/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L).")
+    return charts.system_comparison_charts(runs), _comparison_table(runs, note)
+
+
 def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int) -> tuple[object, dict]:
     """Solve and build the payload; returns ``(result, payload)``."""
     start = time.perf_counter()
     result = solve(problem, data, legacy=legacy, max_steps=max_steps)
-    payload = result_payload(problem, result, data, time.perf_counter() - start)
+    elapsed = time.perf_counter() - start
+    payload = result_payload(problem, result, data, elapsed)
+    if data.get("cmp") and supports_comparison(problem) and result.rows:
+        compare = comparison if problem.family == "scalar" else system_comparison
+        payload["charts"], payload["comparison"] = compare(problem, result, data, elapsed)
     return result, payload

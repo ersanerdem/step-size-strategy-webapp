@@ -28,7 +28,7 @@ CONFERENCES = [  # newest first
         "event": "ICMME-2021",
         "title": "Analysis of Covid-19 Epidemic in Turkey Using Generalized SEIR Model",
         "place": _("Gazi University, Ankara, September 2021"),
-        "authors": "",
+        "authors": "Ersan ERDEM, Gülnur ÇELİK KIZILKAN",
     },
     {
         "event": "ICMME-2019",
@@ -91,7 +91,7 @@ def navigation(request):
     if problem is not None:
         active = problem.sim_slug  # the table view (...clf) belongs to the chart view's menu entry
         section = "solver"
-    elif active in STRATEGY_BY_THEORY:
+    elif active in STRATEGY_BY_THEORY or active == "rkdp":
         section = "theory"
     else:
         section = active

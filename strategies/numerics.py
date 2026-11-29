@@ -29,6 +29,7 @@ from typing import Callable, Sequence
 
 import numpy as np
 import sympy as sp
+from scipy.integrate import solve_ivp
 from scipy.linalg import expm
 
 try:  # translated messages inside Django, plain English elsewhere
@@ -317,6 +318,148 @@ def solve_taylor(
         i += 1
 
     return res
+
+
+# --------------------------------------------------------------------------- reference methods (SciPy)
+
+REFERENCE_METHODS = ("RK45", "DOP853")
+REFERENCE_RTOL = 1e-13  # with atol = delta the per-step tolerance of solve_ivp is about delta
+
+
+@dataclass
+class ReferenceRun:
+    """A run of ``scipy.integrate.solve_ivp`` (an embedded Runge-Kutta pair with an error estimate)."""
+
+    method: str
+    t: list[float]
+    x: list[float]
+    h: list[float]
+    nfev: int
+    success: bool
+    message: str
+
+
+def solve_reference(method: str, f: Callable, *, t0: float, x0: float, a: float, delta: float) -> ReferenceRun:
+    """Solve ``x' = f(t, x)`` on ``[t0, t0 + a]`` with SciPy's ``RK45`` or ``DOP853``.
+
+    The tolerance is ``atol = delta`` and a tiny ``rtol``, so the error *estimate* of every
+    accepted step is kept below about ``delta``. Unlike the strategies above this is a target
+    for an estimate, not a bound.
+    """
+    if method not in REFERENCE_METHODS:
+        raise ValueError(f"unknown method {method!r}")
+
+    def rhs(t, y):
+        return [_scalar_value(f, t, y[0])]
+
+    sol = solve_ivp(rhs, (t0, t0 + a), [x0], method=method, atol=delta, rtol=REFERENCE_RTOL)
+    t = [float(v) for v in sol.t]
+    x = [float(v) for v in sol.y[0]]
+    _check_finite(x)
+    return ReferenceRun(
+        method=method, t=t, x=x, h=[t[i + 1] - t[i] for i in range(len(t) - 1)],
+        nfev=int(sol.nfev), success=bool(sol.success), message=str(sol.message),
+    )
+
+
+def _dop853_tableau():
+    """Coefficients of the 12-stage, order 8 Dormand-Prince method (from SciPy), or ``None``."""
+    try:
+        from scipy.integrate._ivp import dop853_coefficients as c
+    except ImportError:  # pragma: no cover - SciPy moved its private module
+        return None
+    n = c.N_STAGES
+    return np.asarray(c.A[:n, :n], dtype=float), np.asarray(c.B, dtype=float), np.asarray(c.C[:n], dtype=float)
+
+
+def _flow_all_steps(F: Callable, t: np.ndarray, Z0: np.ndarray, substeps: int) -> np.ndarray:
+    """``z_i(t_{i+1})`` for every step ``i``: ``z_i' = F(t, z_i)``, ``z_i(t_i) = Z0[:, i]``.
+
+    ``F(tt, Z)`` takes times of shape ``(N,)`` and states of shape ``(n, N)`` and returns
+    ``(n, N)``: all steps are integrated at once. Order 8 Dormand-Prince on ``substeps`` fixed
+    substeps (classical RK4 on 32 times as many if SciPy's coefficients are not available).
+    """
+    ts, z, h_all = t[:-1].copy(), Z0.copy(), np.diff(t)
+
+    def G(tt, zz):
+        with np.errstate(all="ignore"):
+            return np.broadcast_to(np.asarray(F(tt, zz), dtype=float), zz.shape)
+
+    tableau = _dop853_tableau()
+    if tableau is None:
+        n_sub = 32 * substeps
+        h = h_all / n_sub
+        for _ in range(n_sub):
+            k1 = G(ts, z)
+            k2 = G(ts + h / 2, z + h / 2 * k1)
+            k3 = G(ts + h / 2, z + h / 2 * k2)
+            k4 = G(ts + h, z + h * k3)
+            z = z + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+            ts = ts + h
+        return z
+    A, B, C = tableau
+    h = h_all / substeps
+    k = np.empty((len(C),) + z.shape)
+    for _ in range(substeps):
+        for s in range(len(C)):
+            k[s] = G(ts + C[s] * h, z + h * np.tensordot(A[s, :s], k[:s], axes=1))
+        z = z + h * np.tensordot(B, k, axes=1)
+        ts = ts + h
+    return z
+
+
+def realised_local_errors_system(F: Callable, t: Sequence[float], X: np.ndarray, *, substeps: int = 8) -> np.ndarray:
+    """``||z_i(t_{i+1}) - X_{i+1}||_2`` for every step of a computed solution of ``X' = F(t, X)``.
+
+    ``X`` has shape ``(n, steps + 1)``; ``F`` as in :func:`_flow_all_steps`. The reference error
+    is many orders of magnitude below the local errors shown, except where those are already at
+    rounding level (about 1e-15 relative).
+    """
+    t = np.asarray(t, dtype=float)
+    X = np.asarray(X, dtype=float)
+    if t.size < 2:
+        return np.zeros(0)
+    errors = np.linalg.norm(_flow_all_steps(F, t, X[:, :-1], substeps) - X[:, 1:], axis=0)
+    if not np.all(np.isfinite(errors)):
+        raise ComputationError(_("The local error could not be computed (the solution is not finite)."))
+    return errors
+
+
+def realised_local_errors(f: Callable, t: Sequence[float], x: Sequence[float], *, substeps: int = 8) -> np.ndarray:
+    """``|z_i(t_{i+1}) - x_{i+1}|`` for every step of a computed solution of ``x' = f(t, x)``;
+    ``z_i`` solves ``z' = f(t, z)``, ``z(t_i) = x_i`` (the scalar case of the function above)."""
+    def F(tt, Z):
+        return np.broadcast_to(np.asarray(f(tt, Z[0]), dtype=float), Z.shape[1:])[None, :]
+
+    return realised_local_errors_system(F, t, np.asarray(x, dtype=float).reshape(1, -1), substeps=substeps)
+
+
+def solve_reference_system(method: str, F: Callable, *, t0: float, x0: Sequence[float], a: float,
+                           atol: float) -> ReferenceRun:
+    """``X' = F(t, X)`` (``F`` takes a scalar time and a vector ``(n,)``) with SciPy's RK45 or DOP853.
+
+    ``atol`` is used for every component; SciPy measures the error estimate in the RMS norm of the
+    components scaled by ``atol``, so ``atol = delta / sqrt(n)`` targets ``||LE||_2 <= delta``.
+    ``ReferenceRun.x`` holds the components, ``x[j][i]``.
+    """
+    if method not in REFERENCE_METHODS:
+        raise ValueError(f"unknown method {method!r}")
+
+    def rhs(t, y):
+        with np.errstate(all="ignore"):
+            value = np.asarray(F(np.float64(t), np.asarray(y, dtype=float)), dtype=float).reshape(-1)
+        if not np.all(np.isfinite(value)):
+            raise ComputationError(_("The function value is not finite at a computed point."))
+        return value
+
+    sol = solve_ivp(rhs, (t0, t0 + a), list(x0), method=method, atol=atol, rtol=REFERENCE_RTOL)
+    t = [float(v) for v in sol.t]
+    comps = [[float(v) for v in row] for row in sol.y]
+    _check_finite(sol.y)
+    return ReferenceRun(
+        method=method, t=t, x=comps, h=[t[i + 1] - t[i] for i in range(len(t) - 1)],
+        nfev=int(sol.nfev), success=bool(sol.success), message=str(sol.message),
+    )
 
 
 # --------------------------------------------------------------------------- systems (shared)

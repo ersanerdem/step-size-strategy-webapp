@@ -146,6 +146,12 @@ h1, h2, h3, .serif { font-family: "Source Serif 4", Georgia, serif; letter-spaci
   background: var(--surface-muted); border-radius: 0.6rem; padding: 0.15rem 0.75rem; margin: 0.75rem 0;
   min-height: 4.2rem; display: flex; align-items: center; justify-content: center; overflow-x: auto;
 }
+.strategy-card .strategy-formula.is-long { font-size: 0.8rem; }
+.choose-card h3 { line-height: 1.3; }
+.choose-links { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: 0.92rem; font-weight: 500; }
+.choose-links a::after { content: " →"; }
+.choose-compare { background: var(--brand-soft); border-radius: 0.6rem; padding: 0.65rem 0.9rem; }
+.choose-compare .bi { color: var(--brand-strong); margin-right: 0.25rem; }
 .strategy-card .badge-problem {
   font-family: Georgia, serif; font-style: italic; font-size: 0.82rem; color: var(--bs-secondary-color);
 }
@@ -208,7 +214,8 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   background: var(--surface-muted); border: 1px dashed var(--border-soft); overflow-x: auto;
 }
 .math-preview.is-error { border-color: var(--bs-danger); color: var(--bs-danger); font-size: 0.9rem; }
-.matrix-wrap { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.matrix-wrap { display: flex; align-items: center; gap: 0.75rem 1.5rem; flex-wrap: wrap; }
+.matrix-group { display: flex; align-items: center; gap: 0.6rem; flex: 0 1 auto; min-width: 0; } /* a label never wraps away from its matrix */
 .matrix {
   display: grid; grid-template-columns: repeat(var(--n), minmax(3.4rem, 4.6rem)); gap: 0.35rem;
   padding: 0.35rem 0.5rem; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); border-radius: 0.4rem;
@@ -222,6 +229,12 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .summary-item .label { font-size: 0.72rem; color: var(--bs-secondary-color); text-transform: uppercase; letter-spacing: 0.03em; }
 .summary-item .value { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .chart { width: 100%; height: 360px; }
+.compare-option { background: var(--surface-muted); border-radius: 0.6rem; padding: 0.6rem 0.75rem; }
+.compare-table table { font-variant-numeric: tabular-nums; font-size: 0.86rem; }
+.compare-table td { white-space: nowrap; }
+.compare-table th[scope="row"] { font-weight: 600; min-width: 9rem; padding-left: 1.6rem; text-indent: -1.25rem; }
+.compare-table thead th { font-size: 0.74rem; font-weight: 600; color: var(--bs-secondary-color); vertical-align: bottom; }
+.series-swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; margin-right: 0.45rem; vertical-align: -0.08rem; }
 .chart-block + .chart-block { border-top: 1px solid var(--border-soft); margin-top: 0.75rem; padding-top: 0.75rem; }
 .result-table { font-variant-numeric: tabular-nums; font-size: 0.9rem; }
 .result-table th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
@@ -256,7 +269,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 
 @media (max-width: 575.98px) {
   .chart { height: 300px; }
-  .matrix { grid-template-columns: repeat(var(--n), minmax(2.7rem, 1fr)); }
+  .matrix { grid-template-columns: repeat(var(--n), minmax(2.7rem, 4.6rem)); }
   .var-row, .var-list-head { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.75rem; padding-left: 0.8rem; padding-right: 0.8rem; }
   .site-nav .navbar-brand span { font-size: 1.02rem; }
   .theory { font-size: 1rem; }

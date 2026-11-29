@@ -117,6 +117,25 @@ class NumericsTests(SimpleTestCase):
         self.assertEqual(steps, sorted(steps, reverse=True))
         self.assertLess(steps[-1], steps[0] / 10)
 
+    def test_realised_local_errors_match_exact_solution(self):
+        f = lambda t, x: -2 * t * x
+        flow = lambda t, s, y: y * np.exp(-(t**2 - s**2))
+        for method in numerics.REFERENCE_METHODS:
+            run = numerics.solve_reference(method, f, t0=0, x0=1, a=2, delta=1e-6)
+            self.assertTrue(run.success)
+            self.assertAlmostEqual(run.t[-1], 2.0)
+            self.assertEqual(len(run.h), len(run.t) - 1)
+            t, x = np.array(run.t), np.array(run.x)
+            exact = np.abs(flow(t[1:], t[:-1], x[:-1]) - x[1:])
+            np.testing.assert_allclose(numerics.realised_local_errors(f, t, x), exact, atol=1e-13)
+
+    def test_realised_local_errors_of_a_linear_system(self):
+        A = np.array([[0.0, 1.0], [-4.0, -0.5]])
+        res = numerics.solve_linear_system(A, [1, 0], t0=0, a=2, b=1, hp=0, delta=1e-3)
+        X = np.array(res.comps)
+        errors = numerics.realised_local_errors_system(lambda tt, Z: A @ Z, res.t, X)
+        np.testing.assert_allclose(errors, res.local_error, rtol=1e-6, atol=1e-14)  # expm gives the exact step
+
     def test_nonlinear_total_derivative(self):
         A = [[0.0, 1.0], [-1.0, 0.3]]
         names = numerics.symbol_table(2)
@@ -147,7 +166,7 @@ def sample_data(problem):
 
 class PageTests(TestCase):
     def test_information_pages(self):
-        for name in ["index", "about", "picard", "hatanalizi", "pihata", "taylor", "sisalgo1", "nonsisalgo1", "login", "register_view"]:
+        for name in ["index", "about", "picard", "hatanalizi", "pihata", "taylor", "rkdp", "sisalgo1", "nonsisalgo1", "login", "register_view"]:
             response = self.client.get(reverse(name))
             self.assertEqual(response.status_code, 200, name)
 
@@ -187,6 +206,40 @@ class PageTests(TestCase):
         self.assertContains(page, '<option value="2" selected>')
         self.assertContains(page, "Online Taylor method solver")
         self.assertContains(self.client.get("/tr/taylor/"), "Taylor")
+
+    def test_comparison_with_scipy(self):
+        data = {**sample_data(PROBLEMS[0]), "f": "-2*t*x", "a": "2", "b": "1", "hp": "0", "d": "1e-4", "k": "3", "cmp": "on"}
+        for slug in ("taylorcl", "hatanalizicl"):
+            payload = self.client.post(reverse(slug), data, **AJAX).json()
+            self.assertTrue(payload["ok"], payload)
+            table = payload["comparison"]
+            self.assertEqual([row[0] for row in table["rows"]][1:], ["RK45", "DOP853"])
+            self.assertEqual(table["rows"][0][4], "0", slug)  # the strategy never exceeds delta
+            charts = {c["id"]: c for c in payload["charts"]}
+            self.assertEqual(list(charts), ["solution", "stepsize", "localerror"])
+            self.assertEqual([t["slot"] for t in charts["solution"]["traces"]], [0, 1, 2])
+            self.assertEqual(charts["localerror"]["hline"]["y"], 1)
+            json.dumps(payload, allow_nan=False)
+        plain = self.client.post(reverse("taylorcl"), {**data, "cmp": ""}, **AJAX).json()
+        self.assertNotIn("comparison", plain)
+        picard = self.client.post(reverse("picardcl"), data, **AJAX).json()  # no tolerance, no comparison
+        self.assertTrue(picard["ok"])
+        self.assertNotIn("comparison", picard)
+        self.assertContains(self.client.get(reverse("taylorcl")), 'name="cmp"')
+        self.assertNotContains(self.client.get(reverse("picardcl")), 'name="cmp"')
+        self.assertContains(self.client.get("/tr/rkdp/"), "Dormand")
+
+    def test_comparison_for_systems(self):
+        for problem in [p for p in PROBLEMS if not p.is_calc and p.family != "scalar"]:
+            data = {**sample_data(problem), "cmp": "on"}
+            payload = self.client.post(reverse(problem.slug), data, **AJAX).json()
+            self.assertTrue(payload["ok"], (problem.slug, payload))
+            table = payload["comparison"]
+            self.assertEqual(len(table["rows"]), 3, problem.slug)
+            self.assertEqual(table["rows"][0][4], "0", problem.slug)  # the strategy never exceeds delta
+            self.assertEqual([c["id"] for c in payload["charts"]], ["norm", "phase", "stepsize", "localerror"])
+            json.dumps(payload, allow_nan=False)
+        self.assertContains(self.client.get(reverse("sisalgocl1")), 'name="cmp"')
 
     def test_invalid_input(self):
         url = reverse("picardcl")

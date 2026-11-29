@@ -35,7 +35,7 @@
               <span class="badge-problem">{{ s.problem_text }}</span>
             </div>
             <h3 class="h5 mt-2 mb-0">{{ s.title }}</h3>
-            <div class="strategy-formula">\[ {{ s.formula_latex }} \]</div>
+            <div class="strategy-formula{% if s.formula_is_long %} is-long{% endif %}">\[ {{ s.formula_latex }} \]</div>
             <p class="text-body-secondary small flex-grow-1">{{ s.summary }}</p>
             <div class="d-flex flex-wrap gap-2">
               {% for p in s.solvers %}
@@ -49,20 +49,59 @@
         </article>
       </div>
     {% endfor %}
-    <div class="col-md-6 col-xl-4">
-      <div class="card h-100 border-0 bg-transparent">
-        <div class="card-body d-flex flex-column justify-content-center">
-          <h3 class="h5">{% translate "Not sure which one?" %}</h3>
-          <ul class="small text-body-secondary ps-3 mb-0">
-            <li>{% translate "Existence and uniqueness known: Picard theorem or error analysis." %}</li>
-            <li>{% translate "Existence not known: Picard theorem + error analysis." %}</li>
-            <li>{% translate "Fewer, larger steps for the same error: Taylor methods of order 2 to 4." %}</li>
-            <li>{% translate "Systems of equations: the linear or non-linear system strategy." %}</li>
-          </ul>
+  </div>
+
+  <section class="mt-5" aria-labelledby="choose-heading">
+    <h2 class="h4 mb-1" id="choose-heading">{% translate "Not sure which one?" %}</h2>
+    <p class="text-body-secondary mb-3">{% translate "Start from what you know about your problem." %}</p>
+    <div class="row g-3 row-cols-1 row-cols-md-2 row-cols-xl-4">
+      <div class="col">
+        <div class="card h-100 shadow-soft choose-card">
+          <div class="card-body d-flex flex-column">
+            <span class="feature-icon mb-3"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+            <h3 class="h6 mb-2">{% translate "Existence and uniqueness are known" %}</h3>
+            <p class="small text-body-secondary flex-grow-1">{% translate "The step keeps the next point in Picard's rectangle, or the local error of every Euler step below δ." %}</p>
+            <div class="choose-links"><a href="{% url 'picardcl' %}">{% translate "Picard theorem" %}</a><a href="{% url 'hatanalizicl' %}">{% translate "Error analysis" %}</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card h-100 shadow-soft choose-card">
+          <div class="card-body d-flex flex-column">
+            <span class="feature-icon mb-3"><i class="bi bi-question-circle" aria-hidden="true"></i></span>
+            <h3 class="h6 mb-2">{% translate "Existence is not known" %}</h3>
+            <p class="small text-body-secondary flex-grow-1">{% translate "The Picard bound is combined with an error estimate that shrinks the search rectangle in every step." %}</p>
+            <div class="choose-links"><a href="{% url 'pihatacl' %}">{% translate "Picard theorem + error analysis" %}</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card h-100 shadow-soft choose-card">
+          <div class="card-body d-flex flex-column">
+            <span class="feature-icon mb-3"><i class="bi bi-lightning" aria-hidden="true"></i></span>
+            <h3 class="h6 mb-2">{% translate "Fewer, larger steps" %}</h3>
+            <p class="small text-body-secondary flex-grow-1">{% translate "Taylor methods of order 2 to 4 reach the same δ with far fewer steps than Euler's method." %}</p>
+            <div class="choose-links"><a href="{% url 'taylorcl' %}">{% translate "Taylor methods" %}</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card h-100 shadow-soft choose-card">
+          <div class="card-body d-flex flex-column">
+            <span class="feature-icon mb-3"><i class="bi bi-diagram-3" aria-hidden="true"></i></span>
+            <h3 class="h6 mb-2">{% translate "A system of equations" %}</h3>
+            <p class="small text-body-secondary flex-grow-1">{% translate "X′ = AX or X′ = AX + φ(t, X), with 2 to 4 unknowns." %}</p>
+            <div class="choose-links"><a href="{% url 'sisalgocl1' %}">{% translate "Linear systems" %}</a><a href="{% url 'nonsisalgocl1' %}">{% translate "Non-linear systems" %}</a></div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+    <p class="choose-compare small mt-3 mb-0">
+      <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+      {% translate "Every solver with a tolerance δ can also solve the same problem with RK45 and DOP853 and show how far each step stays below δ." %}
+      <a href="{% url 'rkdp' %}">{% translate "How do they differ?" %}</a>
+    </p>
+  </section>
 
   <section class="card shadow-soft mt-4" aria-labelledby="why-heading">
     <div class="card-body p-4 p-lg-5">

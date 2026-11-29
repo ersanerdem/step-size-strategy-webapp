@@ -16,6 +16,8 @@ THEORY = [("picard", "picard"), ("hatanalizi", "error"), ("pihata", "pi"), ("tay
 urlpatterns = [
     path("", views.HomeView.as_view(), name="index"),
     path("about/", TemplateView.as_view(template_name="site/about.html"), name="about"),
+    # Reference methods (SciPy's RK45 and DOP853), used by the solvers for comparison.
+    path("rkdp/", TemplateView.as_view(template_name="site/theory/rkdp.html"), name="rkdp"),
 ]
 urlpatterns += [
     path(f"{name}/", views.TheoryView.as_view(template_name=f"site/theory/{name}.html", strategy_key=key), name=name)

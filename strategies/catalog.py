@@ -164,6 +164,11 @@ class Strategy:
         return STEP_RULE[self.key]
 
     @property
+    def formula_is_long(self) -> bool:
+        """Drawn a little smaller on the home page card so that it fits without scrolling."""
+        return self.key == "nonlinear"
+
+    @property
     def requirement(self):
         return REQUIREMENT[self.key]
 
@@ -226,6 +231,10 @@ def sidebar_menu() -> list[dict]:
             label = _("Solver") if s.is_scalar else f"{_('Solver')} {p.size_label}"
             items.append({"url_name": p.slug, "label": label, "icon": "calculator"})
         groups.append({"title": s.short_title, "subtitle": s.problem_text, "links": items})
+    groups.append({
+        "title": _("Reference methods"), "subtitle": "RK45 · DOP853 (SciPy)",
+        "links": [{"url_name": "rkdp", "label": _("Theory"), "icon": "journal-text"}],
+    })
     groups.append({
         "title": _("Project"), "subtitle": "",
         "links": [

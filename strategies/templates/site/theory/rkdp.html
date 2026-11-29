@@ -1,0 +1,105 @@
+{% extends "site/inner.html" %}
+{% load i18n %}
+{% comment %}
+Reference methods (SciPy's RK45 and DOP853): how an embedded Runge-Kutta pair chooses the step from an
+error estimate, and how this differs from the a priori strategies of the site. Not a strategy of the group.
+{% endcomment %}
+
+{% block meta %}{% translate "Step Size Selection with an Error Estimate: RK45 and DOP853" as page_title %}{% translate "How SciPy's adaptive Runge-Kutta methods RK45 and DOP853 choose the step from an error estimate, and how this differs from a priori step size strategies." as page_description %}{% include "site/_meta.html" with schema="article" %}{% endblock %}
+
+{% block content %}
+{% get_current_language as LANG %}
+<div class="py-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small mb-2">
+      <li class="breadcrumb-item"><a href="{% url 'index' %}">{% translate "Home" %}</a></li>
+      <li class="breadcrumb-item">{% translate "Theory" %}</li>
+      <li class="breadcrumb-item active" aria-current="page">{% translate "Reference methods" %}</li>
+    </ol>
+  </nav>
+
+  <header>
+    <p class="eyebrow">{% translate "Theory" %} · {% translate "Reference methods (SciPy)" %}</p>
+    <h1 class="page-title mb-2">{% translate "Step Size Selection with an Error Estimate: RK45 and DOP853" %}</h1>
+    <p class="page-lead mb-3">{% translate "How SciPy's adaptive Runge–Kutta methods choose the step, and how this differs from the strategies on this site. They are not strategies of the research group; the solvers use them for comparison." %}</p>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-brand" href="{% url 'taylorcl' %}"><i class="bi bi-calculator" aria-hidden="true"></i> {% translate "Compare in the Taylor solver" %}</a>
+      <a class="btn btn-outline-brand" href="{% url 'hatanalizicl' %}"><i class="bi bi-calculator" aria-hidden="true"></i> {% translate "Compare in the error analysis solver" %}</a>
+    </div>
+    <dl class="facts">
+      <div><dt>{% translate "Problem" %}</dt><dd>\( x'=f(t,x) \)</dd></div>
+      <div><dt>{% translate "Step rule" %}</dt><dd>{% translate "The estimated local error of every accepted step stays below the tolerance." %}</dd></div>
+      <div><dt>{% translate "Requirement" %}</dt><dd>{% translate "Only values of f; no bounds of derivatives." %}</dd></div>
+      <div><dt>{% translate "Source" %}</dt><dd>Dormand and Prince 1980; Hairer, Nørsett and Wanner 1993</dd></div>
+    </dl>
+  </header>
+
+  <article class="theory mt-4">
+    <h2>{% translate "Embedded Runge–Kutta pairs" %}</h2>
+    <p>{% if LANG == "tr" %}Bir adımda \(s\) tane ara eğim hesaplanır. Aynı eğimlerle, farklı ağırlıklar kullanılarak iki yaklaşım elde edilir: biri \(p\)., diğeri daha düşük \(\hat p\). mertebeden.{% else %}One step computes \(s\) intermediate slopes. With the same slopes and different weights, two approximations are formed: one of order \(p\) and one of a lower order \(\hat p\).{% endif %}</p>
+
+    <figure class="formula-card">
+      <figcaption><span>{% translate "One step of the pair" %}</span></figcaption>
+      <div class="formula-body">\[k_{j}=f\Bigl(t_{n}+c_{j}h,\ y_{n}+h\sum_{l=1}^{j-1}a_{jl}k_{l}\Bigr),\qquad y_{n+1}=y_{n}+h\sum_{j=1}^{s}b_{j}k_{j},\qquad \hat y_{n+1}=y_{n}+h\sum_{j=1}^{s}\hat b_{j}k_{j}\]</div>
+      <p class="formula-note">{% if LANG == "tr" %}Farkları \(E_{n+1}=y_{n+1}-\hat y_{n+1}\), adımın yerel hatası için bir <em>tahmindir</em>; ek bir fonksiyon değerlendirmesi gerektirmez.{% else %}Their difference \(E_{n+1}=y_{n+1}-\hat y_{n+1}\) is an <em>estimate</em> of the local error of the step; it costs no extra evaluation of \(f\).{% endif %}</p>
+    </figure>
+
+    <h2>{% translate "Accepting or rejecting a step" %}</h2>
+    <p>{% if LANG == "tr" %}Tahmin, istenen toleransa bölünerek ölçeklenir. \(\mathrm{err}\leq 1\) ise adım kabul edilir; değilse reddedilir ve daha küçük bir adımla tekrarlanır.{% else %}The estimate is scaled by the requested tolerance. The step is accepted if \(\mathrm{err}\leq 1\); otherwise it is rejected and repeated with a smaller step.{% endif %}</p>
+
+    <figure class="formula-card">
+      <figcaption><span>{% translate "Scaled error" %}</span></figcaption>
+      <div class="formula-body">\[\mathrm{err}=\frac{|E_{n+1}|}{\mathrm{atol}+\mathrm{rtol}\cdot\max\{|y_{n}|,|y_{n+1}|\}}\]</div>
+    </figure>
+
+    <p>{% if LANG == "tr" %}Bir sonraki adım, tahminin toleransa ne kadar yakın olduğuna göre büyütülür ya da küçültülür:{% else %}The next step is enlarged or reduced according to how close the estimate was to the tolerance:{% endif %}</p>
+
+    <figure class="formula-card is-main">
+      <figcaption><span>{% translate "Step size" %}</span><span class="formula-tag">{% translate "Main formula" %}</span></figcaption>
+      <div class="formula-body">\[h_{\mathrm{new}}=h\cdot\min\Bigl\{10,\ \max\bigl\{0.2,\ 0.9\cdot\mathrm{err}^{-1/(q+1)}\bigr\}\Bigr\}\]</div>
+      <p class="formula-note">{% if LANG == "tr" %}\(q\) hata tahmincisinin mertebesidir (SciPy'de RK45 için 4, DOP853 için 7). 0,9 güvenlik katsayısı, 0,2 ve 10 ise adımın bir seferde en fazla ne kadar küçülüp büyüyebileceğidir; değerler SciPy'nin uygulamasındakilerdir.{% else %}\(q\) is the order of the error estimator (4 for RK45 and 7 for DOP853 in SciPy). 0.9 is a safety factor; 0.2 and 10 limit how much the step may shrink or grow at once. The values are those of SciPy's implementation.{% endif %}</p>
+    </figure>
+
+    <h2>{% translate "The two methods" %}</h2>
+    <div class="table-scroll border rounded mb-3">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr><th scope="col"></th><th scope="col">RK45</th><th scope="col">DOP853</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">{% translate "Order of the solution" %}</th><td>5</td><td>8</td></tr>
+          <tr><th scope="row">{% translate "Error estimate" %}</th><td>{% translate "embedded order 4 formula" %}</td><td>{% translate "embedded order 5 and order 3 formulas" %}</td></tr>
+          <tr><th scope="row">{% translate "Evaluations of f per step" %}</th><td>{% translate "6 (the 7th is reused in the next step)" %}</td><td>12</td></tr>
+          <tr><th scope="row">{% translate "Source" %}</th><td>Dormand and Prince 1980</td><td>Hairer, Nørsett and Wanner 1993</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>{% translate "Before or after the step" %}</h2>
+    <div class="table-scroll border rounded mb-3">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr><th scope="col"></th><th scope="col">{% translate "Strategies on this site" %}</th><th scope="col">RK45, DOP853</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">{% translate "The step is chosen" %}</th><td>{% translate "before it is taken, from a bound" %}</td><td>{% translate "after it is tried, from an estimate" %}</td></tr>
+          <tr><th scope="row">{% translate "The tolerance δ is" %}</th><td>{% translate "a bound of the local error" %}</td><td>{% translate "a target for the estimated error" %}</td></tr>
+          <tr><th scope="row">{% translate "Needs" %}</th><td>{% translate "bounds of f or of its derivatives on a rectangle" %}</td><td>{% translate "only values of f" %}</td></tr>
+          <tr><th scope="row">{% translate "Rejected steps" %}</th><td>{% translate "none" %}</td><td>{% translate "possible" %}</td></tr>
+          <tr><th scope="row">{% translate "Typical cost" %}</th><td>{% translate "more steps and many evaluations for the bounds" %}</td><td>{% translate "few steps and few evaluations" %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>{% if LANG == "tr" %}Kısacası: gömülü çiftler çok verimlidir ama toleransı bir hedef olarak kullanır; tek tek adımlar onu biraz aşabilir. Bu sitedeki stratejiler ise sınırlar geçerli olduğu sürece her adımda hatanın δ'nın altında kalacağını garanti eder; bunun bedeli daha temkinli adımlar ve sınırların hesabıdır.{% else %}In short: embedded pairs are very efficient but use the tolerance as a target, so single steps may exceed it slightly. The strategies on this site guarantee, as long as their bounds hold, that the error of every step stays below δ; the price is more cautious steps and the work for the bounds.{% endif %}</p>
+
+    <h2>{% translate "How the comparison in the solvers works" %}</h2>
+    <ul>
+      <li>{% if LANG == "tr" %}RK45 ve DOP853, SciPy'nin <code>solve_ivp</code> fonksiyonuyla \(\mathrm{atol}=\delta\) ve çok küçük bir \(\mathrm{rtol}\) (\(10^{-13}\)) ile çalıştırılır; böylece her adımın toleransı yaklaşık \(\delta\) olur. Bu, stratejinin \(\delta\)'sıyla birebir aynı anlama gelmez, ama en yakın eşleştirmedir.{% else %}RK45 and DOP853 are run with SciPy's <code>solve_ivp</code>, with \(\mathrm{atol}=\delta\) and a tiny \(\mathrm{rtol}\) (\(10^{-13}\)), so the tolerance of every step is about \(\delta\). This is not exactly the same as the strategy's \(\delta\), but the closest match.{% endif %}</li>
+      <li>{% if LANG == "tr" %}Her adımın gerçekleşen yerel hatası \(|z_{n}(t_{n+1})-y_{n+1}|\), \(z_{n}\) o adımın başlangıç noktasından çıkan tam çözüm olmak üzere, adım 8 parçaya bölünüp 8. mertebeden bir Runge–Kutta yöntemiyle çok yüksek doğrulukla hesaplanır. Grafikte bu hata \(\delta\)'ya bölünmüş olarak gösterilir; kesikli çizginin üstündeki her nokta \(\delta\)'yı aşan bir adımdır.{% else %}The realised local error of every step, \(|z_{n}(t_{n+1})-y_{n+1}|\) with \(z_{n}\) the exact solution through the start of that step, is computed very accurately with an order 8 Runge–Kutta method on 8 substeps. The chart shows it divided by \(\delta\); every point above the dashed line is a step that exceeds \(\delta\).{% endif %}</li>
+      <li>{% if LANG == "tr" %}Değerlendirme sayıları aynı birimle ölçülmez: stratejilerde sayının çoğu, sınırlar için 50×50 noktalık ızgarada yapılan ve hep birlikte hesaplanan değerlendirmelerden gelir.{% else %}The numbers of evaluations are not fully comparable: for the strategies most of them come from the bounds on a 50×50 grid, which are computed all at once.{% endif %}</li>
+    </ul>
+
+    <p class="theory-source mt-3"><i class="bi bi-book" aria-hidden="true"></i> Dormand, J. R. and Prince, P. J. (1980), A family of embedded Runge–Kutta formulae, <em>J. Comput. Appl. Math.</em> 6(1), 19–26 · Hairer, E., Nørsett, S. P. and Wanner, G. (1993), <em>Solving Ordinary Differential Equations I: Nonstiff Problems</em>, 2nd ed., Springer · Virtanen, P. et al. (2020), SciPy 1.0, <em>Nature Methods</em> 17, 261–272</p>
+  </article>
+</div>
+{% endblock %}
