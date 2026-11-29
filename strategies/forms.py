@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from .catalog import Problem
-from .numerics import STATE_SYMBOL_NAMES, symbol_table
+from .numerics import MAX_TAYLOR_ORDER, STATE_SYMBOL_NAMES, symbol_table
 from .safeexpr import ExpressionError, parse_function, parse_number
 
 
@@ -101,10 +101,16 @@ class ProblemForm(forms.Form):
             fields["a"] = NumberField(label="a", strictly_positive=True, help_text=interval)
             fields["b"] = NumberField(label="b", strictly_positive=True, help_text=radius)
             fields["hp"] = NumberField(label="h^{*}", minimum=0, help_text=minimum)
-            if problem.method == "error":
+            if problem.method in ("error", "taylor"):
                 fields["d"] = NumberField(
                     label=r"\delta", strictly_positive=True,
                     help_text=gettext_lazy("Desired local error level of every step."),
+                )
+            if problem.method == "taylor":
+                fields["k"] = forms.TypedChoiceField(
+                    label="k", coerce=int, initial="2",
+                    choices=[(str(k), str(k)) for k in range(1, MAX_TAYLOR_ORDER + 1)],
+                    help_text=gettext_lazy("Order of the Taylor method (k = 1 is Euler's method)."),
                 )
             return
 
@@ -135,8 +141,9 @@ class ProblemForm(forms.Form):
         p = self.problem
         if p.family == "scalar":
             params = [self[k] for k in ("t0", "x0", "a", "b", "hp")]
-            if "d" in self.fields:
-                params.append(self["d"])
+            for name in ("d", "k"):
+                if name in self.fields:
+                    params.append(self[name])
             return {"expressions": [self["f"]], "params": params}
         n = p.n
         layout = {

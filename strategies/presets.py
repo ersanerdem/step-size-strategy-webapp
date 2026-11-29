@@ -165,9 +165,13 @@ NONLINEAR = {
 }
 
 
+# The same examples for Taylor methods, solved with order k = 3 (the order can be changed on the page).
+TAYLOR = [{**p, "values": {**p["values"], "k": "3"}} for p in SCALAR]
+
+
 def presets_for(problem: Problem) -> list[dict]:
     if problem.family == "scalar":
-        return SCALAR
+        return TAYLOR if problem.method == "taylor" else SCALAR
     table = LINEAR if problem.family == "linear" else NONLINEAR
     return table.get(problem.n, [])
 

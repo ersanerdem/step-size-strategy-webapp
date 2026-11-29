@@ -57,6 +57,7 @@ class ScalarResult:
     t: list[float] = field(default_factory=list)  # t_0 ... t_n   (n+1 values)
     x: list[float] = field(default_factory=list)  # x_0 ... x_n   (n+1 values)
     h: list[float] = field(default_factory=list)  # h_0 ... h_{n-1}
+    bound: list[float] = field(default_factory=list)  # Taylor only: local error bound of every step
     stopped_by_hp: bool = False
 
 
@@ -234,6 +235,85 @@ def solve_scalar(
         res.t.append(t)
         res.x.append(x)
         prev_h, prev_radius = step, radius
+        i += 1
+
+    return res
+
+
+# --------------------------------------------------------------------------- Taylor methods
+
+MAX_TAYLOR_ORDER = 4
+
+
+def solve_taylor(
+    derivs: Sequence[Callable],
+    *,
+    t0: float,
+    x0: float,
+    a: float,
+    b: float,
+    hp: float,
+    delta: float,
+    max_steps: int = DEFAULT_MAX_STEPS,
+) -> ScalarResult:
+    """Taylor method of order ``k`` for ``x' = f(t, x)`` with an a priori step.
+
+    ``derivs`` holds ``k + 1`` callables ``D_0 .. D_k`` with ``x^{(m+1)} = D_m(t, x)``
+    along solutions: ``D_0 = f`` and ``D_{m+1} = dD_m/dt + dD_m/dx * f``.
+
+    One step is ``x_{i+1} = x_i + sum_{m=1..k} h^m / m! * D_{m-1}(t_i, x_i)``. Its local
+    error is ``h^{k+1} / (k+1)! * |x^{(k+1)}(xi)|``, so the step
+
+        h_i = min{ a, b / M_1, ((k+1)! delta / M_{k+1})^{1/(k+1)} }
+
+    with ``M_1 = max|D_0|`` and ``M_{k+1} = max|D_k|`` over the rectangle
+    ``|t - t_i| <= a, |x - x_i| <= b`` keeps the local error below ``delta``. The
+    Picard part ``b / M_1`` keeps the exact solution through ``(t_i, x_i)`` inside that
+    rectangle during the step, so the bound ``M_{k+1}`` really applies. ``k = 1`` is
+    Euler's method. The bound covers the truncation error of the step; floating-point
+    rounding comes on top of it, and the maxima are estimated on a grid.
+
+    The same algorithm as ``stepsize_strategies.taylor`` (Python package, version 0.2).
+    """
+    if len(derivs) < 2:
+        raise ValueError("derivs must contain at least D_0 and D_1 (order >= 1)")
+    _check_inputs(a, b, hp, delta)
+    k = len(derivs) - 1
+    factorials = [math.factorial(m) for m in range(k + 2)]
+
+    res = ScalarResult()
+    t, x, covered = t0, x0, 0.0
+    res.t.append(t)
+    res.x.append(x)
+
+    i = 0
+    while True:
+        if i >= max_steps:
+            raise _too_many(max_steps)
+        m1 = rect_max_abs(derivs[0], t, x, a, b)
+        mk = rect_max_abs(derivs[k], t, x, a, b)
+        h_picard = a if m1 == 0 else min(a, b / m1)
+        h_error = math.inf if mk == 0 else (factorials[k + 1] * delta / mk) ** (1.0 / (k + 1))
+        step = _choose_step(min(h_picard, h_error), covered, a, hp)
+        if step is None:
+            res.stopped_by_hp = not _finished(covered, a)
+            break
+
+        increment = 0.0
+        power = 1.0
+        for m in range(1, k + 1):
+            power *= step
+            increment += power / factorials[m] * _scalar_value(derivs[m - 1], t, x)
+        bound = mk * step ** (k + 1) / factorials[k + 1]
+        res.rows.append({"ite": i, "hi": step, "ti": t, "xi": x, "Bi": bound})
+        res.h.append(step)
+        res.bound.append(bound)
+        x = x + increment
+        t = t + step
+        covered += step
+        _check_finite([x, t])
+        res.t.append(t)
+        res.x.append(x)
         i += 1
 
     return res

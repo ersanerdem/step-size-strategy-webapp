@@ -48,6 +48,7 @@ TEAM = [
     {
         "name": "Ersan ERDEM",
         "role": _("Master's student (2017), Necmettin Erbakan University, Institute of Science, Department of Mathematics, Konya"),
+        "current": _("Currently: PhD student, Necmettin Erbakan University, Institute of Science, Department of Applied Mathematics, Konya"),
         "email": "ersanerdem.ee@gmail.com",
         "photo": "site/img/team/ersan-erdem.jpg",
     },

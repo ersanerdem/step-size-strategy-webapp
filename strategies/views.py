@@ -118,7 +118,8 @@ class ProblemView(View):
         size = f" ({problem.size_label})" if problem.size_label else ""
         context = {
             "strategy": strategy_for(problem),
-            "meta_title": f"{problem.title}{size} – {_('Online Euler method solver')}",
+            "meta_title": f"{problem.title}{size} – "
+                          + (_("Online Taylor method solver") if problem.method == "taylor" else _("Online Euler method solver")),
             "meta_description": f"{problem.summary} {_('Free and online, with interactive charts and ready-made examples.')}",
             "problem": problem,
             "form": form,

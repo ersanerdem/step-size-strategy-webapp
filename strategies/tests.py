@@ -89,6 +89,34 @@ class NumericsTests(SimpleTestCase):
         self.assertAlmostEqual(res.local_error[0], expected)
         self.assertAlmostEqual(res.t[-1], 1.0)
 
+    def _taylor_derivs(self, k):
+        # x' = t + x:  D_0 = t + x,  D_1 = 1 + t + x,  D_m = 1 + t + x for m >= 1
+        return [lambda t, x: t + x] + [lambda t, x: 1 + t + x] * k
+
+    def test_taylor_local_error_below_bound_and_delta(self):
+        flow = lambda t, s, y: (y + s + 1) * np.exp(t - s) - t - 1  # exact solution from x(s) = y
+        for k in (1, 2, 3, 4):
+            res = numerics.solve_taylor(self._taylor_derivs(k), t0=0, x0=1, a=1, b=1, hp=0, delta=1e-6)
+            t, x = np.array(res.t), np.array(res.x)
+            local = np.abs(flow(t[1:], t[:-1], x[:-1]) - x[1:])
+            self.assertAlmostEqual(res.t[-1], 1.0)
+            self.assertTrue(np.all(local <= np.array(res.bound) * (1 + 1e-9) + 1e-14), k)
+            self.assertTrue(np.all(np.array(res.bound) <= 1e-6 * (1 + 1e-12)), k)
+            self.assertEqual(len(res.bound), len(res.rows))
+
+    def test_taylor_order_one_is_euler_with_error_step(self):
+        f = lambda t, x: x
+        euler = numerics.solve_scalar("error", f, f, t0=0, x0=1, a=1, b=10, hp=0, delta=1e-4)
+        taylor = numerics.solve_taylor([f, f], t0=0, x0=1, a=1, b=10, hp=0, delta=1e-4)
+        np.testing.assert_allclose(taylor.h, euler.h)
+        np.testing.assert_allclose(taylor.x, euler.x)
+
+    def test_higher_order_needs_fewer_steps(self):
+        steps = [len(numerics.solve_taylor(self._taylor_derivs(k), t0=0, x0=1, a=1, b=1, hp=0, delta=1e-6).h)
+                 for k in (1, 2, 3, 4)]
+        self.assertEqual(steps, sorted(steps, reverse=True))
+        self.assertLess(steps[-1], steps[0] / 10)
+
     def test_nonlinear_total_derivative(self):
         A = [[0.0, 1.0], [-1.0, 0.3]]
         names = numerics.symbol_table(2)
@@ -104,7 +132,7 @@ class NumericsTests(SimpleTestCase):
 
 def sample_data(problem):
     if problem.family == "scalar":
-        return {"f": "t+x", "t0": "0", "x0": "1", "a": "1", "b": "1", "hp": "0,001", "d": "0.01"}
+        return {"f": "t+x", "t0": "0", "x0": "1", "a": "1", "b": "1", "hp": "0,001", "d": "0.01", "k": "2"}
     data = {"hp": "0.0001", "t0": "0", "a": "1", "b": "1", "d": "0.01"}
     n = problem.n
     for i in range(1, n + 1):
@@ -119,7 +147,7 @@ def sample_data(problem):
 
 class PageTests(TestCase):
     def test_information_pages(self):
-        for name in ["index", "about", "picard", "hatanalizi", "pihata", "sisalgo1", "nonsisalgo1", "login", "register_view"]:
+        for name in ["index", "about", "picard", "hatanalizi", "pihata", "taylor", "sisalgo1", "nonsisalgo1", "login", "register_view"]:
             response = self.client.get(reverse(name))
             self.assertEqual(response.status_code, 200, name)
 
@@ -142,6 +170,23 @@ class PageTests(TestCase):
             self.assertTrue(payload["ok"], (problem.slug, payload))
             self.assertTrue(payload["rows"] and payload["charts"] and payload["summary"], problem.slug)
             json.dumps(payload, allow_nan=False)  # strict JSON (no NaN / Infinity)
+
+    def test_taylor_page(self):
+        data = {**sample_data(PROBLEMS[0]), "f": "x*(1-x)", "x0": "0.1", "a": "2", "d": "1e-5", "k": "3"}
+        payload = self.client.post(reverse("taylorcl"), data, **AJAX).json()
+        self.assertTrue(payload["ok"], payload)
+        self.assertEqual([c["key"] for c in payload["columns"]], ["ite", "hi", "ti", "xi", "Bi"])
+        self.assertIn("localerror", [c["id"] for c in payload["charts"]])
+        self.assertTrue(all(row[4] <= 1e-5 * (1 + 1e-12) for row in payload["rows"]))
+        for _i, _h, t, x, _bound in payload["rows"]:  # exact solution 1 / (1 + 9 e^{-t})
+            self.assertAlmostEqual(x, 1 / (1 + 9 * math.exp(-t)), places=4)
+        bad = self.client.post(reverse("taylorcl"), {**data, "k": "9"}, **AJAX).json()
+        self.assertFalse(bad["ok"])
+        self.assertIn("k", bad["errors"])
+        page = self.client.get(reverse("taylorcl"))
+        self.assertContains(page, '<option value="2" selected>')
+        self.assertContains(page, "Online Taylor method solver")
+        self.assertContains(self.client.get("/tr/taylor/"), "Taylor")
 
     def test_invalid_input(self):
         url = reverse("picardcl")
@@ -226,7 +271,7 @@ class PageTests(TestCase):
         self.assertIsNone(response.context["solver_config"]["initialPreset"])
 
     def test_theory_pages_link_to_examples(self):
-        for name in ["picard", "hatanalizi", "pihata", "sisalgo1", "nonsisalgo1"]:
+        for name in ["picard", "hatanalizi", "pihata", "taylor", "sisalgo1", "nonsisalgo1"]:
             response = self.client.get(reverse(name))
             self.assertTrue(response.context["examples"], name)
             self.assertContains(response, "?example=", msg_prefix=name)
@@ -249,6 +294,9 @@ class PageTests(TestCase):
         tr_about = self.client.get("/tr/about/")
         self.assertContains(tr_about, "KTO Karatay Üniversitesi")
         self.assertContains(tr_about, "Şu an: Doç. Dr., Necmettin Erbakan Üniversitesi")
+        self.assertContains(response, "Currently: PhD student")
+        self.assertContains(tr_about, "Şu an: Doktora öğrencisi")
+        self.assertContains(response, "10.5281/zenodo.24655631")
 
     def test_css_and_js_carry_a_version(self):
         # Browsers must not keep an old site.css after an update.
@@ -257,7 +305,7 @@ class PageTests(TestCase):
 
     def test_home_lists_all_strategies(self):
         response = self.client.get(reverse("index"))
-        self.assertContains(response, "strategy-card", count=5)
+        self.assertContains(response, "strategy-card", count=6)
         self.assertContains(response, r"h_{i}=\min\left\{a,\frac{b}{M_{i}}\right\}")
 
     def test_language_addresses(self):
@@ -307,8 +355,23 @@ class SeoTests(TestCase):
             blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
             self.assertEqual(len(blocks), 1, url)
             data = json.loads(blocks[0])
-            self.assertEqual(data["@type"], kind, url)
-            self.assertTrue(data["url"].startswith("https://stepsizestrategies.example/"), url)
+            items = data.get("@graph", [data])
+            self.assertIn(kind, [item["@type"] for item in items], url)
+            for item in items:
+                self.assertTrue(item["url"].startswith("https://stepsizestrategies.example/"), url)
+            if kind == "WebApplication":  # the home page also names the site for search results
+                site = next(item for item in items if item["@type"] == "WebSite")
+                self.assertEqual(site["name"], "Step Size Strategies")
+                self.assertEqual(site["url"], "https://stepsizestrategies.example/")
+
+    def test_home_title_starts_with_the_site_name(self):
+        for url in ("/", "/tr/"):
+            html = self.client.get(url).content.decode()
+            title = re.search(r"<title>(.*?)</title>", html, re.S).group(1)
+            self.assertTrue(title.startswith("Step Size Strategies:"), title)
+            self.assertNotIn("· Step Size Strategies", title)
+        # other pages keep the site name at the end
+        self.assertContains(self.client.get("/picard/"), "Picard Theorem · Step Size Strategies</title>")
 
     def test_verification_tags(self):
         with self.settings(GOOGLE_SITE_VERIFICATION="abc123", YANDEX_VERIFICATION="y42"):

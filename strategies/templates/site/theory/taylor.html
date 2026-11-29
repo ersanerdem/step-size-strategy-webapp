@@ -1,0 +1,68 @@
+{% extends "site/theory/_layout.html" %}
+{% load i18n %}
+
+{% block meta %}{% translate "Step Size Strategy for Taylor Methods" as page_title %}{% translate "A priori step size strategy for Taylor methods of order 1 to 4: every step keeps the local error below δ. Formula, explanation and a free online solver." as page_description %}{% include "site/_meta.html" with schema="article" %}{% endblock %}
+
+{% block theory %}
+{% get_current_language as LANG %}
+<p>{% if LANG == "tr" %}Aşağıdaki Cauchy problemini göz önüne alalım. Problem \(D=\{(t,x): |t-t_{0}|\leq a,\ |x-x_{0}|\leq b\}\) bölgesinde tanımlıdır ve \(f\), \(k+1\) kez sürekli türevlenebilir bir fonksiyondur. Bu sayfa, hata analizine dayalı adım uzunluğu stratejisinin Euler yönteminden \(k\). mertebeden Taylor yöntemlerine genelleştirilmiş hâlini anlatır.{% else %}Consider the Cauchy problem below on \(D=\{(t,x): |t-t_{0}|\leq a,\ |x-x_{0}|\leq b\}\), where \(f\) is \(k+1\) times continuously differentiable. This page extends the step size strategy based on error analysis from Euler's method to Taylor methods of order \(k\).{% endif %}</p>
+
+<figure class="formula-card">
+  <figcaption><span>{% translate "Cauchy problem" %}</span></figcaption>
+  <div class="formula-body">\[x'(t)=f(t,x(t)),\quad x(t_{0})=x_{0}\]</div>
+</figure>
+
+<p>{% if LANG == "tr" %}Çözümün yüksek mertebeden türevleri \(f\)'den elde edilir: \(x^{(m+1)}(t)=D_{m}(t,x(t))\), burada{% else %}The higher derivatives of the solution follow from \(f\): \(x^{(m+1)}(t)=D_{m}(t,x(t))\), where{% endif %}</p>
+
+<figure class="formula-card">
+  <figcaption><span>{% translate "Derivatives along the solution" %}</span></figcaption>
+  <div class="formula-body">\[D_{0}=f,\qquad D_{m+1}=\frac{\partial D_{m}}{\partial t}+\frac{\partial D_{m}}{\partial x}\,f\]</div>
+</figure>
+
+<p>{% if LANG == "tr" %}\(k\). mertebeden Taylor yönteminin bir adımı şöyledir (\(k=1\) Euler yöntemidir):{% else %}One step of the Taylor method of order \(k\) is (\(k=1\) is Euler's method){% endif %}</p>
+
+<figure class="formula-card">
+  <figcaption><span>{% translate "Taylor method of order k" %}</span></figcaption>
+  <div class="formula-body">\[y_{i+1}=y_{i}+\sum_{m=1}^{k}\frac{h_{i}^{m}}{m!}\,D_{m-1}(t_{i},y_{i})\]</div>
+</figure>
+
+<p>{% if LANG == "tr" %}Bu adımın yerel hatası Taylor açılımının kalan teriminden gelir:{% else %}The local error of this step is the remainder of the Taylor expansion:{% endif %}</p>
+
+<figure class="formula-card">
+  <figcaption><span>{% translate "Local error" %}</span></figcaption>
+  <div class="formula-body">\[|LE_{i}|:=|z(t_{i+1})-y_{i+1}|=\frac{h_{i}^{k+1}}{(k+1)!}\,\bigl|z^{(k+1)}(\tau)\bigr|,\quad \tau\in(t_{i},t_{i+1})\]</div>
+</figure>
+
+<p>{% if LANG == "tr" %}Adım uzunluğu, yerel hata istenen hata seviyesi \(\delta_{L}\)'yi aşmayacak ve \(z\) çözümü adım boyunca dikdörtgenin içinde kalacak şekilde seçilir:{% else %}The step size is chosen so that the local error does not exceed the desired error level \(\delta_{L}\) and the solution \(z\) stays in the rectangle during the step:{% endif %}</p>
+
+<figure class="formula-card is-main">
+  <figcaption><span>{% translate "Step size" %}</span><span class="formula-tag">{% translate "Main formula" %}</span></figcaption>
+  <div class="formula-body">\[h_{i}=\min\left\{a,\ \frac{b}{M_{1}},\ \left(\frac{(k+1)!\,\delta_{L}}{M_{k+1}}\right)^{\frac{1}{k+1}}\right\}\]</div>
+  <p class="formula-note">{% if LANG == "tr" %}\(h_{i}\leq b/M_{1}\) koşulu (Picard teoremi) \(z\)'nin adım boyunca \(D_{i}\)'de kaldığını, dolayısıyla \(|z^{(k+1)}|\leq M_{k+1}\) olduğunu garanti eder. Bu seçimle \(|LE_{i}|\leq B_{i}\leq\delta_{L}\) olur. \(k=1\) için üçüncü terim hata analizine dayalı stratejinin \(\sqrt{2\delta_{L}/M_{2}}\) adımıdır.{% else %}The condition \(h_{i}\leq b/M_{1}\) (Picard's theorem) keeps \(z\) in \(D_{i}\) during the step, so \(|z^{(k+1)}|\leq M_{k+1}\). With this choice \(|LE_{i}|\leq B_{i}\leq\delta_{L}\). For \(k=1\) the third term is the step \(\sqrt{2\delta_{L}/M_{2}}\) of the strategy based on error analysis.{% endif %}</p>
+</figure>
+
+<h2>{% translate "Symbols" %}</h2>
+<dl class="var-list">
+  <div class="var-list-head" aria-hidden="true"><span>{% translate "Symbol" %}</span><span>{% translate "Meaning" %}</span></div>
+  <div class="var-row"><dt>\(k\)</dt><dd>{% if LANG == "tr" %}Taylor yönteminin mertebesi; çözücüde 1, 2, 3 ya da 4.{% else %}The order of the Taylor method; 1, 2, 3 or 4 in the solver.{% endif %}</dd></div>
+  <div class="var-row"><dt>\(\delta_{L}\)</dt><dd>{% if LANG == "tr" %}İstenen hata seviyesi.{% else %}The desired error level.{% endif %}</dd></div>
+  <div class="var-row"><dt>\(y_{i}\)</dt><dd>{% if LANG == "tr" %}\(i\). adımda elde edilen sayısal çözüm.{% else %}The numerical solution obtained in the \(i\)th step.{% endif %}</dd></div>
+  <div class="var-row"><dt>\(z(t)\)</dt><dd>{% if LANG == "tr" %}\([t_{i},t_{i+1}]\) üzerinde aşağıdaki Cauchy probleminin çözümü:{% else %}The solution of the following Cauchy problem on \([t_{i},t_{i+1}]\):{% endif %}\[z'(t)=f(t,z(t)),\ z(t_{i})=y_{i}\]</dd></div>
+  <div class="var-row"><dt>\(D_{i}\)</dt><dd>{% if LANG == "tr" %}\(i\). adımın dikdörtgeni:{% else %}The rectangle of the \(i\)th step:{% endif %}\[D_{i}=\{(t,x): |t-t_{i}|\leq a,\ |x-y_{i}|\leq b\}\]</dd></div>
+  <div class="var-row"><dt>\(M_{1},\ M_{k+1}\)</dt><dd>{% if LANG == "tr" %}\(|D_{0}|=|f|\) ve \(|D_{k}|\) için \(D_{i}\) üzerinde üst sınırlar:{% else %}Upper bounds of \(|D_{0}|=|f|\) and \(|D_{k}|\) on \(D_{i}\):{% endif %}\[\max_{D_{i}}|f|\leq M_{1},\qquad \max_{D_{i}}|D_{k}|\leq M_{k+1}\]</dd></div>
+  <div class="var-row"><dt>\(B_{i}\)</dt><dd>{% if LANG == "tr" %}\(i\). adımın yerel hata sınırı; çözücüdeki tabloda ve "Yerel hata sınırı" grafiğinde gösterilir:{% else %}The bound of the local error of the \(i\)th step; shown in the solver's table and in the "Local error bound" chart:{% endif %}\[B_{i}=\frac{M_{k+1}\,h_{i}^{k+1}}{(k+1)!}\]</dd></div>
+</dl>
+
+<h2>{% translate "Notes" %}</h2>
+<ul>
+  <li>{% if LANG == "tr" %}Türevler \(D_{1},\dots,D_{k}\) sembolik olarak (SymPy ile) tam hesaplanır; \(M_{1}\) ve \(M_{k+1}\) ise \(D_{i}\) üzerinde 50×50 noktalık bir ızgarada aranır. Bu nedenle sınır, ızgaranın maksimumu iyi yakaladığı ölçüde güvenilirdir; kesin (doğrulanmış) bir sınır değildir.{% else %}The derivatives \(D_{1},\dots,D_{k}\) are computed exactly (with SymPy); \(M_{1}\) and \(M_{k+1}\) are searched on a 50×50 grid over \(D_{i}\). The bound is therefore as reliable as the grid's estimate of the maximum; it is not a rigorous (validated) bound.{% endif %}</li>
+  <li>{% if LANG == "tr" %}\(B_{i}\) yalnızca kesme hatasını sınırlar; kayan nokta yuvarlama hatası (\(x\)'in son basamaklarında birkaç birim) bunun üstüne eklenir.{% else %}\(B_{i}\) bounds the truncation error only; the floating-point rounding error (a few units in the last digits of \(x\)) comes on top of it.{% endif %}</li>
+  <li>{% if LANG == "tr" %}Daha yüksek mertebe, aynı \(\delta_{L}\) için genellikle çok daha az adım demektir; buna karşılık her adımda daha fazla türev hesaplanır.{% else %}A higher order usually means far fewer steps for the same \(\delta_{L}\); in exchange, every step evaluates more derivatives.{% endif %}</li>
+  <li>{% if LANG == "tr" %}Aynı algoritma Python paketi <a href="https://pypi.org/project/stepsize-strategies/" target="_blank" rel="noopener">stepsize-strategies</a> içinde <code>taylor</code> fonksiyonu olarak da bulunur (sürüm 0.2, <a href="https://doi.org/10.5281/zenodo.24655631" target="_blank" rel="noopener">DOI: 10.5281/zenodo.24655631</a>).{% else %}The same algorithm is available as the <code>taylor</code> function of the Python package <a href="https://pypi.org/project/stepsize-strategies/" target="_blank" rel="noopener">stepsize-strategies</a> (version 0.2, <a href="https://doi.org/10.5281/zenodo.24655631" target="_blank" rel="noopener">DOI: 10.5281/zenodo.24655631</a>).{% endif %}</li>
+</ul>
+
+<h2>{% translate "Background" %}</h2>
+<p>{% if LANG == "tr" %}Strateji, Çelik Kızılkan (2004) ve Çelik Kızılkan ve Aydın (2005) tarafından Euler yöntemi için verilen, hata analizine dayalı adım uzunluğu stratejisinin Taylor yöntemlerine doğrudan bir genelleştirmesidir. Grubun önceki çalışmalarında strateji lineer ve lineer olmayan sistemlere (Çelik Kızılkan 2009) ve Runge–Kutta–Nyström yöntemlerine (Hoşdavran 2019, yüksek lisans tezi) taşınmıştır. Taylor yöntemleri için önceden (a priori) adım seçimi literatürde yeni değildir: örneğin Babadzanjanz ve Bol'shakov (2012) polinom sağ taraflı sistemler için böyle sınırlar vermiştir; aralık aritmetiğiyle çalışan doğrulanmış yöntemler (Nedialkov, Jackson ve Corliss 1999) ise kesin sınırlar üretir. Bu sayfadaki sürüm, genel bir \(f\) için basit ve öğretici bir uygulamadır.{% else %}The strategy is a direct extension to Taylor methods of the step size strategy based on error analysis that Çelik Kızılkan (2004) and Çelik Kızılkan and Aydın (2005) gave for Euler's method. Earlier work of the group carried the strategy over to linear and non-linear systems (Çelik Kızılkan 2009) and to Runge–Kutta–Nyström methods (Hoşdavran 2019, master's thesis). A priori step selection for Taylor methods is not new in the literature: for example, Babadzanjanz and Bol'shakov (2012) gave such bounds for systems with polynomial right-hand sides, and validated methods based on interval arithmetic (Nedialkov, Jackson and Corliss 1999) produce rigorous bounds. The version on this page is a simple, instructive implementation for a general \(f\).{% endif %}</p>
+
+<p class="theory-source mt-3"><i class="bi bi-book" aria-hidden="true"></i> Çelik Kızılkan 2004; Çelik Kızılkan and Aydın 2005; Hoşdavran 2019; Babadzanjanz and Bol'shakov 2012; Nedialkov, Jackson and Corliss 1999</p>
+{% endblock %}

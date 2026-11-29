@@ -8,12 +8,13 @@
   <h1 class="mb-2">{% translate "About the project" %}</h1>
   <p class="text-body-secondary mb-5" style="max-width: 48rem;">
     {% translate "This web application was first developed in 2017 as part of a master's thesis at Necmettin Erbakan University, to make the step size strategies developed by the research group usable online. In 2026 it was moved to Django 6 and redesigned with interactive charts, ready-made examples and a Turkish interface." %}
+    {% translate "Since November 2026 it also offers the step size strategy for Taylor methods of order 1 to 4." %}
   </p>
 
   {% get_current_language as LANG %}
-  <h2 class="h4 mb-3">{% translate "Thesis and article" %}</h2>
+  <h2 class="h4 mb-3">{% translate "Thesis, article and software" %}</h2>
   <div class="row g-4 mb-5">
-    <div class="col-lg-6">
+    <div class="col-lg-4">
       <article class="card h-100 shadow-soft">
         <div class="card-body d-flex flex-column">
           <p class="eyebrow"><i class="bi bi-mortarboard" aria-hidden="true"></i> {% translate "Master's thesis" %} · 2019</p>
@@ -31,7 +32,7 @@
         </div>
       </article>
     </div>
-    <div class="col-lg-6">
+    <div class="col-lg-4">
       <article class="card h-100 shadow-soft">
         <div class="card-body d-flex flex-column">
           <p class="eyebrow"><i class="bi bi-journal-text" aria-hidden="true"></i> {% translate "Journal article" %} · 2019</p>
@@ -46,6 +47,30 @@
             </a>
             <a class="btn btn-outline-brand btn-sm" href="https://dergipark.org.tr/en/pub/konuralpjournalmath/article/618922" target="_blank" rel="noopener">
               DergiPark <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="col-lg-4">
+      <article class="card h-100 shadow-soft">
+        <div class="card-body d-flex flex-column">
+          <p class="eyebrow"><i class="bi bi-box-seam" aria-hidden="true"></i> {% translate "Python package" %} · 2026</p>
+          <h3 class="h5 mb-2">stepsize-strategies</h3>
+          <p class="small text-body-secondary mb-3">
+            Ersan ERDEM<br>
+            {% translate "The numerical core of this site as a Python package: the same strategies, including Taylor methods." %}<br>
+            DOI: <a href="https://doi.org/10.5281/zenodo.24655631" target="_blank" rel="noopener">10.5281/zenodo.24655631</a>
+          </p>
+          <div class="mt-auto d-flex flex-wrap gap-2">
+            <a class="btn btn-brand btn-sm" href="https://pypi.org/project/stepsize-strategies/" target="_blank" rel="noopener">
+              PyPI <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+            </a>
+            <a class="btn btn-outline-brand btn-sm" href="https://github.com/ersanerdem/stepsize-strategies" target="_blank" rel="noopener">
+              GitHub <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+            </a>
+            <a class="btn btn-outline-brand btn-sm" href="https://doi.org/10.5281/zenodo.24655631" target="_blank" rel="noopener">
+              Zenodo <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
             </a>
           </div>
         </div>

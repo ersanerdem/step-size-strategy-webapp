@@ -59,6 +59,7 @@
           {% if layout.A %}
             <div class="mb-3">
               <div class="matrix-wrap">
+                <div class="matrix-group">
                 <span>\( A = \)</span>
                 <div class="matrix" style="--n: {{ layout.A|length }};">
                   {% for row in layout.A %}{% for bf in row %}
@@ -69,7 +70,9 @@
                     </div>
                   {% endfor %}{% endfor %}
                 </div>
-                <span class="ms-2">\( X_0 = \)</span>
+                </div>
+                <div class="matrix-group">
+                <span>\( X_0 = \)</span>
                 <div class="matrix" style="--n: 1;">
                   {% for bf in layout.X0 %}
                     <div>
@@ -78,6 +81,7 @@
                              autocomplete="off" aria-label="x{{ forloop.counter }}(t0)">
                     </div>
                   {% endfor %}
+                </div>
                 </div>
               </div>
               <div class="invalid-feedback d-block" data-error-group="matrix">
@@ -106,9 +110,16 @@
             {% for bf in layout.params %}
               <div class="col-6 col-sm-4">
                 <label class="form-label math-label mb-1" for="{{ bf.auto_id }}" title="{{ bf.help_text }}">\( {{ bf.label }} \)</label>
+                {% if bf.html_name == "k" %}
+                  <select name="{{ bf.html_name }}" id="{{ bf.auto_id }}" class="form-select{% if bf.errors %} is-invalid{% endif %}"
+                          aria-describedby="help-{{ bf.html_name }}">
+                    {% for value, text in bf.field.choices %}<option value="{{ value }}"{% if bf.value|stringformat:"s" == value %} selected{% endif %}>{{ text }}</option>{% endfor %}
+                  </select>
+                {% else %}
                 <input type="text" name="{{ bf.html_name }}" id="{{ bf.auto_id }}" value="{{ bf.value|default_if_none:'' }}"
                        class="form-control{% if bf.errors %} is-invalid{% endif %}" inputmode="decimal" autocomplete="off"
                        aria-describedby="help-{{ bf.html_name }}">
+                {% endif %}
                 <div class="invalid-feedback" data-error-for="{{ bf.html_name }}">{{ bf.errors|join:" " }}</div>
                 <div class="form-text" id="help-{{ bf.html_name }}">{{ bf.help_text }}</div>
               </div>

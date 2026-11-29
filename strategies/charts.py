@@ -28,10 +28,17 @@ def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: s
 
 def scalar_charts(result: ScalarResult) -> list[dict]:
     steps = list(range(len(result.h)))
-    return [
+    charts = [
         _chart("solution", _("Numerical solution"), [_line(result.t, result.x, "xᵢ")], "t", "x(t)"),
         _chart("stepsize", _("Step size"), [_line(steps, result.h, "hᵢ", mode="markers")], "i", "hᵢ"),
     ]
+    if result.bound:  # Taylor methods: the guaranteed bound of the local error of every step
+        positive = all(v > 0 for v in result.bound)
+        charts.append(
+            _chart("localerror", _("Local error bound"), [_line(steps, result.bound, "Bᵢ", mode="markers")],
+                   "i", "Bᵢ", log_y=positive)
+        )
+    return charts
 
 
 def system_charts(result: SystemResult, *, with_local_error: bool) -> list[dict]:

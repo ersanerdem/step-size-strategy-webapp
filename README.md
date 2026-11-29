@@ -10,6 +10,8 @@ https://stepsizestrategies.pythonanywhere.com/tr/ (Türkçe)
 - Picard theorem based strategy
 - Error analysis based strategy
 - Picard + error analysis strategy
+- Taylor methods of order 1 to 4 with an a priori bound of the local error (same algorithm as the
+  [stepsize-strategies](https://pypi.org/project/stepsize-strategies/) Python package)
 - Linear and non-linear systems (2x2, 3x3, 4x4)
 - Interactive Plotly charts, a summary panel and the full table of steps on every solver page
 - Ready-made engineering examples (RLC circuit, mass–spring–damper, pendulum, Lotka–Volterra, SIR, SEIR …)

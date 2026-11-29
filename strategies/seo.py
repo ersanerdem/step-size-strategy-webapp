@@ -32,7 +32,7 @@ class PageSitemap(Sitemap):
     def items(self):
         pages = [("index", 1.0, "monthly")]
         pages += [(p.slug, 0.9, "monthly") for p in PROBLEMS if not p.is_calc]
-        pages += [(name, 0.7, "yearly") for name in ("picard", "hatanalizi", "pihata", "sisalgo1", "nonsisalgo1")]
+        pages += [(name, 0.7, "yearly") for name in ("picard", "hatanalizi", "pihata", "taylor", "sisalgo1", "nonsisalgo1")]
         pages += [("about", 0.5, "yearly")]
         return pages
 

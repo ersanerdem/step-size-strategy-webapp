@@ -17,6 +17,17 @@ _X = numerics.STATE_SYMBOLS[0]
 
 def solve(problem: Problem, data: dict, *, legacy: bool, max_steps: int) -> ScalarResult | SystemResult:
     """Run the algorithm selected by ``problem`` with already validated ``data``."""
+    if problem.family == "scalar" and problem.method == "taylor":
+        expr = data["f"]
+        derivs = [expr]  # D_0 = f,  D_{m+1} = dD_m/dt + dD_m/dx * f
+        for _m in range(data["k"]):
+            derivs.append(sp.diff(derivs[-1], _T) + sp.diff(derivs[-1], _X) * expr)
+        fns = [sp.lambdify((_T, _X), d, modules="numpy") for d in derivs]
+        return numerics.solve_taylor(
+            fns, t0=data["t0"], x0=data["x0"], a=data["a"], b=data["b"], hp=data["hp"],
+            delta=data["d"], max_steps=max_steps,
+        )
+
     if problem.family == "scalar":
         expr = data["f"]
         f = sp.lambdify((_T, _X), expr, modules="numpy")
@@ -61,6 +72,8 @@ def summary(problem: Problem, result, data: dict, elapsed: float) -> list[dict]:
         ]
     if problem.family == "scalar":
         items.append({"label": _("Final value x"), "value": _fmt(result.x[-1])})
+        if result.bound:
+            items.append({"label": _("Largest local error bound"), "value": _fmt(max(result.bound))})
     else:
         final = ", ".join(_fmt(c[-1]) for c in result.comps)
         items.append({"label": _("Final value X"), "value": f"({final})"})

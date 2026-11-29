@@ -15,18 +15,21 @@ METHOD_TITLES = {
     "picard": _("Step Size Strategy Based on Picard Theorem"),
     "error": _("Step Size Strategy Based on Error Analysis"),
     "pi": _("Step Size Strategy Based on Picard Theorem and Error Analysis"),
+    "taylor": _("Step Size Strategy for Taylor Methods"),
 }
 METHOD_SHORT = {
     "picard": _("Picard theorem"),
     "error": _("Error analysis"),
     "pi": _("Picard theorem + error analysis"),
+    "taylor": _("Taylor methods"),
 }
 METHOD_SUMMARY = {
     "picard": _("For x' = f(t, x). The step is chosen so that the next point stays inside the rectangle where Picard's theorem guarantees a unique solution."),
     "error": _("For x' = f(t, x). The step is chosen so that the local error of every Euler step stays below the tolerance δ."),
     "pi": _("For x' = f(t, x) when existence is not known in advance. Combines the Picard bound with an error estimate that shrinks the search rectangle."),
+    "taylor": _("For x' = f(t, x). Taylor methods of order 1 to 4: the step keeps the local error of every step below δ and the solution inside Picard's rectangle."),
 }
-THEORY_URL = {"picard": "picard", "error": "hatanalizi", "pi": "pihata", "linear": "sisalgo1", "nonlinear": "nonsisalgo1"}
+THEORY_URL = {"picard": "picard", "error": "hatanalizi", "pi": "pihata", "taylor": "taylor", "linear": "sisalgo1", "nonlinear": "nonsisalgo1"}
 
 LINEAR_TITLE = _("Step Size Strategy for Systems of Linear Differential Equations")
 NONLINEAR_TITLE = _("Step Size Strategy for Systems of Non-Linear Differential Equations")
@@ -39,7 +42,7 @@ class Problem:
     slug: str  # URL name and path (kept identical to the original site)
     mode: str  # "sim" -> opens on charts, "calc" -> opens on the table
     family: str  # "scalar" | "linear" | "nonlinear"
-    method: str  # scalar: "picard" | "error" | "pi";  systems: "-"
+    method: str  # scalar: "picard" | "error" | "pi" | "taylor";  systems: "-"
     n: int  # system dimension (1 for scalar equations)
 
     @property
@@ -90,7 +93,10 @@ class Problem:
         """``(row key, plain header, LaTeX header)`` for the output table / Excel file."""
         base = [("ite", "i", "i"), ("hi", "h_i", "h_{i}"), ("ti", "t_i", "t_{i}")]
         if self.family == "scalar":
-            return base + [("xi", "x_i", "x_{i}")]
+            cols = base + [("xi", "x_i", "x_{i}")]
+            if self.method == "taylor":  # bound of the local error: M_{k+1} h_i^{k+1} / (k+1)!
+                cols.append(("Bi", "B_i", "B_{i}"))
+            return cols
         cols = base + [("Xti", "||X(t_i)||", r"\|X(t_{i})\|")]
         if self.family == "linear":
             cols.append(("LEi", "||LE_i||", r"\|LE_{i}\|"))
@@ -102,7 +108,7 @@ class Problem:
 def _build() -> list[Problem]:
     problems: list[Problem] = []
     for mode, suffix in (("sim", "cl"), ("calc", "clf")):
-        for method, stem in (("picard", "picard"), ("error", "hatanalizi"), ("pi", "pihata")):
+        for method, stem in (("picard", "picard"), ("error", "hatanalizi"), ("pi", "pihata"), ("taylor", "taylor")):
             problems.append(Problem(f"{stem}{suffix}", mode, "scalar", method, 1))
         for index, n in enumerate((2, 3, 4), start=1):
             problems.append(Problem(f"sisalgo{suffix}{index}", mode, "linear", "-", n))
@@ -118,7 +124,7 @@ PROBLEMS_BY_SLUG: dict[str, Problem] = {p.slug: p for p in PROBLEMS}
 class Strategy:
     """One step size strategy: its theory page, its solver pages and the key facts."""
 
-    key: str  # "picard" | "error" | "pi" | "linear" | "nonlinear"
+    key: str  # "picard" | "error" | "pi" | "taylor" | "linear" | "nonlinear"
     theory: str  # URL name of the theory page
     problem_text: str  # plain text, for menus
     problem_latex: str
@@ -173,6 +179,7 @@ STEP_RULE = {
     "picard": _("The next point stays in the rectangle of Picard's theorem."),
     "error": _("The local error of every step stays below δ_L."),
     "pi": _("Picard's rectangle, shrunk with an error estimate in every step."),
+    "taylor": _("The local error of every step stays below δ_L, and the solution stays in Picard's rectangle."),
     "linear": _("The local error of every step stays below δ_L."),
     "nonlinear": _("The local error of every step stays below δ_L."),
 }
@@ -180,6 +187,7 @@ REQUIREMENT = {
     "picard": _("Existence and uniqueness of the solution are known."),
     "error": _("Existence and uniqueness of the solution are known."),
     "pi": _("Existence of the solution need not be known."),
+    "taylor": _("f is k + 1 times continuously differentiable."),
     "linear": _("Constant coefficient matrix A."),
     "nonlinear": _("φ is continuously differentiable."),
 }
@@ -191,6 +199,9 @@ STRATEGIES: list[Strategy] = [
              r"h_{i}=\sqrt{\dfrac{2\delta_{L}}{M_{t_{i}}}}", "Çelik Kızılkan 2004; Çelik Kızılkan and Aydın 2005"),
     Strategy("pi", "pihata", "x′ = f(t, x)", "x'=f(t,x)",
              r"h_{i}=\min\left\{a,\frac{b_{0i-1}}{M_{i}}\right\}", "Çelik Kızılkan 2004; Çelik Kızılkan and Aydın 2011"),
+    Strategy("taylor", "taylor", "x′ = f(t, x)", "x'=f(t,x)",
+             r"h_{i}=\min\left\{a,\frac{b}{M_{1}},\left(\dfrac{(k+1)!\,\delta_{L}}{M_{k+1}}\right)^{\frac{1}{k+1}}\right\}",
+             "Çelik Kızılkan and Aydın 2005; stepsize-strategies 0.2 (2026)"),
     Strategy("linear", "sisalgo1", "X′ = AX", "X'=AX",
              r"h_{i}=\dfrac{1}{\alpha\sqrt[4]{N^{5}}}\left(\dfrac{2\delta_{L}}{\beta_{i-1}}\right)^{\frac{1}{2}}",
              "Çelik Kızılkan 2009; Çelik Kızılkan and Aydın 2011"),

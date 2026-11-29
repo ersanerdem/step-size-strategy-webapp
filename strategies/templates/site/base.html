@@ -5,9 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% block meta %}
-    {% translate "Online ODE solver with Euler's method and variable step size" as page_title %}
+    {% translate "Step Size Strategies: online ODE solver with the variable step Euler method" as page_title %}
     {% translate "Free online solver for ordinary differential equations and systems: Euler's method with variable step size strategies based on Picard's theorem and error analysis. Interactive charts, ready-made examples, Excel export." as page_description %}
-    {% include "site/_meta.html" with schema="app" %}
+    {% include "site/_meta.html" with schema="app" title_full=True %}
   {% endblock %}
   <link rel="icon" href="{% static 'site/img/favicon.ico' %}" sizes="48x48">
   <link rel="icon" href="{% static 'site/img/favicon.svg' %}" type="image/svg+xml">

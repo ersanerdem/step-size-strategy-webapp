@@ -10,7 +10,8 @@ from . import views
 from .catalog import PROBLEMS
 
 # Information pages (URL names are unchanged from the original site).
-THEORY = [("picard", "picard"), ("hatanalizi", "error"), ("pihata", "pi"), ("sisalgo1", "linear"), ("nonsisalgo1", "nonlinear")]
+THEORY = [("picard", "picard"), ("hatanalizi", "error"), ("pihata", "pi"), ("taylor", "taylor"),
+          ("sisalgo1", "linear"), ("nonsisalgo1", "nonlinear")]
 
 urlpatterns = [
     path("", views.HomeView.as_view(), name="index"),
