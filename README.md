@@ -7,6 +7,8 @@ thesis of **Ersan Erdem** (Necmettin Erbakan University, 2019).
 **Live site:** https://stepsizestrategies.pythonanywhere.com (English) ·
 https://stepsizestrategies.pythonanywhere.com/tr/ (Türkçe)
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ersanerdem/step-size-strategy-webapp/blob/main/notebooks/stepsize_strategies_demo.ipynb)
+
 - Picard theorem based strategy
 - Error analysis based strategy
 - Picard + error analysis strategy

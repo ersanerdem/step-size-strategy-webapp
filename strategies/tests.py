@@ -509,17 +509,22 @@ class ReportAndCitationTests(TestCase):
         self.assertContains(response, 'data-copy-target="#cite-article-1"')
         self.assertContains(self.client.get("/tr/about/"), "Nasıl atıf yapılır?")
 
-    def test_colab_links_open_the_quickstart_notebook(self):
+    def test_colab_badges_open_the_demo_notebook(self):
         import json
         from pathlib import Path
+        root = Path(__file__).resolve().parent.parent
         url = ("https://colab.research.google.com/github/ersanerdem/step-size-strategy-webapp"
-               "/blob/main/notebooks/quickstart.ipynb")
-        self.assertContains(self.client.get(reverse("about")), url)
-        self.assertContains(self.client.get(reverse("hatanalizicl")), url)
-        self.assertContains(self.client.get("/tr/about/"), "Google Colab'da dene")
-        notebook = json.loads((Path(__file__).resolve().parent.parent / "notebooks" / "quickstart.ipynb").read_text("utf-8"))
-        first_code = next(c for c in notebook["cells"] if c["cell_type"] == "code")
-        self.assertIn("pip install", "".join(first_code["source"]))  # Colab does not have the package
+               "/blob/main/notebooks/stepsize_strategies_demo.ipynb")
+        for page in (reverse("index"), reverse("about"), "/tr/", "/tr/about/", reverse("hatanalizicl")):
+            self.assertContains(self.client.get(page), url)
+        self.assertContains(self.client.get(reverse("about")), 'alt="Open in Colab"')
+        self.assertIn(url, (root / "README.md").read_text("utf-8"))
+        notebook = json.loads((root / "notebooks" / "stepsize_strategies_demo.ipynb").read_text("utf-8"))
+        code = [c for c in notebook["cells"] if c["cell_type"] == "code"]
+        self.assertIn("pip install stepsize-strategies", "".join(code[0]["source"]))  # Colab lacks the package
+        images = [o for c in code for o in c["outputs"] if "image/png" in o.get("data", {})]
+        self.assertGreaterEqual(len(images), 7)  # saved with its charts
+        self.assertFalse([o for c in code for o in c["outputs"] if o["output_type"] == "error"])
 
     def test_home_shows_only_the_author(self):
         html = self.client.get(reverse("index")).content.decode()
