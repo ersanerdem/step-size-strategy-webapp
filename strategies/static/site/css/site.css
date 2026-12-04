@@ -242,6 +242,19 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .nav-tabs .nav-link { color: var(--bs-secondary-color); }
 .nav-tabs .nav-link.active { color: var(--brand-strong); font-weight: 600; }
 .preset-description { min-height: 1.2rem; }
+.py-comment { color: #6a737d; font-style: italic; }
+.py-string { color: #0a7d32; }
+.py-number { color: #b35900; }
+.py-keyword { color: #a626a4; font-weight: 600; }
+.py-builtin { color: #0b6bcb; }
+.py-call { color: #1f5fa8; }
+[data-bs-theme="dark"] .py-comment { color: #8b949e; }
+[data-bs-theme="dark"] .py-string { color: #7ee787; }
+[data-bs-theme="dark"] .py-number { color: #ffa657; }
+[data-bs-theme="dark"] .py-keyword { color: #ff7bf2; }
+[data-bs-theme="dark"] .py-builtin { color: #79c0ff; }
+[data-bs-theme="dark"] .py-call { color: #a5d6ff; }
+.python-code pre { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .python-code > summary { cursor: pointer; font-weight: 600; color: var(--brand-strong); }
 .code-box { position: relative; background: var(--surface-muted); border: 1px solid var(--border-soft); border-radius: 0.6rem; }
 .code-box pre { padding: 0.85rem 1rem; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; }

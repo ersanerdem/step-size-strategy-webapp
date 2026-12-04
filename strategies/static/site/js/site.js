@@ -36,6 +36,20 @@
     }
   }
 
+  /* Anonymous usage counter: siteCount("csv", "hatanalizicl") adds one to today's count of that
+     event on that page. Nothing about the visitor is sent or stored. */
+  var countUrl = document.body.getAttribute("data-count-url");
+  window.siteCount = function (event, page) {
+    if (!countUrl) { return; }
+    var data = new FormData();
+    data.append("event", event);
+    data.append("page", page || "");
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(countUrl, data)) { return; }
+      fetch(countUrl, { method: "POST", body: data, credentials: "omit", keepalive: true }).catch(function () {});
+    } catch (e) { /* counting must never break the page */ }
+  };
+
   /* Copy buttons: <button class="code-copy" data-copy-target="#id" data-copied="Copied"> with an
      icon and a <span> label. Falls back to selecting the text when the browser cannot copy. */
   function copyText(value) {
@@ -78,6 +92,9 @@
     var icon = button.querySelector(".bi");
     var original = label ? label.textContent : "";
     copyText(source.textContent).then(function () {
+      if (button.getAttribute("data-count")) {
+        window.siteCount(button.getAttribute("data-count"), button.getAttribute("data-count-page"));
+      }
       if (label) { label.textContent = button.getAttribute("data-copied") || original; }
       if (icon) { icon.className = "bi bi-check2"; }
       window.setTimeout(function () {

@@ -134,6 +134,9 @@ SITE_URL = env("SITE_URL")
 GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION")
 BING_SITE_VERIFICATION = env("BING_SITE_VERIFICATION")
 YANDEX_VERIFICATION = env("YANDEX_VERIFICATION")
+# GoatCounter (https://www.goatcounter.com): cookie-free visitor statistics. Only the code of
+# your site, e.g. "stepsizestrategies" for stepsizestrategies.goatcounter.com. Empty: no script.
+GOATCOUNTER_CODE = env("GOATCOUNTER_CODE").lower()
 
 # --- Application settings -----------------------------------------------------------
 STEPSIZE_MAX_STEPS = int(env("STEPSIZE_MAX_STEPS", "5000"))

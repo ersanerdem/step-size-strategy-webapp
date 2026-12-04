@@ -92,7 +92,7 @@
               {% for format, text in item.formats %}
                 <p class="small fw-semibold mb-1">{{ format }}</p>
                 <div class="code-box{% if not forloop.last %} mb-3{% endif %}">
-                  <button type="button" class="btn btn-sm btn-outline-secondary code-copy" data-copy-target="#cite-{{ item.key }}-{{ forloop.counter }}" data-copied="{% translate 'Copied' %}">
+                  <button type="button" class="btn btn-sm btn-outline-secondary code-copy" data-copy-target="#cite-{{ item.key }}-{{ forloop.counter }}" data-count="cite" data-count-page="{{ item.key }}" data-copied="{% translate 'Copied' %}">
                     <i class="bi bi-clipboard" aria-hidden="true"></i> <span>{% translate "Copy" %}</span>
                   </button>
                   <pre class="mb-0 cite-text"><code id="cite-{{ item.key }}-{{ forloop.counter }}">{{ text }}</code></pre>

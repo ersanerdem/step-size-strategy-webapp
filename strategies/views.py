@@ -8,7 +8,6 @@ from urllib.parse import urlsplit
 import sympy as sp
 from django.conf import settings
 from django.contrib.auth import login
-from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -17,9 +16,10 @@ from django.utils.translation import gettext as _
 from django.views import View
 from django.views.i18n import set_language as django_set_language
 from django.views.generic import TemplateView
-from django.views.decorators.http import require_GET
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_POST
 
-from . import services
+from . import services, usage
 from .catalog import PROBLEMS_BY_SLUG, STRATEGIES, STRATEGIES_BY_KEY, Problem, strategy_for
 from .exports import rows_to_xlsx
 from .forms import ProblemForm, RegisterForm
@@ -48,7 +48,7 @@ class ProblemView(View):
     """GET shows the form; POST validates and computes.
 
     * ``X-Requested-With: XMLHttpRequest`` (sent by the page script) -> JSON result.
-    * ``action=download`` -> Excel file (logged-in users).
+    * ``action=download`` -> Excel file (open to everyone; an account is optional).
     * a plain POST (no JavaScript) -> the page with the result embedded.
 
     Nothing is written to disk and no state is shared between requests.
@@ -81,12 +81,13 @@ class ProblemView(View):
             logger.exception("Unexpected error in %s", self.problem.slug)
             form.add_error(None, _("The computation failed for these inputs. Please check them and try again."))
         else:
+            language = translation.get_language() or ""
             if request.POST.get("action") == "download":
-                if not request.user.is_authenticated:
-                    return redirect_to_login(request.get_full_path())
+                usage.record("excel", self.problem.slug, language)
                 response = HttpResponse(rows_to_xlsx(result.rows, self.problem.columns), content_type=XLSX_CONTENT_TYPE)
                 response["Content-Disposition"] = f'attachment; filename="{self.problem.sim_slug}.xlsx"'
                 return response
+            usage.record("solve", self.problem.slug, language)
             if wants_json:
                 return JsonResponse(payload)
             return self._render(request, form, payload)
@@ -104,7 +105,6 @@ class ProblemView(View):
             "presets": presets_json(problem),
             "defaultTab": "table" if problem.is_calc else "charts",
             "result": result,
-            "canExport": request.user.is_authenticated,
             "initialPreset": None,
         }
         example = request.GET.get("example", "")
@@ -116,6 +116,8 @@ class ProblemView(View):
             "server": _("The server could not complete the request. Please try again."),
             "reportSteps": _("The first {first} and the last {last} of {rows} steps. The full table is on the page and in the Excel file."),
             "reportAll": _("All {rows} steps."),
+            "png": _("Download as PNG (for slides and documents)"),
+            "svg": _("Download as SVG (vector, for papers and theses)"),
         }
         size = f" ({problem.size_label})" if problem.size_label else ""
         context = {
@@ -211,3 +213,13 @@ def register_view(request):
         login(request, user)
         return redirect("index")
     return render(request, "site/register.html", {"form": form})
+
+
+@csrf_exempt  # sent with navigator.sendBeacon (no CSRF header); it can only add one to a known counter
+@require_POST
+def count_view(request):
+    """``POST event=…&page=…``: anonymous usage count (see ``usage.CLIENT_EVENTS``)."""
+    event = request.POST.get("event", "")
+    if event in usage.CLIENT_EVENTS:
+        usage.record(event, request.POST.get("page", ""), translation.get_language() or "")
+    return HttpResponse(status=204)

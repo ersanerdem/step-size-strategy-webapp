@@ -265,16 +265,16 @@ class PageTests(TestCase):
         self.assertEqual(self.client.get(url, {"problem": "nope", "field": "f", "expr": "x"}).status_code, 404)
         self.assertEqual(self.client.get(url, {"problem": "picardcl", "field": "t0", "expr": "1"}).status_code, 404)
 
-    def test_excel_download_requires_login_and_works(self):
+    def test_excel_download_is_open_to_everyone(self):
         problem = next(p for p in PROBLEMS if p.slug == "picardclf")
         data = {**sample_data(problem), "action": "download"}
-        response = self.client.post(reverse(problem.slug), data)
-        self.assertEqual(response.status_code, 302)
-        get_user_model().objects.create_user("ali", password="S3cure-pass-123")
-        self.client.login(username="ali", password="S3cure-pass-123")
-        response = self.client.post(reverse(problem.slug), data)
+        response = self.client.post(reverse(problem.slug), data)  # not logged in
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.content.startswith(b"PK"))  # .xlsx is a zip file
+        page = self.client.get(reverse(problem.slug))
+        self.assertContains(page, 'value="download"')
+        self.assertContains(page, 'id="csv-button"')
+        self.assertNotContains(page, "to download results as Excel")
 
     def test_register_login_logout(self):
         response = self.client.post(
@@ -512,6 +512,49 @@ class ReportAndCitationTests(TestCase):
         html = self.client.get(reverse("index")).content.decode()
         self.assertIn('rgba(255,255,255,.7);">Ersan ERDEM</p>', html)
         self.assertNotIn("Ersan ERDEM · Gülnur", html)
+
+
+class UsageCountTests(TestCase):
+    def tearDown(self):
+        translation.activate("en")  # a /tr/ request leaves Turkish active for later reverse() calls
+
+    def test_solve_and_download_are_counted(self):
+        from .models import UsageCount
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        url = reverse(problem.slug)
+        self.client.post(url, sample_data(problem), **AJAX)
+        self.client.post("/tr" + url, sample_data(problem), **AJAX)
+        self.client.post(url, {**sample_data(problem), "action": "download"})
+        counts = {(c.event, c.language): c.count for c in UsageCount.objects.filter(page=problem.slug)}
+        self.assertEqual(counts, {("solve", "en"): 1, ("solve", "tr"): 1, ("excel", "en"): 1})
+
+    def test_count_endpoint(self):
+        from .models import UsageCount
+        url = reverse("count")
+        for _ in range(2):
+            self.assertEqual(self.client.post(url, {"event": "svg", "page": "taylorcl"}).status_code, 204)
+        self.client.post(url, {"event": "cite", "page": "article"})
+        self.client.post(url, {"event": "solve", "page": "taylorcl"})  # server-side only
+        self.client.post(url, {"event": "svg", "page": "no-such-page"})
+        self.client.post(url, {"event": "evil", "page": "taylorcl"})
+        self.assertEqual(self.client.get(url).status_code, 405)
+        rows = {(c.event, c.page): c.count for c in UsageCount.objects.all()}
+        self.assertEqual(rows, {("svg", "taylorcl"): 2, ("cite", "article"): 1})
+
+    def test_count_url_and_goatcounter(self):
+        html = self.client.get("/tr/").content.decode()
+        self.assertIn('data-count-url="/tr/api/count/"', html)
+        self.assertNotIn("goatcounter", html)
+        with self.settings(GOATCOUNTER_CODE="stepsizestrategies"):
+            html = self.client.get("/").content.decode()
+        self.assertIn('data-goatcounter="https://stepsizestrategies.goatcounter.com/count"', html)
+        with self.settings(GOATCOUNTER_CODE='x" onload="alert(1)'):
+            self.assertNotIn("goatcounter", self.client.get("/").content.decode())
+
+    def test_admin_lists_counts(self):
+        get_user_model().objects.create_superuser("admin", "admin@example.com", "S3cure-pass-123")
+        self.client.login(username="admin", password="S3cure-pass-123")
+        self.assertEqual(self.client.get("/admin/strategies/usagecount/").status_code, 200)
 
 
 class PresetTests(TestCase):

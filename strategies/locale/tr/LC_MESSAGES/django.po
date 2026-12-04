@@ -1,3 +1,4 @@
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: stepsizestrategies\n"
@@ -13,15 +14,25 @@ msgstr "Lineer Diferansiyel Denklem Sistemleri için Adım Genişliği Stratejis
 
 #: catalog.py:35
 msgid "Step Size Strategy for Systems of Non-Linear Differential Equations"
-msgstr "Lineer Olmayan Diferansiyel Denklem Sistemleri için Adım Genişliği Stratejisi"
+msgstr ""
+"Lineer Olmayan Diferansiyel Denklem Sistemleri için Adım Genişliği "
+"Stratejisi"
 
 #: catalog.py:36
-msgid "For X' = AX. The step keeps the local error of every Euler step below δ; the local error is measured with the matrix exponential."
-msgstr "X' = AX için. Adım genişliği, her Euler adımının yerel hatasını δ'nın altında tutar; yerel hata matris üsteliyle ölçülür."
+msgid ""
+"For X' = AX. The step keeps the local error of every Euler step below δ; the"
+" local error is measured with the matrix exponential."
+msgstr ""
+"X' = AX için. Adım genişliği, her Euler adımının yerel hatasını δ'nın "
+"altında tutar; yerel hata matris üsteliyle ölçülür."
 
 #: catalog.py:37
-msgid "For X' = AX + φ(t, X). The step keeps the local error of every Euler step below δ, using bounds for X, φ and dφ/dt."
-msgstr "X' = AX + φ(t, X) için. Adım genişliği; X, φ ve dφ/dt için sınırlar kullanarak her Euler adımının yerel hatasını δ'nın altında tutar."
+msgid ""
+"For X' = AX + φ(t, X). The step keeps the local error of every Euler step "
+"below δ, using bounds for X, φ and dφ/dt."
+msgstr ""
+"X' = AX + φ(t, X) için. Adım genişliği; X, φ ve dφ/dt için sınırlar "
+"kullanarak her Euler adımının yerel hatasını δ'nın altında tutar."
 
 #: catalog.py:15
 msgid "Step Size Strategy Based on Picard Theorem"
@@ -56,20 +67,37 @@ msgid "Taylor methods"
 msgstr "Taylor yöntemleri"
 
 #: catalog.py:27
-msgid "For x' = f(t, x). The step is chosen so that the next point stays inside the rectangle where Picard's theorem guarantees a unique solution."
-msgstr "x' = f(t, x) için. Adım genişliği, bir sonraki noktanın Picard teoreminin tek çözüm garanti ettiği dikdörtgenin içinde kalacağı şekilde seçilir."
+msgid ""
+"For x' = f(t, x). The step is chosen so that the next point stays inside the"
+" rectangle where Picard's theorem guarantees a unique solution."
+msgstr ""
+"x' = f(t, x) için. Adım genişliği, bir sonraki noktanın Picard teoreminin "
+"tek çözüm garanti ettiği dikdörtgenin içinde kalacağı şekilde seçilir."
 
 #: catalog.py:28
-msgid "For x' = f(t, x). The step is chosen so that the local error of every Euler step stays below the tolerance δ."
-msgstr "x' = f(t, x) için. Adım genişliği, her Euler adımının yerel hatası δ toleransının altında kalacak şekilde seçilir."
+msgid ""
+"For x' = f(t, x). The step is chosen so that the local error of every Euler "
+"step stays below the tolerance δ."
+msgstr ""
+"x' = f(t, x) için. Adım genişliği, her Euler adımının yerel hatası δ "
+"toleransının altında kalacak şekilde seçilir."
 
 #: catalog.py:29
-msgid "For x' = f(t, x) when existence is not known in advance. Combines the Picard bound with an error estimate that shrinks the search rectangle."
-msgstr "Çözümün varlığı önceden bilinmeyen x' = f(t, x) problemleri için. Picard sınırını, arama dikdörtgenini küçülten bir hata tahminiyle birleştirir."
+msgid ""
+"For x' = f(t, x) when existence is not known in advance. Combines the Picard"
+" bound with an error estimate that shrinks the search rectangle."
+msgstr ""
+"Çözümün varlığı önceden bilinmeyen x' = f(t, x) problemleri için. Picard "
+"sınırını, arama dikdörtgenini küçülten bir hata tahminiyle birleştirir."
 
 #: catalog.py:30
-msgid "For x' = f(t, x). Taylor methods of order 1 to 4: the step keeps the local error of every step below δ and the solution inside Picard's rectangle."
-msgstr "x' = f(t, x) için. 1'den 4'e kadar mertebeden Taylor yöntemleri: adım genişliği, her adımın yerel hatasını δ'nın altında ve çözümü Picard dikdörtgeninin içinde tutar."
+msgid ""
+"For x' = f(t, x). Taylor methods of order 1 to 4: the step keeps the local "
+"error of every step below δ and the solution inside Picard's rectangle."
+msgstr ""
+"x' = f(t, x) için. 1'den 4'e kadar mertebeden Taylor yöntemleri: adım "
+"genişliği, her adımın yerel hatasını δ'nın altında ve çözümü Picard "
+"dikdörtgeninin içinde tutar."
 
 #: catalog.py:184
 msgid "The next point stays in the rectangle of Picard's theorem."
@@ -84,8 +112,12 @@ msgid "Picard's rectangle, shrunk with an error estimate in every step."
 msgstr "Picard dikdörtgeni, her adımda bir hata tahminiyle daraltılır."
 
 #: catalog.py:187
-msgid "The local error of every step stays below δ_L, and the solution stays in Picard's rectangle."
-msgstr "Her adımın yerel hatası δ_L'nin altında kalır ve çözüm Picard dikdörtgeninin içinde kalır."
+msgid ""
+"The local error of every step stays below δ_L, and the solution stays in "
+"Picard's rectangle."
+msgstr ""
+"Her adımın yerel hatası δ_L'nin altında kalır ve çözüm Picard dikdörtgeninin"
+" içinde kalır."
 
 #: catalog.py:192
 msgid "Existence and uniqueness of the solution are known."
@@ -204,40 +236,63 @@ msgid "Harran University, Şanlıurfa, May 11–13, 2017"
 msgstr "Harran Üniversitesi, Şanlıurfa, 11–13 Mayıs 2017"
 
 #: context_processors.py:50
-msgid "Master's student (2017), Necmettin Erbakan University, Institute of Science, Department of Mathematics, Konya"
-msgstr "Yüksek lisans öğrencisi (2017), Necmettin Erbakan Üniversitesi, Fen Bilimleri Enstitüsü, Matematik Anabilim Dalı, Konya"
+msgid ""
+"Master's student (2017), Necmettin Erbakan University, Institute of Science,"
+" Department of Mathematics, Konya"
+msgstr ""
+"Yüksek lisans öğrencisi (2017), Necmettin Erbakan Üniversitesi, Fen "
+"Bilimleri Enstitüsü, Matematik Anabilim Dalı, Konya"
 
 #: context_processors.py:51
-msgid "Currently: PhD student, Necmettin Erbakan University, Institute of Science, Department of Applied Mathematics, Konya"
-msgstr "Şu an: Doktora öğrencisi, Necmettin Erbakan Üniversitesi, Fen Bilimleri Enstitüsü, Uygulamalı Matematik Anabilim Dalı, Konya"
+msgid ""
+"Currently: PhD student, Necmettin Erbakan University, Institute of Science, "
+"Department of Applied Mathematics, Konya"
+msgstr ""
+"Şu an: Doktora öğrencisi, Necmettin Erbakan Üniversitesi, Fen Bilimleri "
+"Enstitüsü, Uygulamalı Matematik Anabilim Dalı, Konya"
 
 #: context_processors.py:57
-msgid "Assistant Professor (2017), Necmettin Erbakan University, Faculty of Science, Department of Mathematics and Computer Science, Konya"
-msgstr "Dr. Öğr. Üyesi (2017), Necmettin Erbakan Üniversitesi, Fen Fakültesi, Matematik-Bilgisayar Bölümü, Konya"
+msgid ""
+"Assistant Professor (2017), Necmettin Erbakan University, Faculty of "
+"Science, Department of Mathematics and Computer Science, Konya"
+msgstr ""
+"Dr. Öğr. Üyesi (2017), Necmettin Erbakan Üniversitesi, Fen Fakültesi, "
+"Matematik-Bilgisayar Bölümü, Konya"
 
 #: context_processors.py:58
 msgid "Currently: Associate Professor, Necmettin Erbakan University, Konya"
 msgstr "Şu an: Doç. Dr., Necmettin Erbakan Üniversitesi, Konya"
 
 #: context_processors.py:64
-msgid "Assistant Professor (2017), Necmettin Erbakan University, Faculty of Engineering and Architecture, Department of Computer Engineering, Konya"
-msgstr "Dr. Öğr. Üyesi (2017), Necmettin Erbakan Üniversitesi, Mühendislik ve Mimarlık Fakültesi, Bilgisayar Mühendisliği Bölümü, Konya"
+msgid ""
+"Assistant Professor (2017), Necmettin Erbakan University, Faculty of "
+"Engineering and Architecture, Department of Computer Engineering, Konya"
+msgstr ""
+"Dr. Öğr. Üyesi (2017), Necmettin Erbakan Üniversitesi, Mühendislik ve "
+"Mimarlık Fakültesi, Bilgisayar Mühendisliği Bölümü, Konya"
 
 #: context_processors.py:65
 msgid "Currently: Assistant Professor, KTO Karatay University, Konya"
 msgstr "Şu an: Dr. Öğr. Üyesi, KTO Karatay Üniversitesi, Konya"
 
 #: forms.py:90
-msgid "Length of the interval [t₀, t₀ + a]; also the half-width of the search rectangle in t."
-msgstr "[t₀, t₀ + a] aralığının uzunluğu; aynı zamanda arama dikdörtgeninin t yönündeki yarı genişliği."
+msgid ""
+"Length of the interval [t₀, t₀ + a]; also the half-width of the search "
+"rectangle in t."
+msgstr ""
+"[t₀, t₀ + a] aralığının uzunluğu; aynı zamanda arama dikdörtgeninin t "
+"yönündeki yarı genişliği."
 
 #: forms.py:91
 msgid "Half-width of the search rectangle around the solution."
 msgstr "Çözüm etrafındaki arama dikdörtgeninin yarı genişliği."
 
 #: forms.py:92
-msgid "Minimum allowed step size. The integration stops if the step falls below it."
-msgstr "İzin verilen en küçük adım genişliği. Adım bunun altına düşerse integrasyon durur."
+msgid ""
+"Minimum allowed step size. The integration stops if the step falls below it."
+msgstr ""
+"İzin verilen en küçük adım genişliği. Adım bunun altına düşerse integrasyon "
+"durur."
 
 #: forms.py:52
 msgid "Must be greater than 0."
@@ -265,7 +320,8 @@ msgstr "En az %(min)s olmalı."
 
 #: forms.py:97
 msgid "Right-hand side. Use t, x, + − * / ^ and sin, cos, exp, log, sqrt …"
-msgstr "Sağ taraf. t, x, + − * / ^ ve sin, cos, exp, log, sqrt … kullanabilirsiniz."
+msgstr ""
+"Sağ taraf. t, x, + − * / ^ ve sin, cos, exp, log, sqrt … kullanabilirsiniz."
 
 #: forms.py:100
 msgid "Initial value x(t₀)."
@@ -292,8 +348,12 @@ msgid "The error tolerance must be greater than 0."
 msgstr "Hata toleransı 0'dan büyük olmalı."
 
 #: numerics.py:129
-msgid "The function is not finite on the rectangle around the current point (division by zero, logarithm of a negative number, overflow ...)."
-msgstr "Fonksiyon, mevcut noktanın etrafındaki dikdörtgende sonlu değil (sıfıra bölme, negatif sayının logaritması, taşma ...)."
+msgid ""
+"The function is not finite on the rectangle around the current point "
+"(division by zero, logarithm of a negative number, overflow ...)."
+msgstr ""
+"Fonksiyon, mevcut noktanın etrafındaki dikdörtgende sonlu değil (sıfıra "
+"bölme, negatif sayının logaritması, taşma ...)."
 
 #: numerics.py:141
 msgid "The function value is not finite at a computed point."
@@ -304,8 +364,12 @@ msgid "The solution became infinite or undefined (the solution blows up)."
 msgstr "Çözüm sonsuz ya da tanımsız oldu (çözüm patlıyor)."
 
 #: numerics.py:152
-msgid "More than %(n)d steps would be needed. Increase h*, reduce a, or increase the error tolerance."
-msgstr "%(n)d adımdan fazlası gerekecek. h* değerini büyütün, a'yı küçültün ya da hata toleransını artırın."
+msgid ""
+"More than %(n)d steps would be needed. Increase h*, reduce a, or increase "
+"the error tolerance."
+msgstr ""
+"%(n)d adımdan fazlası gerekecek. h* değerini büyütün, a'yı küçültün ya da "
+"hata toleransını artırın."
 
 #: numerics.py:424
 msgid "The local error could not be computed (the solution is not finite)."
@@ -332,7 +396,8 @@ msgid "Linear test problem  x' = t + x"
 msgstr "Lineer test problemi  x' = t + x"
 
 #: presets.py:32
-msgid "The example used in the original papers. Exact solution: x(t) = 2eᵗ − t − 1."
+msgid ""
+"The example used in the original papers. Exact solution: x(t) = 2eᵗ − t − 1."
 msgstr "Orijinal makalelerde kullanılan örnek. Tam çözüm: x(t) = 2eᵗ − t − 1."
 
 #: presets.py:37
@@ -364,8 +429,12 @@ msgid "Riccati equation"
 msgstr "Riccati denklemi"
 
 #: presets.py:56
-msgid "x' = t² + x², a classic non-linear test problem without an elementary solution."
-msgstr "x' = t² + x², elementer fonksiyonlarla çözümü olmayan klasik bir lineer olmayan test problemi."
+msgid ""
+"x' = t² + x², a classic non-linear test problem without an elementary "
+"solution."
+msgstr ""
+"x' = t² + x², elementer fonksiyonlarla çözümü olmayan klasik bir lineer "
+"olmayan test problemi."
 
 #: presets.py:61
 msgid "RC circuit with sinusoidal source"
@@ -444,24 +513,35 @@ msgid "Van der Pol oscillator"
 msgstr "Van der Pol osilatörü"
 
 #: presets.py:138
-msgid "x'' − (1 − x²)x' + x = 0 (μ = 1), a self-sustained oscillation from electronics."
-msgstr "x'' − (1 − x²)x' + x = 0 (μ = 1), elektronikten bilinen kendi kendini sürdüren bir salınım."
+msgid ""
+"x'' − (1 − x²)x' + x = 0 (μ = 1), a self-sustained oscillation from "
+"electronics."
+msgstr ""
+"x'' − (1 − x²)x' + x = 0 (μ = 1), elektronikten bilinen kendi kendini "
+"sürdüren bir salınım."
 
 #: presets.py:145
 msgid "SIR epidemic model"
 msgstr "SIR salgın modeli"
 
 #: presets.py:146
-msgid "Fractions of susceptible (x), infected (y) and recovered (z); β = 0.5, γ = 0.1 per day."
-msgstr "Duyarlı (x), enfekte (y) ve iyileşen (z) oranları; günlük β = 0.5, γ = 0.1."
+msgid ""
+"Fractions of susceptible (x), infected (y) and recovered (z); β = 0.5, γ = "
+"0.1 per day."
+msgstr ""
+"Duyarlı (x), enfekte (y) ve iyileşen (z) oranları; günlük β = 0.5, γ = 0.1."
 
 #: presets.py:156
 msgid "SEIR epidemic model"
 msgstr "SEIR salgın modeli"
 
 #: presets.py:157
-msgid "Susceptible x, exposed y, infected z, recovered w; β = 0.5, σ = 0.2, γ = 0.1 per day."
-msgstr "Duyarlı x, maruz kalan y, enfekte z, iyileşen w; günlük β = 0.5, σ = 0.2, γ = 0.1."
+msgid ""
+"Susceptible x, exposed y, infected z, recovered w; β = 0.5, σ = 0.2, γ = 0.1"
+" per day."
+msgstr ""
+"Duyarlı x, maruz kalan y, enfekte z, iyileşen w; günlük β = 0.5, σ = 0.2, γ "
+"= 0.1."
 
 #: safeexpr.py:88
 msgid "The expression cannot be empty."
@@ -540,12 +620,28 @@ msgid "Error analysis (Euler)"
 msgstr "Hata analizi (Euler)"
 
 #: services.py:156
-msgid "The strategy chooses every step before taking it, from a bound: no step may exceed δ. RK45 and DOP853 (atol = δ) choose the step after trying it, from an error estimate: for them δ is a target, not a bound. Most evaluations of the strategy come from its bounds on a 50 × 50 grid."
-msgstr "Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ'yı aşamaz. RK45 ve DOP853 (atol = δ) adımı denedikten sonra bir hata tahminiyle seçer: onlar için δ bir sınır değil, bir hedeftir. Stratejinin değerlendirmelerinin çoğu, 50 × 50 noktalık ızgaradaki sınır hesabından gelir."
+msgid ""
+"The strategy chooses every step before taking it, from a bound: no step may "
+"exceed δ. RK45 and DOP853 (atol = δ) choose the step after trying it, from "
+"an error estimate: for them δ is a target, not a bound. Most evaluations of "
+"the strategy come from its bounds on a 50 × 50 grid."
+msgstr ""
+"Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ'yı aşamaz. "
+"RK45 ve DOP853 (atol = δ) adımı denedikten sonra bir hata tahminiyle seçer: "
+"onlar için δ bir sınır değil, bir hedeftir. Stratejinin değerlendirmelerinin"
+" çoğu, 50 × 50 noktalık ızgaradaki sınır hesabından gelir."
 
 #: services.py:217
-msgid "The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound (atol = δ_L/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L)."
-msgstr "Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ_L'yi aşamaz. RK45 ve DOP853 adımı denedikten sonra bir hata tahminiyle seçer: onlar için δ_L bir sınır değil, bir hedeftir (atol = δ_L/√N alınır; böylece hedef, yerel hatanın aynı Öklid normudur: ‖LE‖ ≤ δ_L)."
+msgid ""
+"The strategy chooses every step before taking it, from a bound: no step may "
+"exceed δ_L. RK45 and DOP853 choose the step after trying it, from an error "
+"estimate: for them δ_L is a target, not a bound (atol = δ_L/√N, so that the "
+"target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L)."
+msgstr ""
+"Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ_L'yi "
+"aşamaz. RK45 ve DOP853 adımı denedikten sonra bir hata tahminiyle seçer: "
+"onlar için δ_L bir sınır değil, bir hedeftir (atol = δ_L/√N alınır; böylece "
+"hedef, yerel hatanın aynı Öklid normudur: ‖LE‖ ≤ δ_L)."
 
 #: services.py:97
 msgid "The integration stopped because the step size became smaller than h*."
@@ -628,7 +724,8 @@ msgid "Page {page} of {pages} · {rows} steps"
 msgstr "Sayfa {page} / {pages} · {rows} adım"
 
 #: views.py:115
-msgid "Connection problem. Please check your internet connection and try again."
+msgid ""
+"Connection problem. Please check your internet connection and try again."
 msgstr "Bağlantı sorunu. İnternet bağlantınızı kontrol edip tekrar deneyin."
 
 #: views.py:116
@@ -644,8 +741,10 @@ msgid "Unknown field."
 msgstr "Bilinmeyen alan."
 
 #: views.py:82
-msgid "The computation failed for these inputs. Please check them and try again."
-msgstr "Bu girdilerle hesaplama yapılamadı. Lütfen kontrol edip tekrar deneyin."
+msgid ""
+"The computation failed for these inputs. Please check them and try again."
+msgstr ""
+"Bu girdilerle hesaplama yapılamadı. Lütfen kontrol edip tekrar deneyin."
 
 #: views.py:122
 msgid "Online Taylor method solver"
@@ -708,16 +807,34 @@ msgid "About the project"
 msgstr "Proje hakkında"
 
 #: about.html:4
-msgid "Step Size Strategies: a master's thesis project at Necmettin Erbakan University. The team, publications and conference."
-msgstr "Adım Genişliği Stratejileri: Necmettin Erbakan Üniversitesi'nde bir yüksek lisans tez projesi. Ekip, yayınlar ve konferans."
+msgid ""
+"Step Size Strategies: a master's thesis project at Necmettin Erbakan "
+"University. The team, publications and conference."
+msgstr ""
+"Adım Genişliği Stratejileri: Necmettin Erbakan Üniversitesi'nde bir yüksek "
+"lisans tez projesi. Ekip, yayınlar ve konferans."
 
 #: about.html:10
-msgid "This web application was first developed in 2017 as part of a master's thesis at Necmettin Erbakan University, to make the step size strategies developed by the research group usable online. In 2026 it was moved to Django 6 and redesigned with interactive charts, ready-made examples and a Turkish interface."
-msgstr "Bu web uygulaması ilk olarak 2017 yılında Necmettin Erbakan Üniversitesi'nde bir yüksek lisans tezi kapsamında, araştırma grubunun geliştirdiği adım genişliği stratejilerini çevrimiçi kullanılabilir kılmak için geliştirildi. 2026'da Django 6'ya taşındı ve etkileşimli grafikler, hazır örnekler ve Türkçe arayüzle yeniden tasarlandı."
+msgid ""
+"This web application was first developed in 2017 as part of a master's "
+"thesis at Necmettin Erbakan University, to make the step size strategies "
+"developed by the research group usable online. In 2026 it was moved to "
+"Django 6 and redesigned with interactive charts, ready-made examples and a "
+"Turkish interface."
+msgstr ""
+"Bu web uygulaması ilk olarak 2017 yılında Necmettin Erbakan Üniversitesi'nde"
+" bir yüksek lisans tezi kapsamında, araştırma grubunun geliştirdiği adım "
+"genişliği stratejilerini çevrimiçi kullanılabilir kılmak için geliştirildi. "
+"2026'da Django 6'ya taşındı ve etkileşimli grafikler, hazır örnekler ve "
+"Türkçe arayüzle yeniden tasarlandı."
 
 #: about.html:11
-msgid "Since November 2026 it also offers the step size strategy for Taylor methods of order 1 to 4."
-msgstr "Kasım 2026'dan beri 1'den 4'e kadar mertebeden Taylor yöntemleri için adım genişliği stratejisini de sunuyor."
+msgid ""
+"Since November 2026 it also offers the step size strategy for Taylor methods"
+" of order 1 to 4."
+msgstr ""
+"Kasım 2026'dan beri 1'den 4'e kadar mertebeden Taylor yöntemleri için adım "
+"genişliği stratejisini de sunuyor."
 
 #: about.html:15
 msgid "Thesis, article and software"
@@ -732,8 +849,12 @@ msgid "Advisor"
 msgstr "Danışman"
 
 #: about.html:25
-msgid "Necmettin Erbakan University, Graduate School of Natural and Applied Sciences, Department of Mathematics, Konya, June 2019"
-msgstr "Necmettin Erbakan Üniversitesi, Fen Bilimleri Enstitüsü, Matematik Anabilim Dalı, Konya, Haziran 2019"
+msgid ""
+"Necmettin Erbakan University, Graduate School of Natural and Applied "
+"Sciences, Department of Mathematics, Konya, June 2019"
+msgstr ""
+"Necmettin Erbakan Üniversitesi, Fen Bilimleri Enstitüsü, Matematik Anabilim "
+"Dalı, Konya, Haziran 2019"
 
 #: about.html:29
 msgid "Read the thesis (PDF)"
@@ -752,8 +873,12 @@ msgid "Python package"
 msgstr "Python paketi"
 
 #: about.html:62
-msgid "The numerical core of this site as a Python package: the same strategies, including Taylor methods."
-msgstr "Bu sitenin sayısal çekirdeği, bir Python paketi olarak: Taylor yöntemleri dahil aynı stratejiler."
+msgid ""
+"The numerical core of this site as a Python package: the same strategies, "
+"including Taylor methods."
+msgstr ""
+"Bu sitenin sayısal çekirdeği, bir Python paketi olarak: Taylor yöntemleri "
+"dahil aynı stratejiler."
 
 #: about.html:81
 msgid "Team"
@@ -768,16 +893,26 @@ msgid "Conferences"
 msgstr "Konferanslar"
 
 #: about.html:116
-msgid "International Conference on Mathematics and Mathematics Education (ICMME)"
+msgid ""
+"International Conference on Mathematics and Mathematics Education (ICMME)"
 msgstr "Uluslararası Matematik ve Matematik Eğitimi Konferansı (ICMME)"
 
 #: base.html:8
-msgid "Step Size Strategies: online ODE solver with the variable step Euler method"
-msgstr "Step Size Strategies: Değişken adımlı Euler yöntemiyle online diferansiyel denklem çözücü"
+msgid ""
+"Step Size Strategies: online ODE solver with the variable step Euler method"
+msgstr ""
+"Step Size Strategies: Değişken adımlı Euler yöntemiyle online diferansiyel "
+"denklem çözücü"
 
 #: base.html:9
-msgid "Free online solver for ordinary differential equations and systems: Euler's method with variable step size strategies based on Picard's theorem and error analysis. Interactive charts, ready-made examples, Excel export."
-msgstr "Adi diferansiyel denklemler ve sistemler için ücretsiz online çözücü: Picard teoremine ve hata analizine dayalı değişken adım genişliği stratejileriyle Euler yöntemi. Etkileşimli grafikler, hazır örnekler, Excel çıktısı."
+msgid ""
+"Free online solver for ordinary differential equations and systems: Euler's "
+"method with variable step size strategies based on Picard's theorem and "
+"error analysis. Interactive charts, ready-made examples, Excel export."
+msgstr ""
+"Adi diferansiyel denklemler ve sistemler için ücretsiz online çözücü: Picard"
+" teoremine ve hata analizine dayalı değişken adım genişliği stratejileriyle "
+"Euler yöntemi. Etkileşimli grafikler, hazır örnekler, Excel çıktısı."
 
 #: base.html:46
 msgid "Skip to content"
@@ -800,8 +935,12 @@ msgid "Switch light / dark theme"
 msgstr "Açık / koyu tema"
 
 #: base.html:125
-msgid "Master's thesis project: variable step size strategies for the numerical solution of ODEs."
-msgstr "Yüksek lisans tez projesi: adi diferansiyel denklemlerin sayısal çözümü için değişken adım genişliği stratejileri."
+msgid ""
+"Master's thesis project: variable step size strategies for the numerical "
+"solution of ODEs."
+msgstr ""
+"Yüksek lisans tez projesi: adi diferansiyel denklemlerin sayısal çözümü için"
+" değişken adım genişliği stratejileri."
 
 #: base.html:128
 msgid "Built with"
@@ -812,8 +951,14 @@ msgid "Online ODE solver · Euler's method"
 msgstr "Online diferansiyel denklem çözücü · Euler yöntemi"
 
 #: index.html:11
-msgid "Solve ordinary differential equations and systems with variable step size strategies based on Picard's theorem and on error analysis — and see every step."
-msgstr "Adi diferansiyel denklemleri ve sistemleri Picard teoremine ve hata analizine dayalı değişken adım genişliği stratejileriyle çözün — her adımı görün."
+msgid ""
+"Solve ordinary differential equations and systems with variable step size "
+"strategies based on Picard's theorem and on error analysis — and see every "
+"step."
+msgstr ""
+"Adi diferansiyel denklemleri ve sistemleri Picard teoremine ve hata "
+"analizine dayalı değişken adım genişliği stratejileriyle çözün — her adımı "
+"görün."
 
 #: index.html:14
 msgid "Start solving"
@@ -828,8 +973,12 @@ msgid "Strategies at a glance"
 msgstr "Bir bakışta stratejiler"
 
 #: index.html:25
-msgid "Six step size strategies, each with its step size formula, a solver and its theory."
-msgstr "Altı adım genişliği stratejisi; her biri adım formülü, çözücüsü ve teorisiyle."
+msgid ""
+"Six step size strategies, each with its step size formula, a solver and its "
+"theory."
+msgstr ""
+"Altı adım genişliği stratejisi; her biri adım formülü, çözücüsü ve "
+"teorisiyle."
 
 #: index.html:43
 msgid "Open the solver"
@@ -848,24 +997,36 @@ msgid "Existence and uniqueness are known"
 msgstr "Varlık ve teklik biliniyor"
 
 #: index.html:63
-msgid "The step keeps the next point in Picard's rectangle, or the local error of every Euler step below δ."
-msgstr "Adım, bir sonraki noktayı Picard dikdörtgeninde ya da her Euler adımının yerel hatasını δ'nın altında tutar."
+msgid ""
+"The step keeps the next point in Picard's rectangle, or the local error of "
+"every Euler step below δ."
+msgstr ""
+"Adım, bir sonraki noktayı Picard dikdörtgeninde ya da her Euler adımının "
+"yerel hatasını δ'nın altında tutar."
 
 #: index.html:72
 msgid "Existence is not known"
 msgstr "Varlık bilinmiyor"
 
 #: index.html:73
-msgid "The Picard bound is combined with an error estimate that shrinks the search rectangle in every step."
-msgstr "Picard sınırı, arama dikdörtgenini her adımda küçülten bir hata tahminiyle birleştirilir."
+msgid ""
+"The Picard bound is combined with an error estimate that shrinks the search "
+"rectangle in every step."
+msgstr ""
+"Picard sınırı, arama dikdörtgenini her adımda küçülten bir hata tahminiyle "
+"birleştirilir."
 
 #: index.html:82
 msgid "Fewer, larger steps"
 msgstr "Daha az, daha büyük adım"
 
 #: index.html:83
-msgid "Taylor methods of order 2 to 4 reach the same δ with far fewer steps than Euler's method."
-msgstr "2'den 4'e kadar mertebeden Taylor yöntemleri aynı δ'ya Euler yönteminden çok daha az adımla ulaşır."
+msgid ""
+"Taylor methods of order 2 to 4 reach the same δ with far fewer steps than "
+"Euler's method."
+msgstr ""
+"2'den 4'e kadar mertebeden Taylor yöntemleri aynı δ'ya Euler yönteminden çok"
+" daha az adımla ulaşır."
 
 #: index.html:92
 msgid "A system of equations"
@@ -876,8 +1037,12 @@ msgid "X′ = AX or X′ = AX + φ(t, X), with 2 to 4 unknowns."
 msgstr "X′ = AX ya da X′ = AX + φ(t, X); 2 ile 4 bilinmeyenli."
 
 #: index.html:101
-msgid "Every solver with a tolerance δ can also solve the same problem with RK45 and DOP853 and show how far each step stays below δ."
-msgstr "δ toleransı olan her çözücü aynı problemi RK45 ve DOP853 ile de çözebilir ve her adımın δ'nın ne kadar altında kaldığını gösterir."
+msgid ""
+"Every solver with a tolerance δ can also solve the same problem with RK45 "
+"and DOP853 and show how far each step stays below δ."
+msgstr ""
+"δ toleransı olan her çözücü aynı problemi RK45 ve DOP853 ile de çözebilir ve"
+" her adımın δ'nın ne kadar altında kaldığını gösterir."
 
 #: index.html:102
 msgid "How do they differ?"
@@ -888,12 +1053,32 @@ msgid "Euler's method with a variable step size"
 msgstr "Değişken adım genişlikli Euler yöntemi"
 
 #: index.html:111
-msgid "Euler's method approximates the solution of $x' = f(t,x)$ step by step: $x_{i+1} = x_i + h_i f(t_i, x_i)$. With a fixed step $h$, a step small enough for the steep parts of the solution wastes work where the solution is flat, and a large step loses accuracy where the solution changes quickly."
-msgstr "Euler yöntemi $x' = f(t,x)$ denkleminin çözümüne adım adım yaklaşır: $x_{i+1} = x_i + h_i f(t_i, x_i)$. Sabit bir $h$ adımında, çözümün dik bölümleri için yeterince küçük bir adım, çözümün düz olduğu yerlerde boşuna iş yaptırır; büyük bir adım ise çözümün hızla değiştiği yerlerde doğruluğu kaybeder."
+msgid ""
+"Euler's method approximates the solution of $x' = f(t,x)$ step by step: "
+"$x_{i+1} = x_i + h_i f(t_i, x_i)$. With a fixed step $h$, a step small "
+"enough for the steep parts of the solution wastes work where the solution is"
+" flat, and a large step loses accuracy where the solution changes quickly."
+msgstr ""
+"Euler yöntemi $x' = f(t,x)$ denkleminin çözümüne adım adım yaklaşır: "
+"$x_{i+1} = x_i + h_i f(t_i, x_i)$. Sabit bir $h$ adımında, çözümün dik "
+"bölümleri için yeterince küçük bir adım, çözümün düz olduğu yerlerde boşuna "
+"iş yaptırır; büyük bir adım ise çözümün hızla değiştiği yerlerde doğruluğu "
+"kaybeder."
 
 #: index.html:114
-msgid "A step size strategy chooses $h_i$ anew in every step from bounds of the problem: so that the next point stays where Picard's theorem guarantees a unique solution, or so that the local error stays below a chosen level $\\delta$. Here you can try these strategies on your own equations and on classical engineering models, and watch the step size adapt."
-msgstr "Bir adım genişliği stratejisi, $h_i$ değerini her adımda problemin sınırlarından yeniden seçer: bir sonraki nokta Picard teoreminin tek çözüm garanti ettiği bölgede kalsın ya da yerel hata seçilen bir $\\delta$ seviyesinin altında kalsın diye. Burada bu stratejileri kendi denklemlerinizde ve klasik mühendislik modellerinde deneyebilir, adım genişliğinin nasıl uyum sağladığını izleyebilirsiniz."
+msgid ""
+"A step size strategy chooses $h_i$ anew in every step from bounds of the "
+"problem: so that the next point stays where Picard's theorem guarantees a "
+"unique solution, or so that the local error stays below a chosen level "
+"$\\delta$. Here you can try these strategies on your own equations and on "
+"classical engineering models, and watch the step size adapt."
+msgstr ""
+"Bir adım genişliği stratejisi, $h_i$ değerini her adımda problemin "
+"sınırlarından yeniden seçer: bir sonraki nokta Picard teoreminin tek çözüm "
+"garanti ettiği bölgede kalsın ya da yerel hata seçilen bir $\\delta$ "
+"seviyesinin altında kalsın diye. Burada bu stratejileri kendi "
+"denklemlerinizde ve klasik mühendislik modellerinde deneyebilir, adım "
+"genişliğinin nasıl uyum sağladığını izleyebilirsiniz."
 
 #: index.html:124
 msgid "How it works"
@@ -904,24 +1089,34 @@ msgid "Pick a strategy and an example"
 msgstr "Bir strateji ve örnek seçin"
 
 #: index.html:128
-msgid "Every solver page has ready-made engineering examples, or type your own function — a live preview shows how it is read."
-msgstr "Her çözücü sayfasında hazır mühendislik örnekleri var; isterseniz kendi fonksiyonunuzu yazın — canlı önizleme nasıl okunduğunu gösterir."
+msgid ""
+"Every solver page has ready-made engineering examples, or type your own "
+"function — a live preview shows how it is read."
+msgstr ""
+"Her çözücü sayfasında hazır mühendislik örnekleri var; isterseniz kendi "
+"fonksiyonunuzu yazın — canlı önizleme nasıl okunduğunu gösterir."
 
 #: index.html:132
 msgid "Solve"
 msgstr "Çöz"
 
 #: index.html:133
-msgid "Euler's method runs with a step size chosen by the strategy at every step."
-msgstr "Euler yöntemi, her adımda stratejinin seçtiği adım genişliğiyle çalışır."
+msgid ""
+"Euler's method runs with a step size chosen by the strategy at every step."
+msgstr ""
+"Euler yöntemi, her adımda stratejinin seçtiği adım genişliğiyle çalışır."
 
 #: index.html:137
 msgid "Explore the result"
 msgstr "Sonucu inceleyin"
 
 #: index.html:138
-msgid "Zoom into interactive charts, check the step sizes and local errors, and download the full table as Excel."
-msgstr "Etkileşimli grafiklerde yakınlaştırın, adım genişliklerini ve yerel hataları inceleyin, tablonun tamamını Excel olarak indirin."
+msgid ""
+"Zoom into interactive charts, check the step sizes and local errors, and "
+"download the full table as Excel."
+msgstr ""
+"Etkileşimli grafiklerde yakınlaştırın, adım genişliklerini ve yerel hataları"
+" inceleyin, tablonun tamamını Excel olarak indirin."
 
 #: login.html:4
 msgid "Log in to Step Size Strategies."
@@ -948,8 +1143,12 @@ msgid "No account yet?"
 msgstr "Hesabınız yok mu?"
 
 #: register.html:4
-msgid "Create a free account to download results as Excel files and charts as images."
-msgstr "Sonuçları Excel dosyası, grafikleri resim olarak indirmek için ücretsiz hesap açın."
+msgid ""
+"Create a free account to download results as Excel files and charts as "
+"images."
+msgstr ""
+"Sonuçları Excel dosyası, grafikleri resim olarak indirmek için ücretsiz "
+"hesap açın."
 
 #: register.html:14
 msgid "All fields are required."
@@ -984,16 +1183,23 @@ msgid "functions"
 msgstr "fonksiyonlar"
 
 #: solver.html:135
-msgid "Solves the same problem with SciPy's adaptive Runge–Kutta methods and shows the realised local error of every step for all three."
-msgstr "Aynı problemi SciPy'nin uyarlamalı Runge–Kutta yöntemleriyle de çözer ve üç yöntemin her adımının gerçekleşen yerel hatasını gösterir."
+msgid ""
+"Solves the same problem with SciPy's adaptive Runge–Kutta methods and shows "
+"the realised local error of every step for all three."
+msgstr ""
+"Aynı problemi SciPy'nin uyarlamalı Runge–Kutta yöntemleriyle de çözer ve üç "
+"yöntemin her adımının gerçekleşen yerel hatasını gösterir."
 
 #: solver.html:136
 msgid "How do they choose the step?"
 msgstr "Adımı nasıl seçiyorlar?"
 
 #: solver.html:139
-msgid "Decimal comma or point both work (0,5 = 0.5); pi and 1e-3 are accepted."
-msgstr "Ondalık için virgül de nokta da kullanılabilir (0,5 = 0.5); pi ve 1e-3 gibi yazımlar da kabul edilir."
+msgid ""
+"Decimal comma or point both work (0,5 = 0.5); pi and 1e-3 are accepted."
+msgstr ""
+"Ondalık için virgül de nokta da kullanılabilir (0,5 = 0.5); pi ve 1e-3 gibi "
+"yazımlar da kabul edilir."
 
 #: solver.html:149
 msgid "Excel file"
@@ -1012,8 +1218,12 @@ msgid "No result yet"
 msgstr "Henüz sonuç yok"
 
 #: solver.html:169
-msgid "Choose an example from the list or enter your own values, then press Solve. Charts, a summary and the full table of steps will appear here."
-msgstr "Listeden bir örnek seçin ya da kendi değerlerinizi girip Çöz'e basın. Grafikler, özet ve adımların tam tablosu burada görünecek."
+msgid ""
+"Choose an example from the list or enter your own values, then press Solve. "
+"Charts, a summary and the full table of steps will appear here."
+msgstr ""
+"Listeden bir örnek seçin ya da kendi değerlerinizi girip Çöz'e basın. "
+"Grafikler, özet ve adımların tam tablosu burada görünecek."
 
 #: solver.html:176
 msgid "Comparison"
@@ -1056,8 +1266,13 @@ msgid "Each card opens the solver with the example loaded and solved."
 msgstr "Her kart, örneği yüklenmiş ve çözülmüş olarak çözücüyü açar."
 
 #: hatanalizi.html:4
-msgid "Error analysis based step size strategy for Euler's method: each step keeps the local error below δ. Formula, explanation and a free online solver."
-msgstr "Euler yöntemi için hata analizine dayalı adım genişliği stratejisi: her adım yerel hatayı δ'nın altında tutar. Formül, açıklama ve ücretsiz online çözücü."
+msgid ""
+"Error analysis based step size strategy for Euler's method: each step keeps "
+"the local error below δ. Formula, explanation and a free online solver."
+msgstr ""
+"Euler yöntemi için hata analizine dayalı adım genişliği stratejisi: her adım"
+" yerel hatayı δ'nın altında tutar. Formül, açıklama ve ücretsiz online "
+"çözücü."
 
 #: hatanalizi.html:11
 msgid "Cauchy problem"
@@ -1080,32 +1295,59 @@ msgid "Meaning"
 msgstr "Anlamı"
 
 #: nonsisalgo1.html:4
-msgid "Step size strategy for non-linear systems X' = AX + φ(t, X): local error bound and step formula, with a free online solver (pendulum, Lotka–Volterra, SIR)."
-msgstr "Lineer olmayan X' = AX + φ(t, X) sistemleri için adım genişliği stratejisi: yerel hata sınırı ve adım formülü, ücretsiz online çözücüyle (sarkaç, Lotka–Volterra, SIR)."
+msgid ""
+"Step size strategy for non-linear systems X' = AX + φ(t, X): local error "
+"bound and step formula, with a free online solver (pendulum, Lotka–Volterra,"
+" SIR)."
+msgstr ""
+"Lineer olmayan X' = AX + φ(t, X) sistemleri için adım genişliği stratejisi: "
+"yerel hata sınırı ve adım formülü, ücretsiz online çözücüyle (sarkaç, "
+"Lotka–Volterra, SIR)."
 
 #: picard.html:4
-msgid "Step size strategy for Euler's method based on Picard's theorem: the formula h_i = min{a, b/M_i}, explained, with a free online solver."
-msgstr "Euler yöntemi için Picard teoremine dayalı adım genişliği stratejisi: h_i = min{a, b/M_i} formülü, açıklaması ve ücretsiz online çözücü."
+msgid ""
+"Step size strategy for Euler's method based on Picard's theorem: the formula"
+" h_i = min{a, b/M_i}, explained, with a free online solver."
+msgstr ""
+"Euler yöntemi için Picard teoremine dayalı adım genişliği stratejisi: h_i = "
+"min{a, b/M_i} formülü, açıklaması ve ücretsiz online çözücü."
 
 #: pihata.html:4
-msgid "A step size strategy that combines Picard's theorem and error analysis for Cauchy problems whose solution is not known to exist. Formula and online solver."
-msgstr "Çözümünün varlığı bilinmeyen Cauchy problemleri için Picard teoremi ile hata analizini birleştiren adım genişliği stratejisi. Formül ve online çözücü."
+msgid ""
+"A step size strategy that combines Picard's theorem and error analysis for "
+"Cauchy problems whose solution is not known to exist. Formula and online "
+"solver."
+msgstr ""
+"Çözümünün varlığı bilinmeyen Cauchy problemleri için Picard teoremi ile hata"
+" analizini birleştiren adım genişliği stratejisi. Formül ve online çözücü."
 
 #: rkdp.html:8
 msgid "Step Size Selection with an Error Estimate: RK45 and DOP853"
 msgstr "Hata Tahminiyle Adım Seçimi: RK45 ve DOP853"
 
 #: rkdp.html:8
-msgid "How SciPy's adaptive Runge-Kutta methods RK45 and DOP853 choose the step from an error estimate, and how this differs from a priori step size strategies."
-msgstr "SciPy'nin uyarlamalı Runge-Kutta yöntemleri RK45 ve DOP853'ün adımı bir hata tahminiyle nasıl seçtiği ve bunun önceden (a priori) adım genişliği stratejilerinden farkı."
+msgid ""
+"How SciPy's adaptive Runge-Kutta methods RK45 and DOP853 choose the step "
+"from an error estimate, and how this differs from a priori step size "
+"strategies."
+msgstr ""
+"SciPy'nin uyarlamalı Runge-Kutta yöntemleri RK45 ve DOP853'ün adımı bir hata"
+" tahminiyle nasıl seçtiği ve bunun önceden (a priori) adım genişliği "
+"stratejilerinden farkı."
 
 #: rkdp.html:22
 msgid "Reference methods (SciPy)"
 msgstr "Referans yöntemler (SciPy)"
 
 #: rkdp.html:24
-msgid "How SciPy's adaptive Runge–Kutta methods choose the step, and how this differs from the strategies on this site. They are not strategies of the research group; the solvers use them for comparison."
-msgstr "SciPy'nin uyarlamalı Runge–Kutta yöntemlerinin adımı nasıl seçtiği ve bunun bu sitedeki stratejilerden farkı. Bunlar araştırma grubunun stratejileri değildir; çözücüler onları karşılaştırma için kullanır."
+msgid ""
+"How SciPy's adaptive Runge–Kutta methods choose the step, and how this "
+"differs from the strategies on this site. They are not strategies of the "
+"research group; the solvers use them for comparison."
+msgstr ""
+"SciPy'nin uyarlamalı Runge–Kutta yöntemlerinin adımı nasıl seçtiği ve bunun "
+"bu sitedeki stratejilerden farkı. Bunlar araştırma grubunun stratejileri "
+"değildir; çözücüler onları karşılaştırma için kullanır."
 
 #: rkdp.html:26
 msgid "Compare in the Taylor solver"
@@ -1116,8 +1358,10 @@ msgid "Compare in the error analysis solver"
 msgstr "Hata analizi çözücüsünde karşılaştır"
 
 #: rkdp.html:31
-msgid "The estimated local error of every accepted step stays below the tolerance."
-msgstr "Kabul edilen her adımın tahmini yerel hatası toleransın altında kalır."
+msgid ""
+"The estimated local error of every accepted step stays below the tolerance."
+msgstr ""
+"Kabul edilen her adımın tahmini yerel hatası toleransın altında kalır."
 
 #: rkdp.html:32
 msgid "Only values of f; no bounds of derivatives."
@@ -1240,12 +1484,22 @@ msgid "How the comparison in the solvers works"
 msgstr "Çözücülerdeki karşılaştırma nasıl yapılıyor?"
 
 #: sisalgo1.html:4
-msgid "Step size strategy for linear systems X' = AX: local error bound and step formula, with a free online solver for 2×2 to 4×4 systems."
-msgstr "Lineer X' = AX sistemleri için adım genişliği stratejisi: yerel hata sınırı ve adım formülü; 2×2'den 4×4'e sistemler için ücretsiz online çözücüyle."
+msgid ""
+"Step size strategy for linear systems X' = AX: local error bound and step "
+"formula, with a free online solver for 2×2 to 4×4 systems."
+msgstr ""
+"Lineer X' = AX sistemleri için adım genişliği stratejisi: yerel hata sınırı "
+"ve adım formülü; 2×2'den 4×4'e sistemler için ücretsiz online çözücüyle."
 
 #: taylor.html:4
-msgid "A priori step size strategy for Taylor methods of order 1 to 4: every step keeps the local error below δ. Formula, explanation and a free online solver."
-msgstr "1'den 4'e kadar mertebeden Taylor yöntemleri için önceden (a priori) adım genişliği stratejisi: her adım yerel hatayı δ'nın altında tutar. Formül, açıklama ve ücretsiz çevrimiçi çözücü."
+msgid ""
+"A priori step size strategy for Taylor methods of order 1 to 4: every step "
+"keeps the local error below δ. Formula, explanation and a free online "
+"solver."
+msgstr ""
+"1'den 4'e kadar mertebeden Taylor yöntemleri için önceden (a priori) adım "
+"genişliği stratejisi: her adım yerel hatayı δ'nın altında tutar. Formül, "
+"açıklama ve ücretsiz çevrimiçi çözücü."
 
 #: taylor.html:18
 msgid "Derivatives along the solution"
@@ -1269,8 +1523,12 @@ msgstr "Python kodu"
 
 #: templates/site/solver.html
 #, python-format
-msgid "The same computation with the %(link)s Python package. It gives exactly the numbers above."
-msgstr "Aynı hesap, %(link)s Python paketiyle. Yukarıdaki sonuçların birebir aynısını verir."
+msgid ""
+"The same computation with the %(link)s Python package. It gives exactly the "
+"numbers above."
+msgstr ""
+"Aynı hesap, %(link)s Python paketiyle. Yukarıdaki sonuçların birebir "
+"aynısını verir."
 
 #: templates/site/solver.html templates/site/about.html
 msgid "Copy"
@@ -1281,8 +1539,11 @@ msgid "Copied"
 msgstr "Kopyalandı"
 
 #: templates/site/solver.html
-msgid "A printable report of this result; choose “Save as PDF” in the print dialog."
-msgstr "Bu sonucun yazdırılabilir raporu; yazdırma penceresinde “PDF olarak kaydet”i seçin."
+msgid ""
+"A printable report of this result; choose “Save as PDF” in the print dialog."
+msgstr ""
+"Bu sonucun yazdırılabilir raporu; yazdırma penceresinde “PDF olarak kaydet”i"
+" seçin."
 
 #: templates/site/solver.html
 msgid "Report (PDF)"
@@ -1309,16 +1570,24 @@ msgid "How to cite"
 msgstr "Nasıl atıf yapılır?"
 
 #: views.py
-msgid "The first {first} and the last {last} of {rows} steps. The full table is on the page and in the Excel file."
-msgstr "{rows} adımın ilk {first} ve son {last} adımı. Tablonun tamamı sayfada ve Excel dosyasında."
+msgid ""
+"The first {first} and the last {last} of {rows} steps. The full table is on "
+"the page and in the Excel file."
+msgstr ""
+"{rows} adımın ilk {first} ve son {last} adımı. Tablonun tamamı sayfada ve "
+"Excel dosyasında."
 
 #: views.py
 msgid "All {rows} steps."
 msgstr "{rows} adımın tamamı."
 
 #: templates/site/about.html
-msgid "If you use this site or the package in your work, please cite the article. For the software itself, cite the package as well."
-msgstr "Bu siteyi ya da paketi çalışmanızda kullanırsanız lütfen makaleye atıf yapın. Yazılımın kendisi için pakete de atıf yapabilirsiniz."
+msgid ""
+"If you use this site or the package in your work, please cite the article. "
+"For the software itself, cite the package as well."
+msgstr ""
+"Bu siteyi ya da paketi çalışmanızda kullanırsanız lütfen makaleye atıf "
+"yapın. Yazılımın kendisi için pakete de atıf yapabilirsiniz."
 
 #: context_processors.py
 msgid "Journal article (Konuralp Journal of Mathematics, 2019)"
@@ -1331,3 +1600,47 @@ msgstr "Python paketi stepsize-strategies (yazılım)"
 #: templates/site/solver.html
 msgid "Table of steps"
 msgstr "Adım tablosu"
+
+msgid ""
+"Everything works without an account: charts, tables, Excel, CSV, PNG and SVG"
+" files and the PDF report."
+msgstr ""
+"Her şey hesapsız çalışır: grafikler, tablolar, Excel, CSV, PNG ve SVG "
+"dosyaları ve PDF rapor."
+
+msgid "An account is optional. It helps us see who uses the site."
+msgstr ""
+"Hesap isteğe bağlıdır. Siteyi kimlerin kullandığını görmemize yardımcı olur."
+
+msgid "Create an optional free account at Step Size Strategies."
+msgstr "Step Size Strategies'te isteğe bağlı ücretsiz bir hesap oluşturun."
+
+msgid "The table of steps as a CSV file (for Python, MATLAB, R …)"
+msgstr "Adım tablosu CSV dosyası olarak (Python, MATLAB, R … için)"
+
+msgid "Download as PNG (for slides and documents)"
+msgstr "PNG olarak indir (sunum ve belgeler için)"
+
+msgid "Download as SVG (vector, for papers and theses)"
+msgstr "SVG olarak indir (vektörel, makale ve tezler için)"
+
+msgid "day"
+msgstr "gün"
+
+msgid "event"
+msgstr "olay"
+
+msgid "page"
+msgstr "sayfa"
+
+msgid "language"
+msgstr "dil"
+
+msgid "count"
+msgstr "sayı"
+
+msgid "usage count"
+msgstr "kullanım sayısı"
+
+msgid "usage counts"
+msgstr "kullanım sayıları"

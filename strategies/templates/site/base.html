@@ -42,7 +42,7 @@
   {% block structured_data %}{% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100" data-count-url="{% url 'count' %}">
 <a class="visually-hidden-focusable btn btn-brand position-absolute m-2" href="#main">{% translate "Skip to content" %}</a>
 
 <header class="site-nav sticky-top">
@@ -138,5 +138,6 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{% static 'site/js/site.js' %}?v={{ asset_version }}"></script>
 {% block extra_js %}{% endblock %}
+{% if seo.goatcounter %}<script data-goatcounter="https://{{ seo.goatcounter }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>{% endif %}
 </body>
 </html>

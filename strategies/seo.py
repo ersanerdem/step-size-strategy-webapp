@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from django.conf import settings
 from django.contrib.sitemaps import Sitemap
 from django.http import HttpResponse
@@ -65,6 +67,12 @@ def robots_txt(request):
     return HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")
 
 
+def goatcounter_code() -> str:
+    """The GoatCounter site code, if it is a valid one (letters, digits and dashes)."""
+    code = getattr(settings, "GOATCOUNTER_CODE", "") or ""
+    return code if re.fullmatch(r"[a-z0-9][a-z0-9-]{1,49}", code) else ""
+
+
 def seo(request):
     """Canonical URL, hreflang alternates, social-card data and verification codes."""
     base = site_base(request)
@@ -92,5 +100,6 @@ def seo(request):
             "google_verification": getattr(settings, "GOOGLE_SITE_VERIFICATION", ""),
             "bing_verification": getattr(settings, "BING_SITE_VERIFICATION", ""),
             "yandex_verification": getattr(settings, "YANDEX_VERIFICATION", ""),
+            "goatcounter": goatcounter_code(),
         }
     }

@@ -34,6 +34,7 @@
     python: document.getElementById("result-python"),
     pythonCode: document.getElementById("python-code"),
     reportButton: document.getElementById("report-button"),
+    csvButton: document.getElementById("csv-button"),
     reportProblem: document.getElementById("report-problem"),
     reportParams: document.getElementById("report-params"),
     reportSteps: document.getElementById("report-steps"),
@@ -129,8 +130,9 @@
     dark: ["#22a886", "#338ced", "#e76624", "#dc6cbc"]
   };
 
-  function chartColors() {
-    var dark = document.documentElement.getAttribute("data-bs-theme") === "dark";
+  /* light = true: the light colours whatever the theme (downloaded images go into papers). */
+  function chartColors(light) {
+    var dark = !light && document.documentElement.getAttribute("data-bs-theme") === "dark";
     return {
       font: dark ? "#e6edf3" : "#1f2a37",
       muted: dark ? "#9aa7b4" : "#5b6573",
@@ -141,24 +143,24 @@
     };
   }
 
-  function seriesColor(slot) {
-    var list = chartColors().series;
+  function seriesColor(slot, light) {
+    var list = chartColors(light).series;
     return list[(slot || 0) % list.length];
   }
 
-  function styledTraces(chart) {
-    var c = chartColors();
+  function styledTraces(chart, light) {
+    var c = chartColors(light);
     return (chart.traces || []).map(function (trace, index) {
       var copy = {};
       Object.keys(trace).forEach(function (key) {
         if (key !== "slot" && key !== "dash" && key !== "symbol") { copy[key] = trace[key]; }
       });
       if (trace.type === "scatter3d") {
-        copy.line = { color: seriesColor(trace.slot), width: 4 };
+        copy.line = { color: seriesColor(trace.slot, light), width: 4 };
         return copy;
       }
       var slot = trace.slot === undefined ? index : trace.slot;
-      var color = seriesColor(slot);
+      var color = seriesColor(slot, light);
       var onlyMarkers = (trace.mode || "") === "markers";
       copy.line = { color: color, width: 2, dash: trace.dash || "solid" };
       copy.marker = {
@@ -169,8 +171,8 @@
     });
   }
 
-  function chartLayout(chart) {
-    var c = chartColors();
+  function chartLayout(chart, light) {
+    var c = chartColors(light);
     var axis = function (spec) {
       return {
         title: { text: (spec && spec.title) || "" },
@@ -229,15 +231,53 @@
     return layout;
   }
 
-  function plotConfig() {
-    var remove = ["lasso2d", "select2d"];
-    if (!config.canExport) { remove.push("toImage"); }
+  function saveFile(url, name) {
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  /* PNG (2x) or SVG of one chart, always light on white, at the size it has on the page. */
+  function exportChart(chart, format) {
+    var div = document.getElementById("chart-" + chart.id);
+    var width = Math.max(div ? div.clientWidth : 0, 640);
+    var height = Math.max(div ? div.clientHeight : 0, 360);
+    var layout = chartLayout(chart, true);
+    layout.paper_bgcolor = "#ffffff";
+    layout.plot_bgcolor = "#ffffff";
+    layout.width = width;
+    layout.height = height;
+    window.Plotly.toImage({ data: styledTraces(chart, true), layout: layout },
+      { format: format, width: width, height: height, scale: format === "png" ? 2 : 1 })
+      .then(function (url) { saveFile(url, config.slug + "-" + chart.id + "." + format); });
+    if (window.siteCount) { window.siteCount(format, config.slug); }
+  }
+
+  function plotConfig(chart) {
+    var icons = window.Plotly.Icons || {};
     return {
       responsive: true,
       displaylogo: false,
-      modeBarButtonsToRemove: remove,
-      toImageButtonOptions: { format: "png", filename: config.slug, scale: 2 }
+      modeBarButtonsToRemove: ["lasso2d", "select2d", "toImage"],
+      modeBarButtonsToAdd: [
+        { name: "png", title: text.png || "PNG", icon: icons.camera, click: function () { exportChart(chart, "png"); } },
+        { name: "svg", title: text.svg || "SVG", icon: icons.disk, click: function () { exportChart(chart, "svg"); } }
+      ]
     };
+  }
+
+  /* The table of steps as CSV: comma separated, decimal point, full precision. */
+  function downloadCsv() {
+    var head = state.columns.map(function (c) { return c.plain; }).join(",");
+    var lines = state.rows.map(function (row) { return row.map(function (v) { return String(v); }).join(","); });
+    var blob = new Blob([head + "\n" + lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    saveFile(url, config.slug + ".csv");
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    if (window.siteCount) { window.siteCount("csv", config.slug); }
   }
 
   function renderCharts(charts) {
@@ -258,7 +298,7 @@
       div.id = "chart-" + chart.id;
       block.appendChild(div);
       els.charts.appendChild(block);
-      window.Plotly.newPlot(div, styledTraces(chart), chartLayout(chart), plotConfig());
+      window.Plotly.newPlot(div, styledTraces(chart), chartLayout(chart), plotConfig(chart));
     });
   }
 
@@ -266,7 +306,7 @@
     if (!window.Plotly) { return; }
     state.charts.forEach(function (chart) {
       var div = document.getElementById("chart-" + chart.id);
-      if (div) { window.Plotly.react(div, styledTraces(chart), chartLayout(chart), plotConfig()); }
+      if (div) { window.Plotly.react(div, styledTraces(chart), chartLayout(chart), plotConfig(chart)); }
     });
   }
 
@@ -428,6 +468,7 @@
   function renderReport(report) {
     state.report = report || null;
     if (els.reportButton) { els.reportButton.classList.toggle("d-none", !report); }
+    if (els.csvButton) { els.csvButton.classList.toggle("d-none", !state.rows.length); }
     if (!report || !els.reportProblem) { return; }
     els.reportProblem.textContent = "\\[" + report.problem + "\\]";
     els.reportParams.textContent = report.params.map(function (p) {
@@ -517,8 +558,10 @@
     }
   }
 
+  if (els.csvButton) { els.csvButton.addEventListener("click", downloadCsv); }
   if (els.reportButton) {
     els.reportButton.addEventListener("click", function () {
+      if (window.siteCount) { window.siteCount("report", config.slug); }
       preparePrint();
       /* give Plotly and MathJax a moment to redraw at the new size */
       window.setTimeout(function () { window.print(); }, 350);
@@ -531,8 +574,32 @@
 
   function renderPython(code) {
     if (!els.python) { return; }
-    els.pythonCode.textContent = code || "";
+    els.pythonCode.innerHTML = highlightPython(code || "");
     els.python.classList.toggle("d-none", !code);
+  }
+
+  /* Small Python highlighter for the generated code (comments, strings, numbers, keywords,
+     calls). The copy button reads textContent, so the spans never reach the clipboard. */
+  var PY_TOKENS = /(#[^\n]*)|("[^"\n]*"|'[^'\n]*')|(\b\d+(?:\.\d*)?(?:e[+-]?\d+)?\b)|\b(import|from|as|def|return|for|in|if|else|None|True|False|lambda)\b|\b(print|len|range)\b|\b([A-Za-z_]\w*)(?=\()/g;
+
+  function escapeHtml(text) {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function highlightPython(code) {
+    var kinds = ["", "py-comment", "py-string", "py-number", "py-keyword", "py-builtin", "py-call"];
+    var html = "";
+    var last = 0;
+    code.replace(PY_TOKENS, function (match) {
+      var offset = arguments[arguments.length - 2];
+      var kind = 1;
+      while (kind < kinds.length && arguments[kind] === undefined) { kind += 1; }
+      html += escapeHtml(code.slice(last, offset));
+      html += '<span class="' + kinds[kind] + '">' + escapeHtml(match) + "</span>";
+      last = offset + match.length;
+      return match;
+    });
+    return html + escapeHtml(code.slice(last));
   }
 
   /* ------------------------------------------------------------------ solving */

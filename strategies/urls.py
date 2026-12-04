@@ -34,6 +34,7 @@ urlpatterns += [
     path("logout/", LogoutView.as_view(), name="logout"),  # POST only (Django >= 5.0)
     path("register/", views.register_view, name="register_view"),
     path("api/preview/", views.preview_view, name="preview"),
+    path("api/count/", views.count_view, name="count"),
 ]
 
 # Every solver page, under its charts (...cl*) and table (...clf*) address.

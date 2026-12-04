@@ -233,7 +233,7 @@ def result_payload(problem: Problem, result, data: dict, elapsed: float) -> dict
         "ok": True,
         "notice": notice,
         "summary": summary(problem, result, data, elapsed),
-        "columns": [{"key": key, "latex": latex} for key, _plain, latex in problem.columns],
+        "columns": [{"key": key, "plain": plain, "latex": latex} for key, plain, latex in problem.columns],
         "rows": [[row[key] for key in keys] for row in result.rows],
         "charts": chart_list,
     }
