@@ -196,12 +196,28 @@ def presets_json(problem: Problem) -> list[dict]:
     ]
 
 
-def matching_preset(problem: Problem, query) -> dict | None:
+def _same_value(sent: str, value: str) -> bool:
+    """``sent`` equals the preset's ``value`` as text, or as a number (``1e-5`` and ``0.00001``)."""
+    sent = sent.strip()
+    if sent == value:
+        return True
+    try:
+        return float(sent) == float(value)
+    except ValueError:
+        return False
+
+
+def matching_preset(problem: Problem, query, fields=None) -> dict | None:
     """The ready-made example whose values were sent unchanged (``query``: request.GET or request.POST).
 
     Only then is it named in the report and are its components called by what they stand for:
-    with any value changed, the problem is the user's own and the meanings may no longer fit."""
+    with any value changed, the problem is the user's own and the meanings may no longer fit.
+    ``fields``: the names of the page's inputs. A preset value for an input the page does not have
+    (δ on the Picard pages: the scalar examples are shared with the error-analysis pages) is not
+    sent, so it is not compared."""
     for preset in presets_json(problem):
-        if all(query.get(name, "").strip() == str(value) for name, value in preset["values"].items()):
+        values = {name: str(value) for name, value in preset["values"].items()
+                  if fields is None or name in fields}
+        if all(_same_value(query.get(name, ""), value) for name, value in values.items()):
             return preset
     return None

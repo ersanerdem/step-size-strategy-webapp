@@ -599,6 +599,31 @@ class ReportPageTests(TestCase):
                     self.assertIn(escape(str(preset["title"])), html)
                     translation.activate("en")
 
+    def test_report_names_the_example_with_only_the_pages_inputs(self):
+        """The browser sends only the page's inputs: no δ on the Picard pages, though the shared
+        scalar examples have one."""
+        from urllib.parse import urlencode
+        from .forms import ProblemForm
+        for problem in PROBLEMS:
+            fields = ProblemForm(problem=problem).fields
+            for preset in presets_for(problem):
+                sent = {name: value for name, value in preset["values"].items() if name in fields}
+                url = reverse(problem.slug) + "?" + urlencode({**sent, "view": "report"})
+                with self.subTest(problem=problem.slug, preset=preset["id"]):
+                    html = self.client.get(url).content.decode()
+                    self.assertIn("report-toolbar", html)
+                    self.assertNotIn('<div id="report-example" class="d-none">', html)
+                    self.assertIn(escape(str(preset["title"])), html)
+
+    def test_same_number_written_differently_is_still_the_example(self):
+        from urllib.parse import urlencode
+        problem = next(p for p in PROBLEMS if p.slug == "picardcl")
+        preset = next(p for p in presets_for(problem) if p["id"] == "rc")
+        values = {**preset["values"], "hp": "1e-5"}
+        del values["d"]
+        html = self.client.get(reverse(problem.slug) + "?" + urlencode({**values, "view": "report"})).content.decode()
+        self.assertIn("RC circuit", html.split('id="report-example"')[1].split("</div>")[0])
+
     def test_changed_values_are_not_called_an_example(self):
         from urllib.parse import urlencode
         problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")

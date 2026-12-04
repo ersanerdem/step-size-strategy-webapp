@@ -89,7 +89,7 @@ class ProblemView(View):
         browser (needed when it was opened in an app's built-in browser that cannot print).
         """
         form = ProblemForm(request.GET, problem=self.problem)
-        example = matching_preset(self.problem, request.GET)
+        example = matching_preset(self.problem, request.GET, form.fields)
         computed = self._compute(form, example) if form.is_valid() else None
         if computed is None:
             return self._render(request, form)  # the solver page with the errors
@@ -104,7 +104,7 @@ class ProblemView(View):
                 return JsonResponse(_form_errors(form))
             return self._render(request, form)
 
-        example = matching_preset(self.problem, request.POST)
+        example = matching_preset(self.problem, request.POST, form.fields)
         computed = self._compute(form, example)
         if computed is not None:
             result, payload = computed
