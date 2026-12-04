@@ -24,7 +24,7 @@ from .catalog import PROBLEMS_BY_SLUG, STRATEGIES, STRATEGIES_BY_KEY, Problem, s
 from .exports import rows_to_xlsx
 from .forms import ProblemForm, RegisterForm
 from .numerics import ComputationError
-from .presets import presets_for, presets_json
+from .presets import matching_preset, presets_for, presets_json
 from .safeexpr import ExpressionError, parse_function
 
 logger = logging.getLogger(__name__)
@@ -62,7 +62,7 @@ class ProblemView(View):
             return self._report(request)
         return self._render(request, ProblemForm(problem=self.problem))
 
-    def _compute(self, form):
+    def _compute(self, form, example: dict | None = None):
         """``(result, payload)``, or ``None`` after adding the error to the form."""
         try:
             return services.run(
@@ -70,6 +70,7 @@ class ProblemView(View):
                 form.cleaned_data,
                 legacy=getattr(settings, "STEPSIZE_LEGACY_NUMERICS", False),
                 max_steps=getattr(settings, "STEPSIZE_MAX_STEPS", 5000),
+                meanings=(example or {}).get("components") or None,
             )
         except ComputationError as exc:
             form.add_error(None, str(exc))
@@ -85,19 +86,12 @@ class ProblemView(View):
         browser (needed when it was opened in an app's built-in browser that cannot print).
         """
         form = ProblemForm(request.GET, problem=self.problem)
-        computed = self._compute(form) if form.is_valid() else None
+        example = matching_preset(self.problem, request.GET)
+        computed = self._compute(form, example) if form.is_valid() else None
         if computed is None:
             return self._render(request, form)  # the solver page with the errors
         usage.record("report", self.problem.slug, translation.get_language() or "")
-        return self._render(request, form, computed[1], report_view=True,
-                            report_example=self._matching_example(request.GET))
-
-    def _matching_example(self, query) -> dict | None:
-        """The ready-made example whose values the report was made with, if any (named in the report)."""
-        for preset in presets_json(self.problem):
-            if all(query.get(name, "").strip() == str(value) for name, value in preset["values"].items()):
-                return preset
-        return None
+        return self._render(request, form, computed[1], report_view=True, report_example=example)
 
     def post(self, request, *args, **kwargs):
         form = ProblemForm(request.POST, problem=self.problem)
@@ -107,13 +101,14 @@ class ProblemView(View):
                 return JsonResponse(_form_errors(form))
             return self._render(request, form)
 
-        computed = self._compute(form)
+        example = matching_preset(self.problem, request.POST)
+        computed = self._compute(form, example)
         if computed is not None:
             result, payload = computed
             language = translation.get_language() or ""
             if request.POST.get("action") == "download":
                 usage.record("excel", self.problem.slug, language)
-                response = HttpResponse(rows_to_xlsx(result.rows, self.problem.columns), content_type=XLSX_CONTENT_TYPE)
+                response = HttpResponse(rows_to_xlsx(result.rows, services.xlsx_columns(self.problem, (example or {}).get("components"))), content_type=XLSX_CONTENT_TYPE)
                 response["Content-Disposition"] = f'attachment; filename="{self.problem.sim_slug}.xlsx"'
                 return response
             usage.record("solve", self.problem.slug, language)

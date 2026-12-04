@@ -9,7 +9,18 @@ from __future__ import annotations
 
 from django.utils.translation import gettext as _
 
-from .numerics import ScalarResult, SystemResult
+from .numerics import STATE_SYMBOL_NAMES, ScalarResult, SystemResult
+
+SUBSCRIPTS = "₁₂₃₄₅₆₇₈₉"
+
+
+def component_label(j: int, meanings: list[str] | None = None) -> str:
+    """Name of the component ``j`` (from 0) as it appears everywhere: ``x₁ (x)``, the symbol used in
+    the formulas in brackets, and for a ready-made example what it stands for (``x₁ (x) · prey``)."""
+    label = f"x{SUBSCRIPTS[j]} ({STATE_SYMBOL_NAMES[j]})"
+    if meanings and j < len(meanings) and meanings[j]:
+        label += f" · {meanings[j]}"
+    return label
 
 # Every series has a fixed slot; the page script turns the slot into a colour of the
 # current theme (light or dark), so a series keeps its colour in every chart. Line style
@@ -54,9 +65,10 @@ def scalar_charts(result: ScalarResult) -> list[dict]:
     return charts
 
 
-def system_charts(result: SystemResult, *, with_local_error: bool) -> list[dict]:
+def system_charts(result: SystemResult, *, with_local_error: bool, meanings: list[str] | None = None) -> list[dict]:
     steps = list(range(len(result.h)))
-    components = [_line(result.t, result.comps[j], f"x{j + 1}", mode="lines", slot=j) for j in range(result.n)]
+    names = [component_label(j, meanings) for j in range(result.n)]
+    components = [_line(result.t, result.comps[j], names[j], mode="lines", slot=j) for j in range(result.n)]
     charts = [
         _chart("components", _("Components of the solution"), components, "t", "xⱼ(t)"),
         _chart("norm", _("Norm of the numerical solution"), [_line(result.t, result.norm, "‖X‖", mode="lines")], "t", "‖X(t)‖"),
@@ -71,7 +83,7 @@ def system_charts(result: SystemResult, *, with_local_error: bool) -> list[dict]
             )
         )
     charts.append(
-        _chart("phase", _("Phase plane"), [_line(result.comps[0], result.comps[1], "(x1, x2)", mode="lines")], "x1", "x2")
+        _chart("phase", _("Phase plane"), [_line(result.comps[0], result.comps[1], "(x₁, x₂)", mode="lines")], names[0], names[1])
     )
     if result.n >= 3:
         charts.append(
@@ -80,11 +92,11 @@ def system_charts(result: SystemResult, *, with_local_error: bool) -> list[dict]
                 "title": _("Trajectory in 3D"),
                 "traces": [
                     {
-                        "type": "scatter3d", "mode": "lines", "name": "(x1, x2, x3)",
+                        "type": "scatter3d", "mode": "lines", "name": "(x₁, x₂, x₃)",
                         "x": result.comps[0], "y": result.comps[1], "z": result.comps[2],
                     }
                 ],
-                "scene": {"xaxis": {"title": "x1"}, "yaxis": {"title": "x2"}, "zaxis": {"title": "x3"}},
+                "scene": {"xaxis": {"title": names[0]}, "yaxis": {"title": names[1]}, "zaxis": {"title": names[2]}},
             }
         )
     return charts
@@ -101,7 +113,7 @@ def _ratio_chart(runs: list[dict]) -> dict:
                   hline={"y": 1, "label": _("local error = δ")})
 
 
-def system_comparison_charts(runs: list[dict]) -> list[dict]:
+def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None) -> list[dict]:
     """A system strategy next to RK45 and DOP853: norm, phase plane, step size and local error."""
     norm = [_line(r["t"], r["norm"], r["name"], slot=i) for i, r in enumerate(runs)]
     # SciPy takes few, long steps: joined by straight lines they would cut across the orbit, so only points.
@@ -110,7 +122,7 @@ def system_comparison_charts(runs: list[dict]) -> list[dict]:
     steps = [_line(r["t"][:-1], r["h"], r["name"], slot=i) for i, r in enumerate(runs)]
     return [
         _chart("norm", _("Norm of the numerical solution"), norm, "t", "‖X(t)‖"),
-        _chart("phase", _("Phase plane"), phase, "x1", "x2"),
+        _chart("phase", _("Phase plane"), phase, component_label(0, meanings), component_label(1, meanings)),
         _chart("stepsize", _("Step size"), steps, "tᵢ", "hᵢ", log_y=all(h > 0 for r in runs for h in r["h"])),
         _ratio_chart(runs),
     ]

@@ -255,6 +255,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 [data-bs-theme="dark"] .py-builtin { color: #79c0ff; }
 [data-bs-theme="dark"] .py-call { color: #a5d6ff; }
 .python-code pre { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.col-note { display: block; font-size: 0.72rem; font-weight: 400; color: var(--bs-secondary-color); white-space: nowrap; }
 .python-code > summary { cursor: pointer; font-weight: 600; color: var(--brand-strong); }
 .code-box { position: relative; background: var(--surface-muted); border: 1px solid var(--border-soft); border-radius: 0.6rem; }
 .code-box pre { padding: 0.85rem 1rem; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; }

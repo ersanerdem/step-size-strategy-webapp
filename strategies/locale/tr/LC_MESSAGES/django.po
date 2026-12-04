@@ -448,100 +448,45 @@ msgstr "Kondansatör gerilimi: x' = cos(t) − x (RC = 1 s)."
 msgid "Harmonic oscillator"
 msgstr "Harmonik osilatör"
 
-#: presets.py:72
-msgid "x'' + x = 0 written as a first-order system (position, velocity)."
-msgstr "x'' + x = 0 denkleminin birinci mertebe sistem hâli (konum, hız)."
-
 #: presets.py:77
 msgid "Mass–spring–damper"
 msgstr "Kütle–yay–sönümleyici"
-
-#: presets.py:78
-msgid "m = 1 kg, c = 0.5 N·s/m, k = 4 N/m:  x'' + 0.5 x' + 4x = 0."
-msgstr "m = 1 kg, c = 0.5 N·s/m, k = 4 N/m:  x'' + 0.5 x' + 4x = 0."
 
 #: presets.py:83
 msgid "Series RLC circuit"
 msgstr "Seri RLC devresi"
 
-#: presets.py:84
-msgid "L = 0.5 H, R = 1 Ω, C = 0.2 F. State: charge q and current i."
-msgstr "L = 0.5 H, R = 1 Ω, C = 0.2 F. Durum: yük q ve akım i."
-
 #: presets.py:91
 msgid "Radioactive decay chain A → B → C"
 msgstr "Radyoaktif bozunma zinciri A → B → C"
-
-#: presets.py:92
-msgid "k₁ = 1, k₂ = 0.5. Starts with only A."
-msgstr "k₁ = 1, k₂ = 0.5. Başlangıçta yalnızca A var."
 
 #: presets.py:100
 msgid "Third-order equation"
 msgstr "Üçüncü mertebe denklem"
 
-#: presets.py:101
-msgid "x''' + 3x'' + 3x' + x = 0 (critically damped), state (x, x', x'')."
-msgstr "x''' + 3x'' + 3x' + x = 0 (kritik sönümlü), durum (x, x', x'')."
-
 #: presets.py:111
 msgid "Two coupled masses"
 msgstr "Bağlı iki kütle"
-
-#: presets.py:112
-msgid "Two equal masses between three springs. State (x₁, x₂, v₁, v₂)."
-msgstr "Üç yay arasında iki eşit kütle. Durum (x₁, x₂, v₁, v₂)."
 
 #: presets.py:125
 msgid "Damped pendulum"
 msgstr "Sönümlü sarkaç"
 
-#: presets.py:126
-msgid "θ'' + 0.2θ' + sin θ = 0, starting at θ = 1 rad. Here x = θ, y = θ'."
-msgstr "θ'' + 0.2θ' + sin θ = 0, θ = 1 rad'dan başlar. Burada x = θ, y = θ'."
-
 #: presets.py:131
 msgid "Lotka–Volterra predator–prey"
 msgstr "Lotka–Volterra av–avcı modeli"
-
-#: presets.py:132
-msgid "x: prey, y: predator.  x' = x − 0.5xy,  y' = −0.5y + 0.25xy."
-msgstr "x: av, y: avcı.  x' = x − 0.5xy,  y' = −0.5y + 0.25xy."
 
 #: presets.py:137
 msgid "Van der Pol oscillator"
 msgstr "Van der Pol osilatörü"
 
-#: presets.py:138
-msgid ""
-"x'' − (1 − x²)x' + x = 0 (μ = 1), a self-sustained oscillation from "
-"electronics."
-msgstr ""
-"x'' − (1 − x²)x' + x = 0 (μ = 1), elektronikten bilinen kendi kendini "
-"sürdüren bir salınım."
-
 #: presets.py:145
 msgid "SIR epidemic model"
 msgstr "SIR salgın modeli"
 
-#: presets.py:146
-msgid ""
-"Fractions of susceptible (x), infected (y) and recovered (z); β = 0.5, γ = "
-"0.1 per day."
-msgstr ""
-"Duyarlı (x), enfekte (y) ve iyileşen (z) oranları; günlük β = 0.5, γ = 0.1."
-
 #: presets.py:156
 msgid "SEIR epidemic model"
 msgstr "SEIR salgın modeli"
-
-#: presets.py:157
-msgid ""
-"Susceptible x, exposed y, infected z, recovered w; β = 0.5, σ = 0.2, γ = 0.1"
-" per day."
-msgstr ""
-"Duyarlı x, maruz kalan y, enfekte z, iyileşen w; günlük β = 0.5, σ = 0.2, γ "
-"= 0.1."
 
 #: safeexpr.py:88
 msgid "The expression cannot be empty."
@@ -1664,3 +1609,138 @@ msgstr ""
 
 msgid "Example"
 msgstr "Örnek"
+
+msgid ""
+"u'' + u = 0 written as a first-order system: x₁ = u (position), x₂ = u′ "
+"(velocity)."
+msgstr ""
+"u'' + u = 0 denkleminin birinci mertebe sistem hâli: x₁ = u (konum), x₂ = u′"
+" (hız)."
+
+msgid ""
+"m = 1 kg, c = 0.5 N·s/m, k = 4 N/m:  u'' + 0.5u' + 4u = 0; x₁ = u "
+"(position), x₂ = u′ (velocity)."
+msgstr ""
+"m = 1 kg, c = 0.5 N·s/m, k = 4 N/m:  u'' + 0.5u' + 4u = 0; x₁ = u (konum), "
+"x₂ = u′ (hız)."
+
+msgid "L = 0.5 H, R = 1 Ω, C = 0.2 F; x₁ = q (charge), x₂ = i (current)."
+msgstr "L = 0.5 H, R = 1 Ω, C = 0.2 F; x₁ = q (yük), x₂ = i (akım)."
+
+msgid ""
+"k₁ = 1, k₂ = 0.5; x₁, x₂, x₃ are the amounts of A, B and C. Starts with only"
+" A."
+msgstr ""
+"k₁ = 1, k₂ = 0.5; x₁, x₂, x₃ sırasıyla A, B ve C miktarları. Başlangıçta "
+"yalnızca A var."
+
+msgid ""
+"u''' + 3u'' + 3u' + u = 0 (critically damped); x₁ = u, x₂ = u′, x₃ = u″."
+msgstr "u''' + 3u'' + 3u' + u = 0 (kritik sönümlü); x₁ = u, x₂ = u′, x₃ = u″."
+
+msgid ""
+"Two equal masses between three springs; x₁, x₂: positions of the masses, x₃,"
+" x₄: their velocities."
+msgstr ""
+"Üç yay arasında iki eşit kütle; x₁, x₂: kütlelerin konumları, x₃, x₄: "
+"hızları."
+
+msgid ""
+"θ'' + 0.2θ' + sin θ = 0, starting at θ = 1 rad; x₁ = x = θ (angle), x₂ = y ="
+" θ′ (angular velocity)."
+msgstr ""
+"θ'' + 0.2θ' + sin θ = 0, θ = 1 rad'dan başlar; x₁ = x = θ (açı), x₂ = y = θ′"
+" (açısal hız)."
+
+msgid "x₁ = x: prey, x₂ = y: predator.  x' = x − 0.5xy,  y' = −0.5y + 0.25xy."
+msgstr "x₁ = x: av, x₂ = y: avcı.  x' = x − 0.5xy,  y' = −0.5y + 0.25xy."
+
+msgid ""
+"u'' − (1 − u²)u' + u = 0 (μ = 1), a self-sustained oscillation from "
+"electronics; x₁ = x = u, x₂ = y = u′."
+msgstr ""
+"u'' − (1 − u²)u' + u = 0 (μ = 1), elektronikten bilinen kendi kendini "
+"sürdüren bir salınım; x₁ = x = u, x₂ = y = u′."
+
+msgid ""
+"Fractions of susceptible x₁ = x, infected x₂ = y and recovered x₃ = z; β = "
+"0.5, γ = 0.1 per day."
+msgstr ""
+"Duyarlı x₁ = x, enfekte x₂ = y ve iyileşen x₃ = z oranları; günlük β = 0.5, "
+"γ = 0.1."
+
+msgid ""
+"Susceptible x₁ = x, exposed x₂ = y, infected x₃ = z, recovered x₄ = w; β = "
+"0.5, σ = 0.2, γ = 0.1 per day."
+msgstr ""
+"Duyarlı x₁ = x, maruz kalan x₂ = y, enfekte x₃ = z, iyileşen x₄ = w; günlük "
+"β = 0.5, σ = 0.2, γ = 0.1."
+
+msgid "position"
+msgstr "konum"
+
+msgid "velocity"
+msgstr "hız"
+
+msgid "charge q"
+msgstr "yük q"
+
+msgid "current i"
+msgstr "akım i"
+
+msgid "amount of A"
+msgstr "A miktarı"
+
+msgid "amount of B"
+msgstr "B miktarı"
+
+msgid "amount of C"
+msgstr "C miktarı"
+
+msgid "u"
+msgstr "u"
+
+msgid "u′"
+msgstr "u′"
+
+msgid "u″"
+msgstr "u″"
+
+msgid "position of mass 1"
+msgstr "1. kütlenin konumu"
+
+msgid "position of mass 2"
+msgstr "2. kütlenin konumu"
+
+msgid "velocity of mass 1"
+msgstr "1. kütlenin hızı"
+
+msgid "velocity of mass 2"
+msgstr "2. kütlenin hızı"
+
+msgid "angle θ"
+msgstr "açı θ"
+
+msgid "angular velocity θ′"
+msgstr "açısal hız θ′"
+
+msgid "prey"
+msgstr "av"
+
+msgid "predator"
+msgstr "avcı"
+
+msgid "susceptible"
+msgstr "duyarlı"
+
+msgid "exposed"
+msgstr "maruz kalan"
+
+msgid "infected"
+msgstr "enfekte"
+
+msgid "recovered"
+msgstr "iyileşen"
+
+msgid "Names in the charts and the table"
+msgstr "Grafik ve tablodaki adlar"

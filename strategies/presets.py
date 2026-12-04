@@ -69,19 +69,22 @@ LINEAR = {
         {
             "id": "oscillator",
             "title": _("Harmonic oscillator"),
-            "description": _("x'' + x = 0 written as a first-order system (position, velocity)."),
+            "description": _("u'' + u = 0 written as a first-order system: x₁ = u (position), x₂ = u′ (velocity)."),
+            "components": [_("position"), _("velocity")],
             "values": _system([["0", "1"], ["-1", "0"]], ["1", "0"], t0="0", a="6.28", b="1", hp="0.000001", d="0.001"),
         },
         {
             "id": "spring",
             "title": _("Mass–spring–damper"),
-            "description": _("m = 1 kg, c = 0.5 N·s/m, k = 4 N/m:  x'' + 0.5 x' + 4x = 0."),
+            "description": _("m = 1 kg, c = 0.5 N·s/m, k = 4 N/m:  u'' + 0.5u' + 4u = 0; x₁ = u (position), x₂ = u′ (velocity)."),
+            "components": [_("position"), _("velocity")],
             "values": _system([["0", "1"], ["-4", "-0.5"]], ["1", "0"], t0="0", a="10", b="1", hp="0.000001", d="0.005"),
         },
         {
             "id": "rlc",
             "title": _("Series RLC circuit"),
-            "description": _("L = 0.5 H, R = 1 Ω, C = 0.2 F. State: charge q and current i."),
+            "description": _("L = 0.5 H, R = 1 Ω, C = 0.2 F; x₁ = q (charge), x₂ = i (current)."),
+            "components": [_("charge q"), _("current i")],
             "values": _system([["0", "1"], ["-10", "-2"]], ["1", "0"], t0="0", a="5", b="1", hp="0.000001", d="0.01"),
         },
     ],
@@ -89,7 +92,8 @@ LINEAR = {
         {
             "id": "chain",
             "title": _("Radioactive decay chain A → B → C"),
-            "description": _("k₁ = 1, k₂ = 0.5. Starts with only A."),
+            "description": _("k₁ = 1, k₂ = 0.5; x₁, x₂, x₃ are the amounts of A, B and C. Starts with only A."),
+            "components": [_("amount of A"), _("amount of B"), _("amount of C")],
             "values": _system(
                 [["-1", "0", "0"], ["1", "-0.5", "0"], ["0", "0.5", "0"]], ["1", "0", "0"],
                 t0="0", a="10", b="1", hp="0.000001", d="0.001",
@@ -98,7 +102,8 @@ LINEAR = {
         {
             "id": "third",
             "title": _("Third-order equation"),
-            "description": _("x''' + 3x'' + 3x' + x = 0 (critically damped), state (x, x', x'')."),
+            "description": _("u''' + 3u'' + 3u' + u = 0 (critically damped); x₁ = u, x₂ = u′, x₃ = u″."),
+            "components": [_("u"), _("u′"), _("u″")],
             "values": _system(
                 [["0", "1", "0"], ["0", "0", "1"], ["-1", "-3", "-3"]], ["1", "0", "0"],
                 t0="0", a="5", b="1", hp="0.000001", d="0.005",
@@ -109,7 +114,8 @@ LINEAR = {
         {
             "id": "twomass",
             "title": _("Two coupled masses"),
-            "description": _("Two equal masses between three springs. State (x₁, x₂, v₁, v₂)."),
+            "description": _("Two equal masses between three springs; x₁, x₂: positions of the masses, x₃, x₄: their velocities."),
+            "components": [_("position of mass 1"), _("position of mass 2"), _("velocity of mass 1"), _("velocity of mass 2")],
             "values": _system(
                 [["0", "0", "1", "0"], ["0", "0", "0", "1"], ["-2", "1", "0", "0"], ["1", "-2", "0", "0"]],
                 ["1", "0", "0", "0"], t0="0", a="10", b="1", hp="0.000001", d="0.005",
@@ -123,19 +129,22 @@ NONLINEAR = {
         {
             "id": "pendulum",
             "title": _("Damped pendulum"),
-            "description": _("θ'' + 0.2θ' + sin θ = 0, starting at θ = 1 rad. Here x = θ, y = θ'."),
+            "description": _("θ'' + 0.2θ' + sin θ = 0, starting at θ = 1 rad; x₁ = x = θ (angle), x₂ = y = θ′ (angular velocity)."),
+            "components": [_("angle θ"), _("angular velocity θ′")],
             "values": _system([["0", "1"], ["0", "-0.2"]], ["1", "0"], ["0", "-sin(x)"], t0="0", a="10", b="1", hp="0.000001", d="0.001"),
         },
         {
             "id": "lotka",
             "title": _("Lotka–Volterra predator–prey"),
-            "description": _("x: prey, y: predator.  x' = x − 0.5xy,  y' = −0.5y + 0.25xy."),
+            "description": _("x₁ = x: prey, x₂ = y: predator.  x' = x − 0.5xy,  y' = −0.5y + 0.25xy."),
+            "components": [_("prey"), _("predator")],
             "values": _system([["1", "0"], ["0", "-0.5"]], ["2", "1"], ["-0.5*x*y", "0.25*x*y"], t0="0", a="5", b="1", hp="0.000001", d="0.01"),
         },
         {
             "id": "vanderpol",
             "title": _("Van der Pol oscillator"),
-            "description": _("x'' − (1 − x²)x' + x = 0 (μ = 1), a self-sustained oscillation from electronics."),
+            "description": _("u'' − (1 − u²)u' + u = 0 (μ = 1), a self-sustained oscillation from electronics; x₁ = x = u, x₂ = y = u′."),
+            "components": [_("u"), _("u′")],
             "values": _system([["0", "1"], ["-1", "1"]], ["1", "0"], ["0", "-x**2*y"], t0="0", a="3", b="1", hp="0.000001", d="0.01"),
         },
     ],
@@ -143,7 +152,8 @@ NONLINEAR = {
         {
             "id": "sir",
             "title": _("SIR epidemic model"),
-            "description": _("Fractions of susceptible (x), infected (y) and recovered (z); β = 0.5, γ = 0.1 per day."),
+            "description": _("Fractions of susceptible x₁ = x, infected x₂ = y and recovered x₃ = z; β = 0.5, γ = 0.1 per day."),
+            "components": [_("susceptible"), _("infected"), _("recovered")],
             "values": _system(
                 [["0", "0", "0"], ["0", "-0.1", "0"], ["0", "0.1", "0"]], ["0.99", "0.01", "0"],
                 ["-0.5*x*y", "0.5*x*y", "0"], t0="0", a="40", b="1", hp="0.000001", d="0.01",
@@ -154,7 +164,8 @@ NONLINEAR = {
         {
             "id": "seir",
             "title": _("SEIR epidemic model"),
-            "description": _("Susceptible x, exposed y, infected z, recovered w; β = 0.5, σ = 0.2, γ = 0.1 per day."),
+            "description": _("Susceptible x₁ = x, exposed x₂ = y, infected x₃ = z, recovered x₄ = w; β = 0.5, σ = 0.2, γ = 0.1 per day."),
+            "components": [_("susceptible"), _("exposed"), _("infected"), _("recovered")],
             "values": _system(
                 [["0", "0", "0", "0"], ["0", "-0.2", "0", "0"], ["0", "0.2", "-0.1", "0"], ["0", "0", "0.1", "0"]],
                 ["0.99", "0", "0.01", "0"], ["-0.5*x*z", "0.5*x*z", "0", "0"],
@@ -179,6 +190,18 @@ def presets_for(problem: Problem) -> list[dict]:
 def presets_json(problem: Problem) -> list[dict]:
     """JSON-ready presets (lazy translations evaluated in the current language)."""
     return [
-        {"id": p["id"], "title": str(p["title"]), "description": str(p["description"]), "values": p["values"]}
+        {"id": p["id"], "title": str(p["title"]), "description": str(p["description"]), "values": p["values"],
+         "components": [str(c) for c in p.get("components", [])]}
         for p in presets_for(problem)
     ]
+
+
+def matching_preset(problem: Problem, query) -> dict | None:
+    """The ready-made example whose values were sent unchanged (``query``: request.GET or request.POST).
+
+    Only then is it named in the report and are its components called by what they stand for:
+    with any value changed, the problem is the user's own and the meanings may no longer fit."""
+    for preset in presets_json(problem):
+        if all(query.get(name, "").strip() == str(value) for name, value in preset["values"].items()):
+            return preset
+    return None

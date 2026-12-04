@@ -270,8 +270,13 @@
   }
 
   /* The table of steps as CSV: comma separated, decimal point, full precision. */
+  function csvCell(value) {
+    var text = String(value);
+    return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
+
   function downloadCsv() {
-    var head = state.columns.map(function (c) { return c.plain; }).join(",");
+    var head = state.columns.map(function (c) { return csvCell(c.plain); }).join(",");
     var lines = state.rows.map(function (row) { return row.map(function (v) { return String(v); }).join(","); });
     var blob = new Blob([head + "\n" + lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
     var url = URL.createObjectURL(blob);
@@ -356,12 +361,23 @@
 
   /* ------------------------------------------------------------------ table */
 
+  /* What a component stands for in a ready-made example (prey, velocity, ...), under its name. */
+  function addColumnNote(th, column) {
+    if (!column.note) { return; }
+    var note = document.createElement("span");
+    note.className = "col-note";
+    note.textContent = column.note;
+    th.appendChild(document.createElement("br"));
+    th.appendChild(note);
+  }
+
   function renderTableHead() {
     var tr = document.createElement("tr");
     state.columns.forEach(function (column) {
       var th = document.createElement("th");
       th.scope = "col";
       th.textContent = "\\(" + column.latex + "\\)";
+      addColumnNote(th, column);
       tr.appendChild(th);
     });
     els.tableHead.innerHTML = "";
@@ -528,6 +544,7 @@
     state.columns.forEach(function (column) {
       var th = document.createElement("th");
       th.textContent = "\\(" + column.latex + "\\)";
+      addColumnNote(th, column);
       tr.appendChild(th);
     });
     head.appendChild(tr);

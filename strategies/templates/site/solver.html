@@ -130,6 +130,9 @@
           {% if layout.variables %}
             <p class="form-text mt-n2">{% translate "Variables" %}: <code>t</code>, <code>{{ layout.variables }}</code> — {% translate "functions" %}: <code>sin cos tan exp log sqrt abs …</code></p>
           {% endif %}
+          {% if layout.components %}
+            <p class="form-text{% if layout.variables %} mt-n2{% endif %}"><i class="bi bi-diagram-2" aria-hidden="true"></i> {% translate "Names in the charts and the table" %}: {{ layout.components }}</p>
+          {% endif %}
 
           <div class="row g-3">
             {% for bf in layout.params %}

@@ -161,6 +161,8 @@ class ProblemForm(forms.Form):
             "X0": [self[f"x{i}1"] for i in range(1, n + 1)],
             "expressions": [],
             "compare": self["cmp"],
+            # how the components are named in the charts and the table: x₁ = x, x₂ = y, ...
+            "components": ", ".join(f"x{'₁₂₃₄'[j]} = {STATE_SYMBOL_NAMES[j]}" for j in range(n)),
         }
         if p.family == "nonlinear":
             layout["expressions"] = [self[f"fi{i}"] for i in range(n)]

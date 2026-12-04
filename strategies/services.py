@@ -217,13 +217,34 @@ def summary(problem: Problem, result, data: dict, elapsed: float) -> list[dict]:
     return items
 
 
-def result_payload(problem: Problem, result, data: dict, elapsed: float) -> dict:
+def table_columns(problem: Problem, meanings: list[str] | None = None) -> list[dict]:
+    """Columns of the table, CSV and Excel file. A component column names the symbol of the formulas
+    and, for a ready-made example, what it stands for: ``x1(t_i) (x: prey)``."""
+    columns = []
+    for key, plain, latex in problem.columns:
+        column = {"key": key, "plain": plain, "latex": latex, "note": ""}
+        if key.startswith("x") and key.endswith("ti") and key[1:-2].isdigit():
+            j = int(key[1:-2]) - 1
+            symbol = numerics.STATE_SYMBOL_NAMES[j]
+            meaning = meanings[j] if meanings and j < len(meanings) else ""
+            column["plain"] = f"{plain} ({symbol}: {meaning})" if meaning else f"{plain} ({symbol})"
+            column["latex"] = rf"{latex}\ ({symbol})"
+            column["note"] = meaning
+        columns.append(column)
+    return columns
+
+
+def xlsx_columns(problem: Problem, meanings: list[str] | None = None) -> list[tuple[str, str, str]]:
+    return [(c["key"], c["plain"], c["latex"]) for c in table_columns(problem, meanings)]
+
+
+def result_payload(problem: Problem, result, data: dict, elapsed: float, meanings: list[str] | None = None) -> dict:
     """Everything the page needs to show a result, as JSON-ready data."""
     keys = [key for key, _plain, _latex in problem.columns]
     if problem.family == "scalar":
         chart_list = charts.scalar_charts(result)
     else:
-        chart_list = charts.system_charts(result, with_local_error=problem.family == "linear")
+        chart_list = charts.system_charts(result, with_local_error=problem.family == "linear", meanings=meanings)
     notice = None
     if result.stopped_by_hp:
         notice = _("The integration stopped because the step size became smaller than h*.")
@@ -233,7 +254,7 @@ def result_payload(problem: Problem, result, data: dict, elapsed: float) -> dict
         "ok": True,
         "notice": notice,
         "summary": summary(problem, result, data, elapsed),
-        "columns": [{"key": key, "plain": plain, "latex": latex} for key, plain, latex in problem.columns],
+        "columns": table_columns(problem, meanings),
         "rows": [[row[key] for key in keys] for row in result.rows],
         "charts": chart_list,
     }
@@ -323,7 +344,8 @@ def _system_functions(problem: Problem, data: dict):
     return (lambda t, y: A @ y + phi(np.float64(t), y)), (lambda tt, Z: A @ Z + phi(tt, Z))
 
 
-def system_comparison(problem: Problem, result: SystemResult, data: dict, elapsed: float) -> tuple[list[dict], dict]:
+def system_comparison(problem: Problem, result: SystemResult, data: dict, elapsed: float,
+                      meanings: list[str] | None = None) -> tuple[list[dict], dict]:
     """A system strategy next to RK45 and DOP853. SciPy measures the error estimate in the RMS norm
     of the components, so ``atol = delta / sqrt(n)`` targets ``||LE||_2 <= delta``, the norm used here."""
     n = problem.n
@@ -349,18 +371,22 @@ def system_comparison(problem: Problem, result: SystemResult, data: dict, elapse
     note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 "
              "choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound "
              "(atol = δ_L/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L).")
-    return charts.system_comparison_charts(runs), _comparison_table(runs, note)
+    return charts.system_comparison_charts(runs, meanings), _comparison_table(runs, note)
 
 
-def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int) -> tuple[object, dict]:
-    """Solve and build the payload; returns ``(result, payload)``."""
+def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
+        meanings: list[str] | None = None) -> tuple[object, dict]:
+    """Solve and build the payload; returns ``(result, payload)``. ``meanings``: what the components of a
+    ready-made system example stand for (prey, predator, ...), shown in the charts and the table."""
     start = time.perf_counter()
     result = solve(problem, data, legacy=legacy, max_steps=max_steps)
     elapsed = time.perf_counter() - start
-    payload = result_payload(problem, result, data, elapsed)
+    payload = result_payload(problem, result, data, elapsed, meanings)
     payload["python"] = python_code(problem, data, legacy=legacy)
     payload["report"] = report_data(problem, data)
     if data.get("cmp") and supports_comparison(problem) and result.rows:
-        compare = comparison if problem.family == "scalar" else system_comparison
-        payload["charts"], payload["comparison"] = compare(problem, result, data, elapsed)
+        if problem.family == "scalar":
+            payload["charts"], payload["comparison"] = comparison(problem, result, data, elapsed)
+        else:
+            payload["charts"], payload["comparison"] = system_comparison(problem, result, data, elapsed, meanings)
     return result, payload

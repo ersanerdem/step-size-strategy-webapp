@@ -622,6 +622,57 @@ class ReportPageTests(TestCase):
         self.assertNotIn("noindex", html)
 
 
+class ComponentNameTests(TestCase):
+    def tearDown(self):
+        translation.activate("en")
+
+    def lotka(self):
+        problem = next(p for p in PROBLEMS if p.slug == "nonsisalgocl1")
+        return problem, next(p for p in presets_for(problem) if p["id"] == "lotka")
+
+    def test_every_system_example_names_all_components(self):
+        for problem in PROBLEMS:
+            if problem.family == "scalar":
+                continue
+            for preset in presets_for(problem):
+                with self.subTest(problem=problem.slug, preset=preset["id"]):
+                    self.assertEqual(len(preset["components"]), problem.n)
+
+    def test_example_components_in_charts_and_table(self):
+        problem, preset = self.lotka()
+        payload = self.client.post("/tr" + reverse(problem.slug), preset["values"], **AJAX).json()
+        components = next(c for c in payload["charts"] if c["id"] == "components")
+        self.assertEqual([t["name"] for t in components["traces"]], ["x₁ (x) · av", "x₂ (y) · avcı"])
+        columns = {c["key"]: c for c in payload["columns"]}
+        self.assertEqual(columns["x1ti"]["note"], "av")
+        self.assertEqual(columns["x2ti"]["plain"], "x2(t_i) (y: avcı)")
+        self.assertIn(r"\ (y)", columns["x2ti"]["latex"])
+
+    def test_changed_values_keep_only_the_symbols(self):
+        problem, preset = self.lotka()
+        payload = self.client.post(reverse(problem.slug), {**preset["values"], "x11": "3"}, **AJAX).json()
+        components = next(c for c in payload["charts"] if c["id"] == "components")
+        self.assertEqual([t["name"] for t in components["traces"]], ["x₁ (x)", "x₂ (y)"])
+        self.assertEqual({c["key"]: c["note"] for c in payload["columns"]}["x1ti"], "")
+
+    def test_excel_headers_name_the_components(self):
+        import io
+        from openpyxl import load_workbook
+        problem = next(p for p in PROBLEMS if p.slug == "nonsisalgocl3")
+        preset = presets_for(problem)[0]
+        response = self.client.post(reverse(problem.slug), {**preset["values"], "action": "download"})
+        sheet = load_workbook(io.BytesIO(response.content)).active
+        headers = [cell.value for cell in sheet[1]]
+        self.assertIn("x1(t_i) (x: susceptible)", headers)
+        self.assertIn("x4(t_i) (w: recovered)", headers)
+
+    def test_system_page_explains_the_names(self):
+        problem = next(p for p in PROBLEMS if p.slug == "sisalgocl3")
+        html = self.client.get("/tr" + reverse(problem.slug)).content.decode()
+        self.assertIn("Grafik ve tablodaki adlar", html)
+        self.assertIn("x₁ = x, x₂ = y, x₃ = z, x₄ = w", html)
+
+
 class PresetTests(TestCase):
     """Every ready-made example must solve without errors on its page."""
 
