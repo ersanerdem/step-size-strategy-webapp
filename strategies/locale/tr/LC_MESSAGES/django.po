@@ -9,35 +9,35 @@ msgstr ""
 
 #: catalog.py:34
 msgid "Step Size Strategy for Systems of Linear Differential Equations"
-msgstr "Lineer Diferansiyel Denklem Sistemleri için Adım Uzunluğu Stratejisi"
+msgstr "Lineer Diferansiyel Denklem Sistemleri için Adım Genişliği Stratejisi"
 
 #: catalog.py:35
 msgid "Step Size Strategy for Systems of Non-Linear Differential Equations"
-msgstr "Lineer Olmayan Diferansiyel Denklem Sistemleri için Adım Uzunluğu Stratejisi"
+msgstr "Lineer Olmayan Diferansiyel Denklem Sistemleri için Adım Genişliği Stratejisi"
 
 #: catalog.py:36
 msgid "For X' = AX. The step keeps the local error of every Euler step below δ; the local error is measured with the matrix exponential."
-msgstr "X' = AX için. Adım uzunluğu, her Euler adımının yerel hatasını δ'nın altında tutar; yerel hata matris üsteliyle ölçülür."
+msgstr "X' = AX için. Adım genişliği, her Euler adımının yerel hatasını δ'nın altında tutar; yerel hata matris üsteliyle ölçülür."
 
 #: catalog.py:37
 msgid "For X' = AX + φ(t, X). The step keeps the local error of every Euler step below δ, using bounds for X, φ and dφ/dt."
-msgstr "X' = AX + φ(t, X) için. Adım uzunluğu; X, φ ve dφ/dt için sınırlar kullanarak her Euler adımının yerel hatasını δ'nın altında tutar."
+msgstr "X' = AX + φ(t, X) için. Adım genişliği; X, φ ve dφ/dt için sınırlar kullanarak her Euler adımının yerel hatasını δ'nın altında tutar."
 
 #: catalog.py:15
 msgid "Step Size Strategy Based on Picard Theorem"
-msgstr "Picard Teoremine Dayalı Adım Uzunluğu Stratejisi"
+msgstr "Picard Teoremine Dayalı Adım Genişliği Stratejisi"
 
 #: catalog.py:16
 msgid "Step Size Strategy Based on Error Analysis"
-msgstr "Hata Analizine Dayalı Adım Uzunluğu Stratejisi"
+msgstr "Hata Analizine Dayalı Adım Genişliği Stratejisi"
 
 #: catalog.py:17
 msgid "Step Size Strategy Based on Picard Theorem and Error Analysis"
-msgstr "Picard Teoremi ve Hata Analizine Dayalı Adım Uzunluğu Stratejisi"
+msgstr "Picard Teoremi ve Hata Analizine Dayalı Adım Genişliği Stratejisi"
 
 #: catalog.py:18
 msgid "Step Size Strategy for Taylor Methods"
-msgstr "Taylor Yöntemleri için Adım Uzunluğu Stratejisi"
+msgstr "Taylor Yöntemleri için Adım Genişliği Stratejisi"
 
 #: catalog.py:21
 msgid "Picard theorem"
@@ -57,11 +57,11 @@ msgstr "Taylor yöntemleri"
 
 #: catalog.py:27
 msgid "For x' = f(t, x). The step is chosen so that the next point stays inside the rectangle where Picard's theorem guarantees a unique solution."
-msgstr "x' = f(t, x) için. Adım uzunluğu, bir sonraki noktanın Picard teoreminin tek çözüm garanti ettiği dikdörtgenin içinde kalacağı şekilde seçilir."
+msgstr "x' = f(t, x) için. Adım genişliği, bir sonraki noktanın Picard teoreminin tek çözüm garanti ettiği dikdörtgenin içinde kalacağı şekilde seçilir."
 
 #: catalog.py:28
 msgid "For x' = f(t, x). The step is chosen so that the local error of every Euler step stays below the tolerance δ."
-msgstr "x' = f(t, x) için. Adım uzunluğu, her Euler adımının yerel hatası δ toleransının altında kalacak şekilde seçilir."
+msgstr "x' = f(t, x) için. Adım genişliği, her Euler adımının yerel hatası δ toleransının altında kalacak şekilde seçilir."
 
 #: catalog.py:29
 msgid "For x' = f(t, x) when existence is not known in advance. Combines the Picard bound with an error estimate that shrinks the search rectangle."
@@ -69,7 +69,7 @@ msgstr "Çözümün varlığı önceden bilinmeyen x' = f(t, x) problemleri içi
 
 #: catalog.py:30
 msgid "For x' = f(t, x). Taylor methods of order 1 to 4: the step keeps the local error of every step below δ and the solution inside Picard's rectangle."
-msgstr "x' = f(t, x) için. 1'den 4'e kadar mertebeden Taylor yöntemleri: adım uzunluğu, her adımın yerel hatasını δ'nın altında ve çözümü Picard dikdörtgeninin içinde tutar."
+msgstr "x' = f(t, x) için. 1'den 4'e kadar mertebeden Taylor yöntemleri: adım genişliği, her adımın yerel hatasını δ'nın altında ve çözümü Picard dikdörtgeninin içinde tutar."
 
 #: catalog.py:184
 msgid "The next point stays in the rectangle of Picard's theorem."
@@ -161,7 +161,7 @@ msgstr "Sayısal çözüm"
 
 #: charts.py:46
 msgid "Step size"
-msgstr "Adım uzunluğu"
+msgstr "Adım genişliği"
 
 #: charts.py:61
 msgid "Components of the solution"
@@ -237,7 +237,7 @@ msgstr "Çözüm etrafındaki arama dikdörtgeninin yarı genişliği."
 
 #: forms.py:92
 msgid "Minimum allowed step size. The integration stops if the step falls below it."
-msgstr "İzin verilen en küçük adım uzunluğu. Adım bunun altına düşerse integrasyon durur."
+msgstr "İzin verilen en küçük adım genişliği. Adım bunun altına düşerse integrasyon durur."
 
 #: forms.py:52
 msgid "Must be greater than 0."
@@ -549,7 +549,7 @@ msgstr "Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım �
 
 #: services.py:97
 msgid "The integration stopped because the step size became smaller than h*."
-msgstr "Adım uzunluğu h* değerinin altına düştüğü için integrasyon durdu."
+msgstr "Adım genişliği h* değerinin altına düştüğü için integrasyon durdu."
 
 #: services.py:121
 msgid "Linear system strategy (Euler)"
@@ -709,15 +709,15 @@ msgstr "Proje hakkında"
 
 #: about.html:4
 msgid "Step Size Strategies: a master's thesis project at Necmettin Erbakan University. The team, publications and conference."
-msgstr "Adım Uzunluğu Stratejileri: Necmettin Erbakan Üniversitesi'nde bir yüksek lisans tez projesi. Ekip, yayınlar ve konferans."
+msgstr "Adım Genişliği Stratejileri: Necmettin Erbakan Üniversitesi'nde bir yüksek lisans tez projesi. Ekip, yayınlar ve konferans."
 
 #: about.html:10
 msgid "This web application was first developed in 2017 as part of a master's thesis at Necmettin Erbakan University, to make the step size strategies developed by the research group usable online. In 2026 it was moved to Django 6 and redesigned with interactive charts, ready-made examples and a Turkish interface."
-msgstr "Bu web uygulaması ilk olarak 2017 yılında Necmettin Erbakan Üniversitesi'nde bir yüksek lisans tezi kapsamında, araştırma grubunun geliştirdiği adım uzunluğu stratejilerini çevrimiçi kullanılabilir kılmak için geliştirildi. 2026'da Django 6'ya taşındı ve etkileşimli grafikler, hazır örnekler ve Türkçe arayüzle yeniden tasarlandı."
+msgstr "Bu web uygulaması ilk olarak 2017 yılında Necmettin Erbakan Üniversitesi'nde bir yüksek lisans tezi kapsamında, araştırma grubunun geliştirdiği adım genişliği stratejilerini çevrimiçi kullanılabilir kılmak için geliştirildi. 2026'da Django 6'ya taşındı ve etkileşimli grafikler, hazır örnekler ve Türkçe arayüzle yeniden tasarlandı."
 
 #: about.html:11
 msgid "Since November 2026 it also offers the step size strategy for Taylor methods of order 1 to 4."
-msgstr "Kasım 2026'dan beri 1'den 4'e kadar mertebeden Taylor yöntemleri için adım uzunluğu stratejisini de sunuyor."
+msgstr "Kasım 2026'dan beri 1'den 4'e kadar mertebeden Taylor yöntemleri için adım genişliği stratejisini de sunuyor."
 
 #: about.html:15
 msgid "Thesis, article and software"
@@ -777,7 +777,7 @@ msgstr "Step Size Strategies: Değişken adımlı Euler yöntemiyle online difer
 
 #: base.html:9
 msgid "Free online solver for ordinary differential equations and systems: Euler's method with variable step size strategies based on Picard's theorem and error analysis. Interactive charts, ready-made examples, Excel export."
-msgstr "Adi diferansiyel denklemler ve sistemler için ücretsiz online çözücü: Picard teoremine ve hata analizine dayalı değişken adım uzunluğu stratejileriyle Euler yöntemi. Etkileşimli grafikler, hazır örnekler, Excel çıktısı."
+msgstr "Adi diferansiyel denklemler ve sistemler için ücretsiz online çözücü: Picard teoremine ve hata analizine dayalı değişken adım genişliği stratejileriyle Euler yöntemi. Etkileşimli grafikler, hazır örnekler, Excel çıktısı."
 
 #: base.html:46
 msgid "Skip to content"
@@ -801,7 +801,7 @@ msgstr "Açık / koyu tema"
 
 #: base.html:125
 msgid "Master's thesis project: variable step size strategies for the numerical solution of ODEs."
-msgstr "Yüksek lisans tez projesi: adi diferansiyel denklemlerin sayısal çözümü için değişken adım uzunluğu stratejileri."
+msgstr "Yüksek lisans tez projesi: adi diferansiyel denklemlerin sayısal çözümü için değişken adım genişliği stratejileri."
 
 #: base.html:128
 msgid "Built with"
@@ -813,7 +813,7 @@ msgstr "Online diferansiyel denklem çözücü · Euler yöntemi"
 
 #: index.html:11
 msgid "Solve ordinary differential equations and systems with variable step size strategies based on Picard's theorem and on error analysis — and see every step."
-msgstr "Adi diferansiyel denklemleri ve sistemleri Picard teoremine ve hata analizine dayalı değişken adım uzunluğu stratejileriyle çözün — her adımı görün."
+msgstr "Adi diferansiyel denklemleri ve sistemleri Picard teoremine ve hata analizine dayalı değişken adım genişliği stratejileriyle çözün — her adımı görün."
 
 #: index.html:14
 msgid "Start solving"
@@ -829,7 +829,7 @@ msgstr "Bir bakışta stratejiler"
 
 #: index.html:25
 msgid "Six step size strategies, each with its step size formula, a solver and its theory."
-msgstr "Altı adım uzunluğu stratejisi; her biri adım formülü, çözücüsü ve teorisiyle."
+msgstr "Altı adım genişliği stratejisi; her biri adım formülü, çözücüsü ve teorisiyle."
 
 #: index.html:43
 msgid "Open the solver"
@@ -885,7 +885,7 @@ msgstr "Farkları ne?"
 
 #: index.html:108
 msgid "Euler's method with a variable step size"
-msgstr "Değişken adım uzunluklu Euler yöntemi"
+msgstr "Değişken adım genişlikli Euler yöntemi"
 
 #: index.html:111
 msgid "Euler's method approximates the solution of $x' = f(t,x)$ step by step: $x_{i+1} = x_i + h_i f(t_i, x_i)$. With a fixed step $h$, a step small enough for the steep parts of the solution wastes work where the solution is flat, and a large step loses accuracy where the solution changes quickly."
@@ -893,7 +893,7 @@ msgstr "Euler yöntemi $x' = f(t,x)$ denkleminin çözümüne adım adım yakla�
 
 #: index.html:114
 msgid "A step size strategy chooses $h_i$ anew in every step from bounds of the problem: so that the next point stays where Picard's theorem guarantees a unique solution, or so that the local error stays below a chosen level $\\delta$. Here you can try these strategies on your own equations and on classical engineering models, and watch the step size adapt."
-msgstr "Bir adım uzunluğu stratejisi, $h_i$ değerini her adımda problemin sınırlarından yeniden seçer: bir sonraki nokta Picard teoreminin tek çözüm garanti ettiği bölgede kalsın ya da yerel hata seçilen bir $\\delta$ seviyesinin altında kalsın diye. Burada bu stratejileri kendi denklemlerinizde ve klasik mühendislik modellerinde deneyebilir, adım uzunluğunun nasıl uyum sağladığını izleyebilirsiniz."
+msgstr "Bir adım genişliği stratejisi, $h_i$ değerini her adımda problemin sınırlarından yeniden seçer: bir sonraki nokta Picard teoreminin tek çözüm garanti ettiği bölgede kalsın ya da yerel hata seçilen bir $\\delta$ seviyesinin altında kalsın diye. Burada bu stratejileri kendi denklemlerinizde ve klasik mühendislik modellerinde deneyebilir, adım genişliğinin nasıl uyum sağladığını izleyebilirsiniz."
 
 #: index.html:124
 msgid "How it works"
@@ -913,7 +913,7 @@ msgstr "Çöz"
 
 #: index.html:133
 msgid "Euler's method runs with a step size chosen by the strategy at every step."
-msgstr "Euler yöntemi, her adımda stratejinin seçtiği adım uzunluğuyla çalışır."
+msgstr "Euler yöntemi, her adımda stratejinin seçtiği adım genişliğiyle çalışır."
 
 #: index.html:137
 msgid "Explore the result"
@@ -921,11 +921,11 @@ msgstr "Sonucu inceleyin"
 
 #: index.html:138
 msgid "Zoom into interactive charts, check the step sizes and local errors, and download the full table as Excel."
-msgstr "Etkileşimli grafiklerde yakınlaştırın, adım uzunluklarını ve yerel hataları inceleyin, tablonun tamamını Excel olarak indirin."
+msgstr "Etkileşimli grafiklerde yakınlaştırın, adım genişliklerini ve yerel hataları inceleyin, tablonun tamamını Excel olarak indirin."
 
 #: login.html:4
 msgid "Log in to Step Size Strategies."
-msgstr "Adım Uzunluğu Stratejileri'ne giriş yapın."
+msgstr "Adım Genişliği Stratejileri'ne giriş yapın."
 
 #: login.html:14
 msgid "Welcome back."
@@ -1057,7 +1057,7 @@ msgstr "Her kart, örneği yüklenmiş ve çözülmüş olarak çözücüyü aç
 
 #: hatanalizi.html:4
 msgid "Error analysis based step size strategy for Euler's method: each step keeps the local error below δ. Formula, explanation and a free online solver."
-msgstr "Euler yöntemi için hata analizine dayalı adım uzunluğu stratejisi: her adım yerel hatayı δ'nın altında tutar. Formül, açıklama ve ücretsiz online çözücü."
+msgstr "Euler yöntemi için hata analizine dayalı adım genişliği stratejisi: her adım yerel hatayı δ'nın altında tutar. Formül, açıklama ve ücretsiz online çözücü."
 
 #: hatanalizi.html:11
 msgid "Cauchy problem"
@@ -1081,15 +1081,15 @@ msgstr "Anlamı"
 
 #: nonsisalgo1.html:4
 msgid "Step size strategy for non-linear systems X' = AX + φ(t, X): local error bound and step formula, with a free online solver (pendulum, Lotka–Volterra, SIR)."
-msgstr "Lineer olmayan X' = AX + φ(t, X) sistemleri için adım uzunluğu stratejisi: yerel hata sınırı ve adım formülü, ücretsiz online çözücüyle (sarkaç, Lotka–Volterra, SIR)."
+msgstr "Lineer olmayan X' = AX + φ(t, X) sistemleri için adım genişliği stratejisi: yerel hata sınırı ve adım formülü, ücretsiz online çözücüyle (sarkaç, Lotka–Volterra, SIR)."
 
 #: picard.html:4
 msgid "Step size strategy for Euler's method based on Picard's theorem: the formula h_i = min{a, b/M_i}, explained, with a free online solver."
-msgstr "Euler yöntemi için Picard teoremine dayalı adım uzunluğu stratejisi: h_i = min{a, b/M_i} formülü, açıklaması ve ücretsiz online çözücü."
+msgstr "Euler yöntemi için Picard teoremine dayalı adım genişliği stratejisi: h_i = min{a, b/M_i} formülü, açıklaması ve ücretsiz online çözücü."
 
 #: pihata.html:4
 msgid "A step size strategy that combines Picard's theorem and error analysis for Cauchy problems whose solution is not known to exist. Formula and online solver."
-msgstr "Çözümünün varlığı bilinmeyen Cauchy problemleri için Picard teoremi ile hata analizini birleştiren adım uzunluğu stratejisi. Formül ve online çözücü."
+msgstr "Çözümünün varlığı bilinmeyen Cauchy problemleri için Picard teoremi ile hata analizini birleştiren adım genişliği stratejisi. Formül ve online çözücü."
 
 #: rkdp.html:8
 msgid "Step Size Selection with an Error Estimate: RK45 and DOP853"
@@ -1097,7 +1097,7 @@ msgstr "Hata Tahminiyle Adım Seçimi: RK45 ve DOP853"
 
 #: rkdp.html:8
 msgid "How SciPy's adaptive Runge-Kutta methods RK45 and DOP853 choose the step from an error estimate, and how this differs from a priori step size strategies."
-msgstr "SciPy'nin uyarlamalı Runge-Kutta yöntemleri RK45 ve DOP853'ün adımı bir hata tahminiyle nasıl seçtiği ve bunun önceden (a priori) adım uzunluğu stratejilerinden farkı."
+msgstr "SciPy'nin uyarlamalı Runge-Kutta yöntemleri RK45 ve DOP853'ün adımı bir hata tahminiyle nasıl seçtiği ve bunun önceden (a priori) adım genişliği stratejilerinden farkı."
 
 #: rkdp.html:22
 msgid "Reference methods (SciPy)"
@@ -1241,11 +1241,11 @@ msgstr "Çözücülerdeki karşılaştırma nasıl yapılıyor?"
 
 #: sisalgo1.html:4
 msgid "Step size strategy for linear systems X' = AX: local error bound and step formula, with a free online solver for 2×2 to 4×4 systems."
-msgstr "Lineer X' = AX sistemleri için adım uzunluğu stratejisi: yerel hata sınırı ve adım formülü; 2×2'den 4×4'e sistemler için ücretsiz online çözücüyle."
+msgstr "Lineer X' = AX sistemleri için adım genişliği stratejisi: yerel hata sınırı ve adım formülü; 2×2'den 4×4'e sistemler için ücretsiz online çözücüyle."
 
 #: taylor.html:4
 msgid "A priori step size strategy for Taylor methods of order 1 to 4: every step keeps the local error below δ. Formula, explanation and a free online solver."
-msgstr "1'den 4'e kadar mertebeden Taylor yöntemleri için önceden (a priori) adım uzunluğu stratejisi: her adım yerel hatayı δ'nın altında tutar. Formül, açıklama ve ücretsiz çevrimiçi çözücü."
+msgstr "1'den 4'e kadar mertebeden Taylor yöntemleri için önceden (a priori) adım genişliği stratejisi: her adım yerel hatayı δ'nın altında tutar. Formül, açıklama ve ücretsiz çevrimiçi çözücü."
 
 #: taylor.html:18
 msgid "Derivatives along the solution"
@@ -1262,3 +1262,72 @@ msgstr "Notlar"
 #: taylor.html:64
 msgid "Background"
 msgstr "Arka plan"
+
+#: templates/site/solver.html
+msgid "Python code"
+msgstr "Python kodu"
+
+#: templates/site/solver.html
+#, python-format
+msgid "The same computation with the %(link)s Python package. It gives exactly the numbers above."
+msgstr "Aynı hesap, %(link)s Python paketiyle. Yukarıdaki sonuçların birebir aynısını verir."
+
+#: templates/site/solver.html templates/site/about.html
+msgid "Copy"
+msgstr "Kopyala"
+
+#: templates/site/solver.html templates/site/about.html
+msgid "Copied"
+msgstr "Kopyalandı"
+
+#: templates/site/solver.html
+msgid "A printable report of this result; choose “Save as PDF” in the print dialog."
+msgstr "Bu sonucun yazdırılabilir raporu; yazdırma penceresinde “PDF olarak kaydet”i seçin."
+
+#: templates/site/solver.html
+msgid "Report (PDF)"
+msgstr "Rapor (PDF)"
+
+#: templates/site/solver.html
+msgid "Created on"
+msgstr "Oluşturulma tarihi:"
+
+#: templates/site/solver.html
+msgid "Parameters"
+msgstr "Parametreler"
+
+#: templates/site/solver.html
+msgid "Step size formula"
+msgstr "Adım genişliği formülü"
+
+#: templates/site/solver.html
+msgid "Summary"
+msgstr "Özet"
+
+#: templates/site/solver.html templates/site/about.html
+msgid "How to cite"
+msgstr "Nasıl atıf yapılır?"
+
+#: views.py
+msgid "The first {first} and the last {last} of {rows} steps. The full table is on the page and in the Excel file."
+msgstr "{rows} adımın ilk {first} ve son {last} adımı. Tablonun tamamı sayfada ve Excel dosyasında."
+
+#: views.py
+msgid "All {rows} steps."
+msgstr "{rows} adımın tamamı."
+
+#: templates/site/about.html
+msgid "If you use this site or the package in your work, please cite the article. For the software itself, cite the package as well."
+msgstr "Bu siteyi ya da paketi çalışmanızda kullanırsanız lütfen makaleye atıf yapın. Yazılımın kendisi için pakete de atıf yapabilirsiniz."
+
+#: context_processors.py
+msgid "Journal article (Konuralp Journal of Mathematics, 2019)"
+msgstr "Dergi makalesi (Konuralp Journal of Mathematics, 2019)"
+
+#: context_processors.py
+msgid "Python package stepsize-strategies (software)"
+msgstr "Python paketi stepsize-strategies (yazılım)"
+
+#: templates/site/solver.html
+msgid "Table of steps"
+msgstr "Adım tablosu"

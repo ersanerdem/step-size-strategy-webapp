@@ -1,4 +1,4 @@
-/* Shared page behaviour: light / dark theme switch. */
+/* Shared page behaviour: light / dark theme switch, language hint, copy buttons. */
 (function () {
   "use strict";
 
@@ -35,4 +35,55 @@
       });
     }
   }
+
+  /* Copy buttons: <button class="code-copy" data-copy-target="#id" data-copied="Copied"> with an
+     icon and a <span> label. Falls back to selecting the text when the browser cannot copy. */
+  function copyText(value) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(value).catch(function () { return copyWithSelection(value); });
+    }
+    return copyWithSelection(value);
+  }
+
+  function copyWithSelection(value) {
+    return new Promise(function (resolve, reject) { /* older browsers, plain http, blocked clipboard */
+      var area = document.createElement("textarea");
+      area.value = value;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(area);
+      if (ok) { resolve(); } else { reject(new Error("copy")); }
+    });
+  }
+
+  function selectContents(node) {
+    var range = document.createRange();
+    range.selectNodeContents(node);
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest ? event.target.closest("[data-copy-target]") : null;
+    if (!button) { return; }
+    var source = document.querySelector(button.getAttribute("data-copy-target"));
+    if (!source) { return; }
+    var label = button.querySelector("span");
+    var icon = button.querySelector(".bi");
+    var original = label ? label.textContent : "";
+    copyText(source.textContent).then(function () {
+      if (label) { label.textContent = button.getAttribute("data-copied") || original; }
+      if (icon) { icon.className = "bi bi-check2"; }
+      window.setTimeout(function () {
+        if (label) { label.textContent = original; }
+        if (icon) { icon.className = "bi bi-clipboard"; }
+      }, 1800);
+    }).catch(function () { selectContents(source); });
+  });
 })();

@@ -242,6 +242,12 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .nav-tabs .nav-link { color: var(--bs-secondary-color); }
 .nav-tabs .nav-link.active { color: var(--brand-strong); font-weight: 600; }
 .preset-description { min-height: 1.2rem; }
+.python-code > summary { cursor: pointer; font-weight: 600; color: var(--brand-strong); }
+.code-box { position: relative; background: var(--surface-muted); border: 1px solid var(--border-soft); border-radius: 0.6rem; }
+.code-box pre { padding: 0.85rem 1rem; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; }
+.code-box code { color: var(--bs-body-color); }
+.code-copy { position: absolute; top: 0.5rem; right: 0.5rem; background: var(--surface); }
+.cite-text { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 6.5rem !important; }
 .preset-select { width: auto; flex: 0 1 auto; min-width: 0; max-width: 100%; }
 
 /* Log in / register */
@@ -273,4 +279,37 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .var-row, .var-list-head { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.75rem; padding-left: 0.8rem; padding-right: 0.8rem; }
   .site-nav .navbar-brand span { font-size: 1.02rem; }
   .theory { font-size: 1rem; }
+}
+
+/* Printed report (solver pages: "Report (PDF)" button or Ctrl+P). Only the result is printed,
+   always in light colours; the menu, the form, the tabs and the long table are left out. */
+.report-only { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  html, body { background: #fff !important; color: #1f2a37 !important; }
+  .site-nav, .site-sidebar, .site-footer, .lang-hint, .no-print, .visually-hidden-focusable,
+  .code-copy, .python-code > summary { display: none !important; }
+  .report-only { display: block; }
+  .container-xxl, .inner-layout, .inner-main, .row, .results-col { display: block !important; width: 100% !important;
+    max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .py-4 { padding: 0 !important; }
+  .results-card, .results-card > .card-body { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  #results { display: block !important; }
+  #results-empty { display: none !important; }
+  .tab-content { padding-top: 0 !important; }
+  #pane-charts { display: block !important; opacity: 1 !important; }
+  .chart { height: auto; }
+  .chart-block, .summary-grid, .compare-table, .report-steps, .report-cite, .code-box { break-inside: avoid; }
+  .chart-block + .chart-block { border-top: 0; }
+  .summary-item { border: 1px solid #d8dee6; background: #fff !important; }
+  .table-scroll { max-height: none !important; overflow: visible !important; border: 0 !important; }
+  .report-head .report-site { font-size: 0.8rem; color: #5b6573; }
+  .report-h { font-size: 0.95rem; font-weight: 700; margin: 0.9rem 0 0.35rem; }
+  .report-steps { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+  .python-code { margin-top: 0.9rem !important; }
+  .python-code::before { content: "Python"; display: block; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.35rem; }
+  .python-code > p { display: none; }
+  .code-box { background: #f6f8fa !important; border-color: #d8dee6 !important; }
+  .code-box pre { white-space: pre-wrap; font-size: 0.75rem; }
+  a { color: inherit !important; text-decoration: none !important; }
 }

@@ -114,6 +114,8 @@ class ProblemView(View):
             "pageInfo": _("Page {page} of {pages} · {rows} steps"),
             "network": _("Connection problem. Please check your internet connection and try again."),
             "server": _("The server could not complete the request. Please try again."),
+            "reportSteps": _("The first {first} and the last {last} of {rows} steps. The full table is on the page and in the Excel file."),
+            "reportAll": _("All {rows} steps."),
         }
         size = f" ({problem.size_label})" if problem.size_label else ""
         context = {

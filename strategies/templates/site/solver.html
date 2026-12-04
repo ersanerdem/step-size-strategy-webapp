@@ -6,7 +6,7 @@
 {% block content %}
 <div class="py-4">
 
-  <nav aria-label="breadcrumb">
+  <nav aria-label="breadcrumb" class="no-print">
     <ol class="breadcrumb small mb-2">
       <li class="breadcrumb-item"><a href="{% url 'index' %}">{% translate "Home" %}</a></li>
       <li class="breadcrumb-item">{% translate "Solvers" %}</li>
@@ -14,7 +14,7 @@
     </ol>
   </nav>
 
-  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4 no-print">
     <div>
       <p class="eyebrow">{% translate "Solver" %} · {{ strategy.group_label }}{% if problem.size_label %} · {{ problem.size_label }}{% endif %}</p>
       <h1 class="page-title mb-2">{{ problem.title }}</h1>
@@ -27,7 +27,7 @@
 
   <div class="row g-4">
     {# ---------------------------------------------------------------- input #}
-    <div class="col-xl-5">
+    <div class="col-xl-5 no-print">
       <form id="solver-form" method="post" novalidate class="card shadow-soft">
         {% csrf_token %}
         <div class="card-header py-3">
@@ -159,9 +159,15 @@
     </div>
 
     {# ---------------------------------------------------------------- results #}
-    <div class="col-xl-7">
-      <section class="card shadow-soft h-100" aria-labelledby="results-heading">
-        <div class="card-header py-3"><h2 class="h5 mb-0" id="results-heading">{% translate "Results" %}</h2></div>
+    <div class="col-xl-7 results-col">
+      <section class="card shadow-soft h-100 results-card" aria-labelledby="results-heading">
+        <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between gap-2 no-print">
+          <h2 class="h5 mb-0" id="results-heading">{% translate "Results" %}</h2>
+          <button type="button" class="btn btn-sm btn-outline-brand d-none" id="report-button"
+                  title="{% translate 'A printable report of this result; choose “Save as PDF” in the print dialog.' %}">
+            <i class="bi bi-printer" aria-hidden="true"></i> {% translate "Report (PDF)" %}
+          </button>
+        </div>
         <div class="card-body">
           <div class="results-empty d-flex flex-column align-items-center justify-content-center text-center text-body-secondary" id="results-empty">
             <i class="bi bi-graph-up-arrow mb-3"></i>
@@ -170,6 +176,18 @@
           </div>
 
           <div class="d-none" id="results">
+            <header class="report-only report-head">
+              <p class="report-site mb-1">Step Size Strategies · <span id="report-url"></span></p>
+              <h1 class="h4 mb-1">{{ problem.title }}{% if problem.size_label %} ({{ problem.size_label }}){% endif %}</h1>
+              <p class="small mb-3">{% translate "Created on" %} <span id="report-date"></span></p>
+              <h2 class="report-h">{% translate "Problem" %}</h2>
+              <div id="report-problem" class="mb-2"></div>
+              <h2 class="report-h">{% translate "Parameters" %}</h2>
+              <p id="report-params" class="mb-2"></p>
+              <h2 class="report-h">{% translate "Step size formula" %}</h2>
+              <div class="mb-2">\[ {{ strategy.formula_latex }} \]</div>
+              <h2 class="report-h">{% translate "Summary" %}</h2>
+            </header>
             <div class="alert alert-info d-none" role="status" id="result-notice"></div>
             <div class="summary-grid mb-3" id="result-summary"></div>
             <div class="compare-table d-none mb-3" id="result-compare">
@@ -180,7 +198,7 @@
               <p class="form-text mb-0 mt-2" id="result-compare-note"></p>
               <p class="form-text text-danger mb-0 d-none" id="result-compare-notes"></p>
             </div>
-            <ul class="nav nav-tabs" role="tablist">
+            <ul class="nav nav-tabs no-print" role="tablist">
               <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="tab-charts" data-bs-toggle="tab" data-bs-target="#pane-charts" type="button" role="tab" aria-controls="pane-charts" aria-selected="true">
                   <i class="bi bi-graph-up"></i> {% translate "Charts" %}
@@ -196,7 +214,7 @@
               <div class="tab-pane fade show active" id="pane-charts" role="tabpanel" aria-labelledby="tab-charts">
                 <div id="charts"></div>
               </div>
-              <div class="tab-pane fade" id="pane-table" role="tabpanel" aria-labelledby="tab-table">
+              <div class="tab-pane fade no-print" id="pane-table" role="tabpanel" aria-labelledby="tab-table">
                 <div class="table-scroll border rounded">
                   <table class="table table-sm table-striped table-hover mb-0 result-table" id="result-table">
                     <thead></thead><tbody></tbody>
@@ -211,6 +229,32 @@
                 </div>
               </div>
             </div>
+
+            <section class="report-only">
+              <h2 class="report-h">{% translate "Table of steps" %}</h2>
+              <table class="table table-sm report-steps mb-1" id="report-steps"><thead></thead><tbody></tbody></table>
+              <p class="small mb-0" id="report-steps-note"></p>
+            </section>
+
+            <details class="python-code mt-4" id="result-python">
+              <summary><i class="bi bi-filetype-py"></i> {% translate "Python code" %}</summary>
+              <p class="form-text mt-2 mb-2">
+                {% blocktranslate trimmed with link='<a href="https://pypi.org/project/stepsize-strategies/" rel="noopener" target="_blank">stepsize-strategies</a>' %}
+                  The same computation with the {{ link }} Python package. It gives exactly the numbers above.
+                {% endblocktranslate %}
+              </p>
+              <div class="code-box">
+                <button type="button" class="btn btn-sm btn-outline-secondary code-copy" data-copy-target="#python-code" data-copied="{% translate 'Copied' %}">
+                  <i class="bi bi-clipboard"></i> <span>{% translate "Copy" %}</span>
+                </button>
+                <pre class="mb-0"><code id="python-code"></code></pre>
+              </div>
+            </details>
+
+            <footer class="report-only report-cite">
+              <h2 class="report-h">{% translate "How to cite" %}</h2>
+              <p class="small mb-0">{{ citations.0.formats.0.1 }}</p>
+            </footer>
           </div>
         </div>
       </section>

@@ -1,4 +1,4 @@
-"""Data shared by every page (navigation menus, publications)."""
+"""Data shared by every page (navigation menus, publications, citations)."""
 
 import hashlib
 from functools import cache
@@ -69,6 +69,51 @@ TEAM = [
 ]
 
 
+ARTICLE_URL = "https://dergipark.org.tr/en/pub/konuralpjournalmath/article/618922"
+PACKAGE_DOI = "10.5281/zenodo.24655631"
+
+# "How to cite" on the About page. The article has no DOI (DergiPark lists none), so its
+# citation points to the DergiPark page; the package has a Zenodo DOI.
+CITATIONS = [
+    {
+        "key": "article",
+        "label": _("Journal article (Konuralp Journal of Mathematics, 2019)"),
+        "formats": [
+            ("APA", "Erdem, E., Çelik Kızılkan, G., & Çıbıkdiken, A. O. (2019). Web application for step size "
+                    "strategies. Konuralp Journal of Mathematics, 7(2), 475–485. " + ARTICLE_URL),
+            ("BibTeX", "@article{erdem2019web,\n"
+                       "  title   = {Web Application for Step Size Strategies},\n"
+                       r'  author  = {Erdem, Ersan and {\c{C}}elik K{\i}z{\i}lkan, G{\"u}lnur and '
+                       r'{\c{C}}{\i}b{\i}kdiken, Ali Osman},' "\n"
+                       "  journal = {Konuralp Journal of Mathematics},\n"
+                       "  volume  = {7},\n"
+                       "  number  = {2},\n"
+                       "  pages   = {475--485},\n"
+                       "  year    = {2019},\n"
+                       "  url     = {" + ARTICLE_URL + "}\n"
+                       "}"),
+        ],
+    },
+    {
+        "key": "package",
+        "label": _("Python package stepsize-strategies (software)"),
+        "formats": [
+            ("APA", "Erdem, E. (2026). stepsize-strategies: A priori variable step size strategies for the Euler "
+                    "method and Taylor methods [Computer software]. Zenodo. https://doi.org/" + PACKAGE_DOI),
+            ("BibTeX", "@software{erdem2026stepsize,\n"
+                       "  author    = {Erdem, Ersan},\n"
+                       "  title     = {stepsize-strategies: A priori variable step size strategies\n"
+                       "               for the Euler method and Taylor methods},\n"
+                       "  year      = {2026},\n"
+                       "  publisher = {Zenodo},\n"
+                       "  doi       = {" + PACKAGE_DOI + "},\n"
+                       "  url       = {https://doi.org/" + PACKAGE_DOI + "}\n"
+                       "}"),
+        ],
+    },
+]
+
+
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 VERSIONED_ASSETS = ("site/css/site.css", "site/js/site.js", "site/js/solver.js")
 
@@ -103,4 +148,5 @@ def navigation(request):
         "publications": PUBLICATIONS,
         "team": TEAM,
         "conferences": CONFERENCES,
+        "citations": CITATIONS,
     }

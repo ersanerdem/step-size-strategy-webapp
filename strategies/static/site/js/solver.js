@@ -30,10 +30,19 @@
     compare: document.getElementById("result-compare"),
     compareNotes: document.getElementById("result-compare-notes"),
     compareNote: document.getElementById("result-compare-note"),
-    tabTable: document.getElementById("tab-table")
+    tabTable: document.getElementById("tab-table"),
+    python: document.getElementById("result-python"),
+    pythonCode: document.getElementById("python-code"),
+    reportButton: document.getElementById("report-button"),
+    reportProblem: document.getElementById("report-problem"),
+    reportParams: document.getElementById("report-params"),
+    reportSteps: document.getElementById("report-steps"),
+    reportStepsNote: document.getElementById("report-steps-note"),
+    reportDate: document.getElementById("report-date"),
+    reportUrl: document.getElementById("report-url")
   };
 
-  var state = { rows: [], columns: [], page: 0, charts: [], tabShown: false };
+  var state = { rows: [], columns: [], page: 0, charts: [], tabShown: false, report: null };
 
   /* ------------------------------------------------------------------ helpers */
 
@@ -353,6 +362,8 @@
     }
     renderCharts(result.charts);
     renderComparison(result.comparison);
+    renderPython(result.python);
+    renderReport(result.report);
   }
 
   function renderComparison(table) {
@@ -406,6 +417,122 @@
     Array.prototype.forEach.call(els.compare.querySelectorAll(".series-swatch"), function (swatch) {
       swatch.style.backgroundColor = seriesColor(Number(swatch.getAttribute("data-slot")));
     });
+  }
+
+  /* ------------------------------------------------------------------ printed report */
+
+  var REPORT_STEPS = 10;        /* first and last steps in the printed table */
+  var PRINT_CHART_WIDTH = 680;  /* px; fits A4 and Letter with the default margins */
+  var printState = null;
+
+  function renderReport(report) {
+    state.report = report || null;
+    if (els.reportButton) { els.reportButton.classList.toggle("d-none", !report); }
+    if (!report || !els.reportProblem) { return; }
+    els.reportProblem.textContent = "\\[" + report.problem + "\\]";
+    els.reportParams.textContent = report.params.map(function (p) {
+      return "\\(" + p[0] + " = " + p[1] + "\\)";
+    }).join(",  ");
+    typeset([els.reportProblem, els.reportParams]);
+    renderReportSteps();
+  }
+
+  function renderReportSteps() {
+    var table = els.reportSteps;
+    var head = table.querySelector("thead");
+    var body = table.querySelector("tbody");
+    head.innerHTML = "";
+    body.innerHTML = "";
+    var tr = document.createElement("tr");
+    state.columns.forEach(function (column) {
+      var th = document.createElement("th");
+      th.textContent = "\\(" + column.latex + "\\)";
+      tr.appendChild(th);
+    });
+    head.appendChild(tr);
+    var rows = state.rows;
+    var cut = rows.length > 2 * REPORT_STEPS;
+    var shown = cut ? rows.slice(0, REPORT_STEPS).concat([null], rows.slice(-REPORT_STEPS)) : rows;
+    shown.forEach(function (row) {
+      var line = document.createElement("tr");
+      if (row === null) {
+        var gap = document.createElement("td");
+        gap.colSpan = state.columns.length;
+        gap.className = "text-center";
+        gap.textContent = "⋮";
+        line.appendChild(gap);
+      } else {
+        row.forEach(function (value, index) {
+          var td = document.createElement("td");
+          td.textContent = formatNumber(value, index === 0);
+          line.appendChild(td);
+        });
+      }
+      body.appendChild(line);
+    });
+    els.reportStepsNote.textContent = cut
+      ? format(text.reportSteps, { first: REPORT_STEPS, last: REPORT_STEPS, rows: rows.length })
+      : format(text.reportAll, { rows: rows.length });
+    typeset([head]);
+  }
+
+  /* Before printing: light theme, charts at page width, the code box open, date and address
+     filled in. Also runs for Ctrl+P (beforeprint); undone after printing. */
+  function preparePrint() {
+    if (printState || !state.report) { return; }
+    printState = {
+      theme: document.documentElement.getAttribute("data-bs-theme"),
+      pythonOpen: els.python ? els.python.open : false
+    };
+    var lang = document.documentElement.lang || undefined;
+    els.reportDate.textContent = new Date().toLocaleString(lang, { dateStyle: "long", timeStyle: "short" });
+    els.reportUrl.textContent = window.location.href.split("#")[0];
+    if (els.python) { els.python.open = true; }
+    if (printState.theme === "dark") {
+      document.documentElement.setAttribute("data-bs-theme", "light");
+      restyleCharts();
+      recolorSwatches();
+    }
+    if (window.Plotly) {
+      Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div) {
+        window.Plotly.relayout(div, { width: PRINT_CHART_WIDTH, height: 330 });
+      });
+    }
+  }
+
+  function restoreAfterPrint() {
+    if (!printState) { return; }
+    var saved = printState;
+    printState = null;
+    if (els.python) { els.python.open = saved.pythonOpen; }
+    if (saved.theme === "dark") {
+      document.documentElement.setAttribute("data-bs-theme", "dark");
+      restyleCharts();
+      recolorSwatches();
+    }
+    if (window.Plotly) {
+      Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div) {
+        window.Plotly.relayout(div, { width: null, height: null, autosize: true });
+      });
+    }
+  }
+
+  if (els.reportButton) {
+    els.reportButton.addEventListener("click", function () {
+      preparePrint();
+      /* give Plotly and MathJax a moment to redraw at the new size */
+      window.setTimeout(function () { window.print(); }, 350);
+    });
+  }
+  window.addEventListener("beforeprint", preparePrint);
+  window.addEventListener("afterprint", restoreAfterPrint);
+
+  /* ------------------------------------------------------------------ Python code */
+
+  function renderPython(code) {
+    if (!els.python) { return; }
+    els.pythonCode.textContent = code || "";
+    els.python.classList.toggle("d-none", !code);
   }
 
   /* ------------------------------------------------------------------ solving */

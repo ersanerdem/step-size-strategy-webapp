@@ -11,7 +11,9 @@ from django.urls import reverse
 from django.utils import translation
 from scipy.linalg import expm
 
-from . import numerics
+import stepsize_strategies as sss
+
+from . import numerics, services
 from .catalog import PROBLEMS
 from .presets import presets_for
 from .safeexpr import ExpressionError, parse_function, parse_number
@@ -54,68 +56,73 @@ class SafeExpressionTests(SimpleTestCase):
         self.assertEqual(str(expr), "2*x")
 
 
-class NumericsTests(SimpleTestCase):
+class StrategyTests(SimpleTestCase):
+    """The strategies come from the stepsize-strategies package (tested there in full); these
+    tests check the site's use of it."""
+
     def test_euler_reaches_end_of_interval(self):
-        f = lambda t, x: x  # x' = x, x(0)=1  ->  x(1)=e
-        res = numerics.solve_scalar("picard", f, None, t0=0, x0=1, a=1, b=1, hp=0)
-        self.assertAlmostEqual(res.t[-1], 1.0)
-        self.assertAlmostEqual(sum(res.h), 1.0)
+        sol = sss.picard("x", x0=1, a=1, b=1)  # x' = x, x(0)=1  ->  x(1)=e
+        self.assertAlmostEqual(sol.t[-1], 1.0)
+        self.assertAlmostEqual(sum(sol.h), 1.0)
 
     def test_error_method_converges(self):
-        f = lambda t, x: x
-        df = lambda t, x: x  # f_t + f_x * f = x
-        res = numerics.solve_scalar("error", f, df, t0=0, x0=1, a=1, b=1, hp=0, delta=1e-6)
-        self.assertAlmostEqual(res.x[-1], math.e, places=2)
+        sol = sss.error_analysis("x", x0=1, a=1, b=1, delta=1e-6)
+        self.assertAlmostEqual(sol.x[-1], math.e, places=2)
 
     def test_hp_stops_integration(self):
-        f = lambda t, x: x
-        df = lambda t, x: x
-        res = numerics.solve_scalar("error", f, df, t0=0, x0=1, a=1, b=1, hp=0.5, delta=1e-6)
-        self.assertTrue(res.stopped_by_hp)
-        self.assertEqual(res.rows, [])
+        sol = sss.error_analysis("x", x0=1, a=1, b=1, delta=1e-6, h_min=0.5)
+        self.assertTrue(sol.stopped_by_h_min)
+        self.assertEqual(sol.steps, 0)
 
-    def test_step_limit(self):
-        f = lambda t, x: x
-        df = lambda t, x: x
-        with self.assertRaises(numerics.ComputationError):
-            numerics.solve_scalar("error", f, df, t0=0, x0=1, a=1, b=1, hp=0, delta=1e-12, max_steps=50)
+    def test_step_limit_gives_the_site_message(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        data = {"f": parse_function("x", numerics.symbol_table(1)), "t0": 0.0, "x0": 1.0, "a": 1.0, "b": 1.0,
+                "hp": 0.0, "d": 1e-12}
+        with self.assertRaises(numerics.ComputationError) as ctx:
+            services.solve(problem, data, legacy=False, max_steps=50)
+        self.assertIn("More than 50 steps", str(ctx.exception))
+        self.assertIn("h*", str(ctx.exception))
 
     def test_linear_local_error_uses_matrix_exponential(self):
         A = [[0.0, 1.0], [-1.0, 0.0]]
-        res = numerics.solve_linear_system(A, [1, 0], t0=0, a=1, b=1, hp=0, delta=1e-3)
-        h = res.h[0]
+        sol = sss.linear_system(A, [1, 0], a=1, b=1, delta=1e-3)
+        h = sol.h[0]
         y0 = np.array([[1.0], [0.0]])
         expected = np.linalg.norm(expm(np.array(A) * h) @ y0 - (y0 + h * np.array(A) @ y0))
-        self.assertAlmostEqual(res.local_error[0], expected)
-        self.assertAlmostEqual(res.t[-1], 1.0)
-
-    def _taylor_derivs(self, k):
-        # x' = t + x:  D_0 = t + x,  D_1 = 1 + t + x,  D_m = 1 + t + x for m >= 1
-        return [lambda t, x: t + x] + [lambda t, x: 1 + t + x] * k
+        self.assertAlmostEqual(sol.local_error[0], expected)
+        self.assertAlmostEqual(sol.t[-1], 1.0)
 
     def test_taylor_local_error_below_bound_and_delta(self):
-        flow = lambda t, s, y: (y + s + 1) * np.exp(t - s) - t - 1  # exact solution from x(s) = y
+        flow = lambda t, s, y: (y + s + 1) * np.exp(t - s) - t - 1  # x' = t + x from x(s) = y
         for k in (1, 2, 3, 4):
-            res = numerics.solve_taylor(self._taylor_derivs(k), t0=0, x0=1, a=1, b=1, hp=0, delta=1e-6)
-            t, x = np.array(res.t), np.array(res.x)
+            sol = sss.taylor("t + x", order=k, x0=1, a=1, b=1, delta=1e-6)
+            t, x = sol.t, sol.x
             local = np.abs(flow(t[1:], t[:-1], x[:-1]) - x[1:])
-            self.assertAlmostEqual(res.t[-1], 1.0)
-            self.assertTrue(np.all(local <= np.array(res.bound) * (1 + 1e-9) + 1e-14), k)
-            self.assertTrue(np.all(np.array(res.bound) <= 1e-6 * (1 + 1e-12)), k)
-            self.assertEqual(len(res.bound), len(res.rows))
+            self.assertAlmostEqual(t[-1], 1.0)
+            self.assertTrue(np.all(local <= sol.error_bound * (1 + 1e-9) + 1e-14), k)
+            self.assertTrue(np.all(sol.error_bound <= 1e-6 * (1 + 1e-12)), k)
+            self.assertEqual(len(sol.error_bound), sol.steps)
 
     def test_taylor_order_one_is_euler_with_error_step(self):
-        f = lambda t, x: x
-        euler = numerics.solve_scalar("error", f, f, t0=0, x0=1, a=1, b=10, hp=0, delta=1e-4)
-        taylor = numerics.solve_taylor([f, f], t0=0, x0=1, a=1, b=10, hp=0, delta=1e-4)
+        euler = sss.error_analysis("x", x0=1, a=1, b=10, delta=1e-4)
+        taylor = sss.taylor("x", order=1, x0=1, a=1, b=10, delta=1e-4)
         np.testing.assert_allclose(taylor.h, euler.h)
         np.testing.assert_allclose(taylor.x, euler.x)
 
     def test_higher_order_needs_fewer_steps(self):
-        steps = [len(numerics.solve_taylor(self._taylor_derivs(k), t0=0, x0=1, a=1, b=1, hp=0, delta=1e-6).h)
-                 for k in (1, 2, 3, 4)]
+        steps = [sss.taylor("t + x", order=k, x0=1, a=1, b=1, delta=1e-6).steps for k in (1, 2, 3, 4)]
         self.assertEqual(steps, sorted(steps, reverse=True))
         self.assertLess(steps[-1], steps[0] / 10)
+
+    def test_site_rows_match_the_package(self):
+        problem = next(p for p in PROBLEMS if p.slug == "taylorcl")
+        data = {"f": parse_function("x*(1-x)", numerics.symbol_table(1)), "t0": 0.0, "x0": 0.1, "a": 2.0,
+                "b": 1.0, "hp": 0.0, "d": 1e-5, "k": 3}
+        result = services.solve(problem, data, legacy=False, max_steps=5000)
+        sol = sss.taylor("x*(1-x)", order=3, x0=0.1, a=2, b=1, delta=1e-5)
+        np.testing.assert_array_equal(result.x, sol.x)
+        np.testing.assert_array_equal([row["Bi"] for row in result.rows], sol.error_bound)
+        self.assertEqual(list(result.rows[0]), ["ite", "hi", "ti", "xi", "Bi"])
 
     def test_realised_local_errors_match_exact_solution(self):
         f = lambda t, x: -2 * t * x
@@ -131,22 +138,9 @@ class NumericsTests(SimpleTestCase):
 
     def test_realised_local_errors_of_a_linear_system(self):
         A = np.array([[0.0, 1.0], [-4.0, -0.5]])
-        res = numerics.solve_linear_system(A, [1, 0], t0=0, a=2, b=1, hp=0, delta=1e-3)
-        X = np.array(res.comps)
-        errors = numerics.realised_local_errors_system(lambda tt, Z: A @ Z, res.t, X)
-        np.testing.assert_allclose(errors, res.local_error, rtol=1e-6, atol=1e-14)  # expm gives the exact step
-
-    def test_nonlinear_total_derivative(self):
-        A = [[0.0, 1.0], [-1.0, 0.3]]
-        names = numerics.symbol_table(2)
-        model = numerics.build_nonlinear_model(
-            A, [parse_function("0.1*x**2+t*y", names), parse_function("0.2*y*x+sin(t)", names)]
-        )
-        t0, X = 0.7, np.array([0.4, -0.3])
-        flow = lambda t, Y: np.array(A) @ Y + model.phi(t, *Y)
-        h = 1e-6
-        numeric = (model.phi(t0 + h, *(X + h * flow(t0, X))) - model.phi(t0 - h, *(X - h * flow(t0, X)))) / (2 * h)
-        np.testing.assert_allclose(model.dphi(t0, *X), numeric, rtol=1e-6)
+        sol = sss.linear_system(A, [1, 0], a=2, b=1, delta=1e-3)
+        errors = numerics.realised_local_errors_system(lambda tt, Z: A @ Z, sol.t, sol.x.T)
+        np.testing.assert_allclose(errors, sol.local_error, rtol=1e-6, atol=1e-14)  # expm gives the exact step
 
 
 def sample_data(problem):
@@ -450,6 +444,74 @@ class SeoTests(TestCase):
         text = response.content.decode()
         self.assertIn("Disallow: /admin/", text)
         self.assertIn("Sitemap: https://stepsizestrategies.example/sitemap.xml", text)
+
+
+class PythonCodeTests(TestCase):
+    """The "Python code" box: running it with the package gives exactly the numbers on the page."""
+
+    def _run(self, code):
+        scope = {}
+        exec(compile(code, "<python code>", "exec"), scope)  # our own generated code, no user text is executed
+        return scope["sol"]
+
+    def _check(self, problem, values, label):
+        payload = self.client.post(reverse(problem.slug), values, **AJAX).json()
+        self.assertTrue(payload["ok"], (label, payload))
+        self.assertIn("pip install stepsize-strategies", payload["python"])
+        sol = self._run(payload["python"].replace("print(", "(lambda *a: None)("))
+        keys = [c["key"] for c in payload["columns"]]
+        rows = payload["rows"]
+        self.assertEqual(sol.steps, len(rows), label)
+        np.testing.assert_array_equal(sol.h, [row[keys.index("hi")] for row in rows], err_msg=label)
+        if problem.family == "scalar":
+            np.testing.assert_array_equal(sol.x[:-1], [row[keys.index("xi")] for row in rows], err_msg=label)
+        else:
+            for j in range(problem.n):
+                column = keys.index(f"x{j + 1}ti")
+                np.testing.assert_array_equal(sol.x[:-1, j], [row[column] for row in rows], err_msg=label)
+
+    def test_code_reproduces_every_example(self):
+        for problem in [p for p in PROBLEMS if not p.is_calc]:
+            self._check(problem, sample_data(problem), problem.slug)
+            for preset in presets_for(problem):
+                self._check(problem, preset["values"], f"{problem.slug}/{preset['id']}")
+
+    def test_code_box_on_the_page(self):
+        page = self.client.get(reverse("hatanalizicl"))
+        self.assertContains(page, 'id="result-python"')
+        self.assertContains(self.client.get("/tr/hatanalizicl/"), "Python kodu")
+
+
+class ReportAndCitationTests(TestCase):
+    def test_report_data_in_the_result(self):
+        problem = next(p for p in PROBLEMS if p.slug == "taylorcl")
+        payload = self.client.post(reverse(problem.slug), sample_data(problem), **AJAX).json()
+        report = payload["report"]
+        self.assertIn("x'(t) = t + x", report["problem"])
+        self.assertIn(r"t \in [0,\, 1]", report["problem"])
+        self.assertEqual([p[0] for p in report["params"]], ["a", "b", "h^{*}", r"\delta_{L}", "k"])
+        system = next(p for p in PROBLEMS if p.slug == "nonsisalgocl1")
+        report = self.client.post(reverse(system.slug), sample_data(system), **AJAX).json()["report"]
+        self.assertIn(r"\varphi = \begin{pmatrix}", report["problem"])
+        page = self.client.get(reverse("taylorcl"))
+        self.assertContains(page, 'id="report-button"')
+        self.assertContains(page, 'class="report-only report-head"')
+        self.assertContains(self.client.get("/tr/taylorcl/"), "Rapor (PDF)")
+
+    def test_citation_box(self):
+        response = self.client.get(reverse("about"))
+        self.assertContains(response, 'id="cite"')
+        self.assertContains(response, "@article{erdem2019web,")
+        self.assertContains(response, "pages   = {475--485}")
+        self.assertContains(response, "@software{erdem2026stepsize,")
+        self.assertContains(response, "doi       = {10.5281/zenodo.24655631}")
+        self.assertContains(response, 'data-copy-target="#cite-article-1"')
+        self.assertContains(self.client.get("/tr/about/"), "Nasıl atıf yapılır?")
+
+    def test_home_shows_only_the_author(self):
+        html = self.client.get(reverse("index")).content.decode()
+        self.assertIn('rgba(255,255,255,.7);">Ersan ERDEM</p>', html)
+        self.assertNotIn("Ersan ERDEM · Gülnur", html)
 
 
 class PresetTests(TestCase):

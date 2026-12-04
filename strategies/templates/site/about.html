@@ -78,6 +78,33 @@
     </div>
   </div>
 
+  <section class="mb-5" id="cite" aria-labelledby="cite-heading">
+    <h2 class="h4 mb-2" id="cite-heading">{% translate "How to cite" %}</h2>
+    <p class="text-body-secondary small mb-3" style="max-width: 48rem;">
+      {% translate "If you use this site or the package in your work, please cite the article. For the software itself, cite the package as well." %}
+    </p>
+    <div class="row g-4">
+      {% for item in citations %}
+        <div class="col-lg-6">
+          <div class="card h-100 shadow-soft">
+            <div class="card-body">
+              <h3 class="h6 mb-3">{{ item.label }}</h3>
+              {% for format, text in item.formats %}
+                <p class="small fw-semibold mb-1">{{ format }}</p>
+                <div class="code-box{% if not forloop.last %} mb-3{% endif %}">
+                  <button type="button" class="btn btn-sm btn-outline-secondary code-copy" data-copy-target="#cite-{{ item.key }}-{{ forloop.counter }}" data-copied="{% translate 'Copied' %}">
+                    <i class="bi bi-clipboard" aria-hidden="true"></i> <span>{% translate "Copy" %}</span>
+                  </button>
+                  <pre class="mb-0 cite-text"><code id="cite-{{ item.key }}-{{ forloop.counter }}">{{ text }}</code></pre>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
   <h2 class="h4 mb-3">{% translate "Team" %}</h2>
   <div class="row g-4 mb-5">
     {% for member in team %}
