@@ -58,18 +58,14 @@ class ProblemView(View):
     template_name = "site/solver.html"
 
     def get(self, request, *args, **kwargs):
+        if request.GET.get("view") == "report":
+            return self._report(request)
         return self._render(request, ProblemForm(problem=self.problem))
 
-    def post(self, request, *args, **kwargs):
-        form = ProblemForm(request.POST, problem=self.problem)
-        wants_json = _wants_json(request)
-        if not form.is_valid():
-            if wants_json:
-                return JsonResponse(_form_errors(form))
-            return self._render(request, form)
-
+    def _compute(self, form):
+        """``(result, payload)``, or ``None`` after adding the error to the form."""
         try:
-            result, payload = services.run(
+            return services.run(
                 self.problem,
                 form.cleaned_data,
                 legacy=getattr(settings, "STEPSIZE_LEGACY_NUMERICS", False),
@@ -80,7 +76,32 @@ class ProblemView(View):
         except Exception:  # unexpected: log it, show a friendly message instead of a 500 page
             logger.exception("Unexpected error in %s", self.problem.slug)
             form.add_error(None, _("The computation failed for these inputs. Please check them and try again."))
-        else:
+        return None
+
+    def _report(self, request):
+        """The printable report as a page of its own (``?view=report&<inputs>``).
+
+        The inputs travel in the address, so the report can be reloaded, shared and opened in another
+        browser (needed when it was opened in an app's built-in browser that cannot print).
+        """
+        form = ProblemForm(request.GET, problem=self.problem)
+        computed = self._compute(form) if form.is_valid() else None
+        if computed is None:
+            return self._render(request, form)  # the solver page with the errors
+        usage.record("report", self.problem.slug, translation.get_language() or "")
+        return self._render(request, form, computed[1], report_view=True)
+
+    def post(self, request, *args, **kwargs):
+        form = ProblemForm(request.POST, problem=self.problem)
+        wants_json = _wants_json(request)
+        if not form.is_valid():
+            if wants_json:
+                return JsonResponse(_form_errors(form))
+            return self._render(request, form)
+
+        computed = self._compute(form)
+        if computed is not None:
+            result, payload = computed
             language = translation.get_language() or ""
             if request.POST.get("action") == "download":
                 usage.record("excel", self.problem.slug, language)
@@ -96,7 +117,7 @@ class ProblemView(View):
             return JsonResponse(_form_errors(form))
         return self._render(request, form)
 
-    def _render(self, request, form, result: dict | None = None):
+    def _render(self, request, form, result: dict | None = None, *, report_view: bool = False):
         problem = self.problem
         config = {
             "slug": problem.slug,
@@ -106,6 +127,7 @@ class ProblemView(View):
             "defaultTab": "table" if problem.is_calc else "charts",
             "result": result,
             "initialPreset": None,
+            "reportView": report_view,
         }
         example = request.GET.get("example", "")
         if result is None and example in {p["id"] for p in config["presets"]}:
@@ -130,6 +152,7 @@ class ProblemView(View):
             "layout": form.layout(),
             "solver_config": config,
             "solver_text": text,
+            "report_view": report_view,
         }
         return render(request, self.template_name, context)
 

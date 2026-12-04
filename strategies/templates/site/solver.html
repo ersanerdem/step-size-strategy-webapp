@@ -1,10 +1,35 @@
 {% extends "site/inner.html" %}
 {% load i18n static %}
 
-{% block meta %}{% include "site/_meta.html" with page_title=meta_title page_description=meta_description %}{% endblock %}
+{% block meta %}{% if report_view %}{% include "site/_meta.html" with page_title=meta_title page_description=meta_description noindex=True %}{% else %}{% include "site/_meta.html" with page_title=meta_title page_description=meta_description %}{% endif %}{% endblock %}
+
+{% block body_class %}{% if report_view %} report-view{% endif %}{% endblock %}
 
 {% block content %}
 <div class="py-4">
+  {% if report_view %}
+    {# The report as a page of its own: printed with the button once charts and formulas are drawn. #}
+    <div class="report-toolbar" id="report-toolbar">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ request.path }}" id="report-back">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i> {% translate "Back to the solver" %}
+        </a>
+        <button type="button" class="btn btn-brand" id="report-print" disabled data-ready="{% translate 'Print / Save as PDF' %}">
+          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          <i class="bi bi-printer d-none" aria-hidden="true"></i>
+          <span class="report-print-label">{% translate "Preparing the report…" %}</span>
+        </button>
+      </div>
+      <p class="small text-body-secondary mb-0 mt-2" id="report-hint">{% translate "In the print window, choose “Save as PDF” as the printer." %}</p>
+      <div class="alert alert-warning d-none mb-0 mt-2" id="report-inapp" role="alert">
+        <p class="mb-2"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+          {% translate "To save the report, open this page in your browser (⋮ → Open in browser)." %}</p>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-target="#report-url" data-copied="{% translate 'Copied' %}">
+          <i class="bi bi-clipboard" aria-hidden="true"></i> <span>{% translate "Copy the link" %}</span>
+        </button>
+      </div>
+    </div>
+  {% endif %}
 
   <nav aria-label="breadcrumb" class="no-print">
     <ol class="breadcrumb small mb-2">
@@ -162,7 +187,7 @@
             <i class="bi bi-filetype-csv" aria-hidden="true"></i> CSV
           </button>
           <button type="button" class="btn btn-sm btn-outline-brand d-none" id="report-button"
-                  title="{% translate 'A printable report of this result; choose “Save as PDF” in the print dialog.' %}">
+                  title="{% translate 'Opens a printable report of this result; you can save it as PDF there.' %}">
             <i class="bi bi-printer" aria-hidden="true"></i> {% translate "Report (PDF)" %}
           </button>
           </div>

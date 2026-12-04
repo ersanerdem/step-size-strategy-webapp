@@ -42,7 +42,7 @@
   {% block structured_data %}{% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
-<body class="d-flex flex-column min-vh-100" data-count-url="{% url 'count' %}">
+<body class="d-flex flex-column min-vh-100{% block body_class %}{% endblock %}" data-count-url="{% url 'count' %}">
 <a class="visually-hidden-focusable btn btn-brand position-absolute m-2" href="#main">{% translate "Skip to content" %}</a>
 
 <header class="site-nav sticky-top">

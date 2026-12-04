@@ -557,6 +557,50 @@ class UsageCountTests(TestCase):
         self.assertEqual(self.client.get("/admin/strategies/usagecount/").status_code, 200)
 
 
+class ReportPageTests(TestCase):
+    def tearDown(self):
+        translation.activate("en")
+
+    def report_url(self, problem, prefix=""):
+        from urllib.parse import urlencode
+        return prefix + reverse(problem.slug) + "?" + urlencode({**sample_data(problem), "view": "report"})
+
+    def test_report_page_shows_the_result(self):
+        from .models import UsageCount
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        response = self.client.get(self.report_url(problem))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn("report-view", html)
+        self.assertIn('id="report-print" disabled', html)  # enabled by the script once everything is drawn
+        self.assertIn('id="report-inapp"', html)
+        self.assertIn('content="noindex, follow"', html)
+        config = json.loads(re.search(r'id="solver-config" type="application/json">(.*?)</script>', html).group(1))
+        self.assertTrue(config["reportView"])
+        self.assertTrue(config["result"]["ok"])
+        self.assertEqual(UsageCount.objects.get(event="report", page=problem.slug).count, 1)
+
+    def test_report_page_in_turkish(self):
+        problem = next(p for p in PROBLEMS if p.slug == "taylorcl")
+        html = self.client.get(self.report_url(problem, "/tr")).content.decode()
+        self.assertIn("Yazdır / PDF olarak kaydet", html)
+        self.assertIn("Raporu kaydetmek için sayfayı tarayıcıda açın (⋮ → Tarayıcıda aç).", html)
+
+    def test_invalid_report_inputs_show_the_solver_with_errors(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        response = self.client.get(reverse(problem.slug) + "?view=report&f=x%2B&a=-1")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertNotIn("report-toolbar", html)
+        self.assertIn("is-invalid", html)
+
+    def test_solver_page_is_not_a_report(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        html = self.client.get(reverse(problem.slug)).content.decode()
+        self.assertNotIn("report-toolbar", html)
+        self.assertNotIn("noindex", html)
+
+
 class PresetTests(TestCase):
     """Every ready-made example must solve without errors on its page."""
 

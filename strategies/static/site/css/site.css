@@ -326,3 +326,41 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .code-box pre { white-space: pre-wrap; font-size: 0.75rem; }
   a { color: inherit !important; text-decoration: none !important; }
 }
+
+/* The report as a page of its own (?view=report): on screen it looks like the printed page. */
+.report-view .site-nav, .report-view .site-sidebar, .report-view .site-footer, .report-view .lang-hint,
+.report-view .no-print, .report-view .code-copy, .report-view .python-code > summary { display: none !important; }
+.report-view .report-only { display: block; }
+.report-view .inner-layout, .report-view .inner-main, .report-view .row, .report-view .results-col {
+  display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+.report-view .container-xxl { max-width: 52rem; padding: 0 0.75rem; }
+.report-view .results-card { border: 0 !important; box-shadow: none !important; }
+.report-view .results-card > .card-body { padding: 0 !important; }
+.report-view #results { display: block !important; }
+.report-view #results-empty { display: none !important; }
+.report-view .tab-content { padding-top: 0 !important; }
+.report-view #pane-charts { display: block !important; opacity: 1 !important; }
+.report-view .chart-image { display: block; width: 100%; height: auto; }
+.report-view .chart-block { padding: 0.25rem 0; }
+.report-view .table-scroll { max-height: none !important; }
+.report-view .report-head .report-site { font-size: 0.8rem; color: #5b6573; word-break: break-all; }
+.report-view .report-h { font-size: 0.95rem; font-weight: 700; margin: 0.9rem 0 0.35rem; }
+.report-view .report-steps { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.report-view .python-code { margin-top: 0.9rem !important; }
+.report-view .python-code::before { content: "Python"; display: block; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.35rem; }
+.report-view .python-code > p { display: none; }
+.report-view .code-box pre { white-space: pre-wrap; word-break: break-word; font-size: 0.75rem; }
+.report-view mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.report-toolbar { position: sticky; top: 0; z-index: 1020; background: var(--bs-body-bg);
+  padding: 0.75rem 0; margin-bottom: 1rem; border-bottom: 1px solid var(--bs-border-color); }
+@media (max-width: 575.98px) {
+  .report-view .report-steps { font-size: 0.66rem; }
+  .report-view .report-steps td, .report-view .report-steps th { padding: 0.15rem 0.2rem; }
+  .report-toolbar #report-print { flex: 1 1 100%; }
+}
+@media print {
+  .report-toolbar { display: none !important; }
+  .report-view .container-xxl { max-width: none; padding: 0; }
+  .report-view .chart-image { width: 100%; max-width: 680px; margin: 0 auto; }
+  .report-view mjx-container[display="true"] { overflow: visible; }
+}

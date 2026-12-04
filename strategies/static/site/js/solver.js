@@ -280,7 +280,46 @@
     if (window.siteCount) { window.siteCount("csv", config.slug); }
   }
 
+  /* On the report page the charts are pictures (SVG, light on white, at print width): they scale to
+     any screen, print the same in every browser and need no redrawing before printing.
+     Returns a promise that settles when every picture has loaded. */
+  function renderChartImages(charts) {
+    state.charts = charts || [];
+    els.charts.innerHTML = "";
+    if (!window.Plotly) { return Promise.resolve(); }
+    return Promise.all(state.charts.map(function (chart) {
+      var block = document.createElement("div");
+      block.className = "chart-block";
+      var img = document.createElement("img");
+      img.className = "chart-image";
+      img.alt = chart.title || "";
+      img.width = PRINT_CHART_WIDTH;
+      img.height = PRINT_CHART_HEIGHT;
+      block.appendChild(img);
+      els.charts.appendChild(block);
+      var layout = chartLayout(chart, true);
+      layout.paper_bgcolor = "#ffffff";
+      layout.plot_bgcolor = "#ffffff";
+      layout.width = PRINT_CHART_WIDTH;
+      layout.height = PRINT_CHART_HEIGHT;
+      return window.Plotly.toImage({ data: styledTraces(chart, true), layout: layout },
+        { format: "svg", width: PRINT_CHART_WIDTH, height: PRINT_CHART_HEIGHT })
+        .then(function (url) {
+          return new Promise(function (resolve) {
+            img.onload = resolve;
+            img.onerror = resolve;
+            img.src = url;
+          });
+        })
+        .catch(function () { /* a chart that cannot be drawn must not block printing */ });
+    }));
+  }
+
   function renderCharts(charts) {
+    if (config.reportView) {
+      state.chartsReady = renderChartImages(charts);
+      return;
+    }
     state.charts = charts || [];
     if (window.Plotly) {
       Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div) { window.Plotly.purge(div); });
@@ -463,6 +502,7 @@
 
   var REPORT_STEPS = 10;        /* first and last steps in the printed table */
   var PRINT_CHART_WIDTH = 680;  /* px; fits A4 and Letter with the default margins */
+  var PRINT_CHART_HEIGHT = 330;
   var printState = null;
 
   function renderReport(report) {
@@ -536,7 +576,7 @@
     }
     if (window.Plotly) {
       Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div) {
-        window.Plotly.relayout(div, { width: PRINT_CHART_WIDTH, height: 330 });
+        window.Plotly.relayout(div, { width: PRINT_CHART_WIDTH, height: PRINT_CHART_HEIGHT });
       });
     }
   }
@@ -559,16 +599,108 @@
   }
 
   if (els.csvButton) { els.csvButton.addEventListener("click", downloadCsv); }
+  /* The report opens as a page of its own in the same tab (?view=report&<inputs>): no pop-up, and
+     printing waits until everything is drawn. This works in Android Chrome and iOS Safari too. */
+  function reportQuery(data) {
+    var params = new URLSearchParams();
+    data.forEach(function (value, key) {
+      if (key !== "csrfmiddlewaretoken" && key !== "action" && typeof value === "string") { params.append(key, value); }
+    });
+    params.set("view", "report");
+    return params.toString();
+  }
+
   if (els.reportButton) {
     els.reportButton.addEventListener("click", function () {
-      if (window.siteCount) { window.siteCount("report", config.slug); }
-      preparePrint();
-      /* give Plotly and MathJax a moment to redraw at the new size */
-      window.setTimeout(function () { window.print(); }, 350);
+      /* the inputs of the shown result, not what has been typed since */
+      window.location.href = window.location.pathname + "?" + (state.query || reportQuery(new FormData(form)));
     });
   }
   window.addEventListener("beforeprint", preparePrint);
   window.addEventListener("afterprint", restoreAfterPrint);
+
+  /* Apps' built-in browsers (Instagram, Facebook, LinkedIn, WhatsApp, …) usually cannot print or
+     save a PDF: there the page asks to be opened in the real browser instead. */
+  var IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|LinkedInApp|WhatsApp|Snapchat|TikTok|musical_ly|BytedanceWebview|MicroMessenger|Line\/|Twitter|; wv\)/i;
+
+  function isInAppBrowser() {
+    return IN_APP_BROWSER.test(navigator.userAgent || "");
+  }
+
+  /* MathJax is loaded with defer, so it may not exist yet when this script runs. */
+  function mathReady(elements) {
+    return new Promise(function (resolve) {
+      var waited = 0;
+      (function check() {
+        var mj = window.MathJax;
+        if (mj && mj.startup && mj.startup.promise && mj.typesetPromise) {
+          mj.startup.promise
+            .then(function () { return mj.typesetPromise(elements); })
+            .then(resolve, resolve);
+        } else if (waited > 15000) {
+          resolve(); /* MathJax could not be loaded: print without it rather than never */
+        } else {
+          waited += 100;
+          window.setTimeout(check, 100);
+        }
+      })();
+    });
+  }
+
+  function nextFrame() {
+    return new Promise(function (resolve) {
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(resolve); });
+    });
+  }
+
+  function setupReportView() {
+    var printButton = document.getElementById("report-print");
+    var back = document.getElementById("report-back");
+    var root = document.documentElement;
+    var ready = false;
+
+    var lang = root.lang || undefined;
+    els.reportDate.textContent = new Date().toLocaleString(lang, { dateStyle: "long", timeStyle: "short" });
+    els.reportUrl.textContent = window.location.href.split("#")[0];
+    if (els.python) { els.python.open = true; }
+
+    if (back) {
+      back.addEventListener("click", function (event) {
+        /* came from the solver page: go back to it with its result still there */
+        var from = document.referrer ? document.referrer.split("?")[0].split("#")[0] : "";
+        if (from === window.location.origin + window.location.pathname && window.history.length > 1) {
+          event.preventDefault();
+          window.history.back();
+        }
+      });
+    }
+
+    if (isInAppBrowser()) {
+      document.getElementById("report-inapp").classList.remove("d-none");
+      document.getElementById("report-hint").classList.add("d-none");
+      if (printButton) { printButton.classList.add("d-none"); }
+    }
+    if (!printButton) { return; }
+
+    printButton.addEventListener("click", function () {
+      if (ready) { window.print(); } /* called straight from the tap: mobile browsers require that */
+    });
+
+    var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    Promise.all([state.chartsReady || Promise.resolve(), mathReady([els.results]), fonts])
+      .then(nextFrame)
+      .then(function () {
+        ready = true;
+        printButton.disabled = false;
+        var spinner = printButton.querySelector(".spinner-border");
+        var icon = printButton.querySelector(".bi");
+        var label = printButton.querySelector(".report-print-label");
+        if (spinner) { spinner.classList.add("d-none"); }
+        if (icon) { icon.classList.remove("d-none"); }
+        if (label) { label.textContent = printButton.getAttribute("data-ready"); }
+        document.body.setAttribute("data-report-ready", "1");
+      });
+  }
 
   /* ------------------------------------------------------------------ Python code */
 
@@ -628,6 +760,7 @@
       return response.json();
     }).then(function (payload) {
       if (payload.ok) {
+        state.query = reportQuery(data);
         renderResult(payload);
         if (window.matchMedia("(max-width: 1199.98px)").matches) {
           els.results.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -722,7 +855,10 @@
   document.addEventListener("themechange", recolorSwatches);
 
   if (config.result) {
+    /* the report is always light (colours of the comparison swatches are taken while rendering) */
+    if (config.reportView) { document.documentElement.setAttribute("data-bs-theme", "light"); }
     renderResult(config.result);
+    if (config.reportView) { setupReportView(); }
   } else if (config.initialPreset && els.presetSelect) {
     /* Opened from an example card (?example=...): load that example and solve it. */
     els.presetSelect.value = config.initialPreset;

@@ -13,8 +13,8 @@ from .models import UsageCount
 
 logger = logging.getLogger(__name__)
 
-SERVER_EVENTS = {"solve", "excel"}  # counted by the views
-CLIENT_EVENTS = {"png", "svg", "csv", "report", "python", "cite"}  # sent by the page (api/count/)
+SERVER_EVENTS = {"solve", "excel", "report"}  # counted by the views
+CLIENT_EVENTS = {"png", "svg", "csv", "python", "cite"}  # sent by the page (api/count/)
 CITATION_PAGES = {"article", "package"}
 
 

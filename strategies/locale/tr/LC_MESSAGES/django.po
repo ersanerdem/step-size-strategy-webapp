@@ -1539,13 +1539,6 @@ msgid "Copied"
 msgstr "Kopyalandı"
 
 #: templates/site/solver.html
-msgid ""
-"A printable report of this result; choose “Save as PDF” in the print dialog."
-msgstr ""
-"Bu sonucun yazdırılabilir raporu; yazdırma penceresinde “PDF olarak kaydet”i"
-" seçin."
-
-#: templates/site/solver.html
 msgid "Report (PDF)"
 msgstr "Rapor (PDF)"
 
@@ -1644,3 +1637,27 @@ msgstr "kullanım sayısı"
 
 msgid "usage counts"
 msgstr "kullanım sayıları"
+
+msgid "Back to the solver"
+msgstr "Çözücüye dön"
+
+msgid "Print / Save as PDF"
+msgstr "Yazdır / PDF olarak kaydet"
+
+msgid "Preparing the report…"
+msgstr "Rapor hazırlanıyor…"
+
+msgid "In the print window, choose “Save as PDF” as the printer."
+msgstr "Yazdırma penceresinde yazıcı olarak “PDF olarak kaydet”i seçin."
+
+msgid ""
+"To save the report, open this page in your browser (⋮ → Open in browser)."
+msgstr "Raporu kaydetmek için sayfayı tarayıcıda açın (⋮ → Tarayıcıda aç)."
+
+msgid "Copy the link"
+msgstr "Bağlantıyı kopyala"
+
+msgid "Opens a printable report of this result; you can save it as PDF there."
+msgstr ""
+"Bu sonucun yazdırılabilir raporunu açar; oradan PDF olarak "
+"kaydedebilirsiniz."
