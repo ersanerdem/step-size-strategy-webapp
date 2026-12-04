@@ -509,6 +509,18 @@ class ReportAndCitationTests(TestCase):
         self.assertContains(response, 'data-copy-target="#cite-article-1"')
         self.assertContains(self.client.get("/tr/about/"), "Nasıl atıf yapılır?")
 
+    def test_colab_links_open_the_quickstart_notebook(self):
+        import json
+        from pathlib import Path
+        url = ("https://colab.research.google.com/github/ersanerdem/step-size-strategy-webapp"
+               "/blob/main/notebooks/quickstart.ipynb")
+        self.assertContains(self.client.get(reverse("about")), url)
+        self.assertContains(self.client.get(reverse("hatanalizicl")), url)
+        self.assertContains(self.client.get("/tr/about/"), "Google Colab'da dene")
+        notebook = json.loads((Path(__file__).resolve().parent.parent / "notebooks" / "quickstart.ipynb").read_text("utf-8"))
+        first_code = next(c for c in notebook["cells"] if c["cell_type"] == "code")
+        self.assertIn("pip install", "".join(first_code["source"]))  # Colab does not have the package
+
     def test_home_shows_only_the_author(self):
         html = self.client.get(reverse("index")).content.decode()
         self.assertIn('rgba(255,255,255,.7);">Ersan ERDEM</p>', html)

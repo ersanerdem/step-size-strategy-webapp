@@ -1744,3 +1744,9 @@ msgstr "iyileşen"
 
 msgid "Names in the charts and the table"
 msgstr "Grafik ve tablodaki adlar"
+
+msgid "Try in Google Colab"
+msgstr "Google Colab'da dene"
+
+msgid "Try the package in Google Colab (nothing to install)"
+msgstr "Paketi Google Colab'da dene (kurulum gerekmez)"
