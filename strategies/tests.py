@@ -605,7 +605,8 @@ class ReportPageTests(TestCase):
         values = {**presets_for(problem)[1]["values"], "x0": "0.2"}
         html = self.client.get(reverse(problem.slug) + "?" + urlencode({**values, "view": "report"})).content.decode()
         self.assertIn("report-toolbar", html)
-        self.assertNotIn("report-example", html)
+        self.assertIn('<div id="report-example" class="d-none">', html)
+        self.assertNotIn("Logistic", html.split('id="report-example"')[1].split("</div>")[0])
 
     def test_invalid_report_inputs_show_the_solver_with_errors(self):
         problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
@@ -647,6 +648,16 @@ class ComponentNameTests(TestCase):
         self.assertEqual(columns["x1ti"]["note"], "av")
         self.assertEqual(columns["x2ti"]["plain"], "x2(t_i) (y: avcı)")
         self.assertIn(r"\ (y)", columns["x2ti"]["latex"])
+
+    def test_solve_names_the_example_for_the_printed_page(self):
+        problem = next(p for p in PROBLEMS if p.slug == "taylorcl")
+        preset = next(p for p in presets_for(problem) if p["id"] == "rc")
+        payload = self.client.post("/tr" + reverse(problem.slug), preset["values"], **AJAX).json()
+        translation.activate("tr")
+        self.assertEqual(payload["example"]["title"], str(preset["title"]))
+        translation.activate("en")
+        changed = self.client.post(reverse(problem.slug), {**preset["values"], "x0": "1"}, **AJAX).json()
+        self.assertIsNone(changed["example"])
 
     def test_changed_values_keep_only_the_symbols(self):
         problem, preset = self.lotka()

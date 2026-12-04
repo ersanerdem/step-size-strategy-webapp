@@ -459,6 +459,7 @@
     renderComparison(result.comparison);
     renderPython(result.python);
     renderReport(result.report);
+    renderExample(result.example);
   }
 
   function renderComparison(table) {
@@ -532,6 +533,15 @@
     }).join(",  ");
     typeset([els.reportProblem, els.reportParams]);
     renderReportSteps();
+  }
+
+  /* The ready-made example the result belongs to (only when its values were not changed). */
+  function renderExample(example) {
+    var box = document.getElementById("report-example");
+    if (!box) { return; }
+    box.classList.toggle("d-none", !example);
+    document.getElementById("report-example-title").textContent = example ? example.title : "";
+    document.getElementById("report-example-description").textContent = example ? example.description : "";
   }
 
   function renderReportSteps() {

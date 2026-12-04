@@ -65,13 +65,16 @@ class ProblemView(View):
     def _compute(self, form, example: dict | None = None):
         """``(result, payload)``, or ``None`` after adding the error to the form."""
         try:
-            return services.run(
+            result, payload = services.run(
                 self.problem,
                 form.cleaned_data,
                 legacy=getattr(settings, "STEPSIZE_LEGACY_NUMERICS", False),
                 max_steps=getattr(settings, "STEPSIZE_MAX_STEPS", 5000),
                 meanings=(example or {}).get("components") or None,
             )
+            # named at the top of every printed report (report page and Ctrl+P on the solver page)
+            payload["example"] = {"title": example["title"], "description": example["description"]} if example else None
+            return result, payload
         except ComputationError as exc:
             form.add_error(None, str(exc))
         except Exception:  # unexpected: log it, show a friendly message instead of a 500 page
