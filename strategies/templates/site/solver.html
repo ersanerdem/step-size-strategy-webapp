@@ -203,6 +203,10 @@
             <header class="report-only report-head">
               <p class="report-site mb-1">Step Size Strategies · <span id="report-url"></span></p>
               <h1 class="h4 mb-1">{{ problem.title }}{% if problem.size_label %} ({{ problem.size_label }}){% endif %}</h1>
+              {% if report_example %}
+                <p class="report-example mb-1"><strong>{% translate "Example" %}:</strong> {{ report_example.title }}</p>
+                <p class="small mb-1">{{ report_example.description }}</p>
+              {% endif %}
               <p class="small mb-3">{% translate "Created on" %} <span id="report-date"></span></p>
               <h2 class="report-h">{% translate "Problem" %}</h2>
               <div id="report-problem" class="mb-2"></div>

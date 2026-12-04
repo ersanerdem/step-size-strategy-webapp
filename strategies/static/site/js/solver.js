@@ -653,6 +653,23 @@
     });
   }
 
+  /* Large systems give formulas wider than the paper (a 4×4 matrix with φ and X is about 1000 px):
+     shrink each displayed formula to the printable width so nothing is cut off in the PDF. */
+  function fitWideMath() {
+    Array.prototype.forEach.call(els.results.querySelectorAll('mjx-container[display="true"]'), function (box) {
+      var math = box.firstElementChild;
+      if (!math) { return; }
+      /* MathJax sets its own scale (e.g. 123.5%) on the container: shrink relative to that */
+      if (!box.hasAttribute("data-base-size")) { box.setAttribute("data-base-size", parseFloat(box.style.fontSize) || 100); }
+      var base = parseFloat(box.getAttribute("data-base-size"));
+      box.style.fontSize = base + "%";
+      var width = math.getBoundingClientRect().width;
+      if (width > PRINT_CHART_WIDTH) {
+        box.style.fontSize = Math.max(base * 0.5, Math.floor(base * PRINT_CHART_WIDTH / width)) + "%";
+      }
+    });
+  }
+
   function setupReportView() {
     var printButton = document.getElementById("report-print");
     var back = document.getElementById("report-back");
@@ -688,6 +705,7 @@
 
     var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     Promise.all([state.chartsReady || Promise.resolve(), mathReady([els.results]), fonts])
+      .then(fitWideMath)
       .then(nextFrame)
       .then(function () {
         ready = true;

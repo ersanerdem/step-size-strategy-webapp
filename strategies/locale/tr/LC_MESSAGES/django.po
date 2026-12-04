@@ -1661,3 +1661,6 @@ msgid "Opens a printable report of this result; you can save it as PDF there."
 msgstr ""
 "Bu sonucun yazdırılabilir raporunu açar; oradan PDF olarak "
 "kaydedebilirsiniz."
+
+msgid "Example"
+msgstr "Örnek"

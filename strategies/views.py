@@ -89,7 +89,15 @@ class ProblemView(View):
         if computed is None:
             return self._render(request, form)  # the solver page with the errors
         usage.record("report", self.problem.slug, translation.get_language() or "")
-        return self._render(request, form, computed[1], report_view=True)
+        return self._render(request, form, computed[1], report_view=True,
+                            report_example=self._matching_example(request.GET))
+
+    def _matching_example(self, query) -> dict | None:
+        """The ready-made example whose values the report was made with, if any (named in the report)."""
+        for preset in presets_json(self.problem):
+            if all(query.get(name, "").strip() == str(value) for name, value in preset["values"].items()):
+                return preset
+        return None
 
     def post(self, request, *args, **kwargs):
         form = ProblemForm(request.POST, problem=self.problem)
@@ -117,7 +125,8 @@ class ProblemView(View):
             return JsonResponse(_form_errors(form))
         return self._render(request, form)
 
-    def _render(self, request, form, result: dict | None = None, *, report_view: bool = False):
+    def _render(self, request, form, result: dict | None = None, *, report_view: bool = False,
+                report_example: dict | None = None):
         problem = self.problem
         config = {
             "slug": problem.slug,
@@ -153,6 +162,7 @@ class ProblemView(View):
             "solver_config": config,
             "solver_text": text,
             "report_view": report_view,
+            "report_example": report_example,
         }
         return render(request, self.template_name, context)
 

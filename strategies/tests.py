@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
+from django.utils.html import escape
 from scipy.linalg import expm
 
 import stepsize_strategies as sss
@@ -585,6 +586,26 @@ class ReportPageTests(TestCase):
         html = self.client.get(self.report_url(problem, "/tr")).content.decode()
         self.assertIn("Yazdır / PDF olarak kaydet", html)
         self.assertIn("Raporu kaydetmek için sayfayı tarayıcıda açın (⋮ → Tarayıcıda aç).", html)
+
+    def test_report_names_the_example_for_every_preset(self):
+        from urllib.parse import urlencode
+        for problem in PROBLEMS:
+            for preset in presets_for(problem):
+                url = "/tr" + reverse(problem.slug) + "?" + urlencode({**preset["values"], "view": "report"})
+                with self.subTest(problem=problem.slug, preset=preset["id"]):
+                    html = self.client.get(url).content.decode()
+                    self.assertIn("report-toolbar", html)
+                    translation.activate("tr")
+                    self.assertIn(escape(str(preset["title"])), html)
+                    translation.activate("en")
+
+    def test_changed_values_are_not_called_an_example(self):
+        from urllib.parse import urlencode
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        values = {**presets_for(problem)[1]["values"], "x0": "0.2"}
+        html = self.client.get(reverse(problem.slug) + "?" + urlencode({**values, "view": "report"})).content.decode()
+        self.assertIn("report-toolbar", html)
+        self.assertNotIn("report-example", html)
 
     def test_invalid_report_inputs_show_the_solver_with_errors(self):
         problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
