@@ -299,7 +299,9 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
    always in light colours; the menu, the form, the tabs and the long table are left out. */
 .report-only { display: none; }
 @media print {
-  @page { size: A4; margin: 14mm 12mm; }
+  /* Margin 0 keeps Chrome and Edge from printing their own header and footer (date, title, address, page number);
+     the page margin is given to the report itself below. */
+  @page { size: A4; margin: 0; }
   html, body { background: #fff !important; color: #1f2a37 !important; }
   .site-nav, .site-sidebar, .site-footer, .lang-hint, .no-print, .visually-hidden-focusable,
   .code-copy, .python-code > summary { display: none !important; }
@@ -318,7 +320,10 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .summary-item { border: 1px solid #d8dee6; background: #fff !important; }
   .table-scroll { max-height: none !important; overflow: visible !important; border: 0 !important; }
   .report-head .report-site { font-size: 0.8rem; color: #5b6573; }
-  .report-h { font-size: 0.95rem; font-weight: 700; margin: 0.9rem 0 0.35rem; }
+  /* the site's own footer, in the bottom margin of every page (fixed boxes repeat on each printed page) */
+  .report-foot { position: fixed; left: 15mm; right: 15mm; bottom: 6mm; margin: 0; padding-top: 0.35rem;
+    border-top: 1px solid #d8dee6; font-size: 0.7rem; line-height: 1.35; color: #6b7280; }
+  .report-h { font-size: 0.95rem; font-weight: 700; margin: 0.9rem 0 0.35rem; break-after: avoid; }
   .report-steps { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
   .python-code { margin-top: 0.9rem !important; }
   .python-code::before { content: "Python"; display: block; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.35rem; }
@@ -345,6 +350,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .report-view .chart-block { padding: 0.25rem 0; }
 .report-view .table-scroll { max-height: none !important; }
 .report-view .report-head .report-site { font-size: 0.8rem; color: #5b6573; word-break: break-all; }
+.report-foot { margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid #d8dee6; font-size: 0.7rem; color: #6b7280; }
 .report-view .report-h { font-size: 0.95rem; font-weight: 700; margin: 0.9rem 0 0.35rem; }
 .report-view .report-steps { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .report-view .python-code { margin-top: 0.9rem !important; }
@@ -361,6 +367,10 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 }
 @media print {
   .report-toolbar { display: none !important; }
+  /* The page margin is 0 (see @page above); the report keeps its own: 15 mm on every side. It comes last so that it
+     wins over the padding: 0 rules above. box-decoration-break repeats the padding on every printed page. */
+  .results-col, .report-view .results-col { padding: 15mm 15mm !important; box-decoration-break: clone;
+    -webkit-box-decoration-break: clone; }
   .report-view .container-xxl { max-width: none; padding: 0; }
   .report-view .chart-image { width: 100%; max-width: 680px; margin: 0 auto; }
   .report-view mjx-container[display="true"] { overflow: visible; }

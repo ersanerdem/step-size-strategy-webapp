@@ -3,6 +3,7 @@
 import json
 import math
 import re
+from urllib.parse import urlencode
 
 import numpy as np
 from django.contrib.auth import get_user_model
@@ -738,3 +739,25 @@ class PresetTests(TestCase):
                 self.assertTrue(payload.get("ok"), (problem.slug, preset["id"], payload))
                 if problem.method != "pi":  # the combined strategy may legitimately stop early
                     self.assertIsNone(payload["notice"], (problem.slug, preset["id"], payload["notice"]))
+
+
+class PrintFrameTests(TestCase):
+    """The printed report must not carry the browser's header and footer (address, date, page number)."""
+
+    def test_print_css_removes_the_browser_header_and_footer(self):
+        from pathlib import Path
+        css = (Path(__file__).resolve().parent / "static" / "site" / "css" / "site.css").read_text("utf-8")
+        printed = css[css.index("@media print"):]
+        self.assertIn("@page { size: A4; margin: 0; }", printed)  # Chrome and Edge print no header/footer then
+        self.assertIn("padding: 15mm 15mm !important", css)  # the margin moved to the report
+        self.assertIn("position: fixed", css[css.index(".report-foot"):])  # the site's own footer, on every page
+
+    def test_report_has_the_site_footer_and_the_print_hint(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        query = urlencode(sample_data(problem))
+        page = self.client.get(f"/hatanalizicl/?view=report&{query}")
+        self.assertContains(page, 'class="report-only report-foot"')
+        self.assertContains(page, "stepsizestrategies.pythonanywhere.com")
+        self.assertContains(page, "turn off “Headers and footers”")
+        tr = self.client.get(f"/tr/hatanalizicl/?view=report&{query}")
+        self.assertContains(tr, "Üstbilgi ve altbilgi")

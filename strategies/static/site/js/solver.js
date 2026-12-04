@@ -593,7 +593,7 @@
       pythonOpen: els.python ? els.python.open : false
     };
     var lang = document.documentElement.lang || undefined;
-    els.reportDate.textContent = new Date().toLocaleString(lang, { dateStyle: "long", timeStyle: "short" });
+    setReportDate(lang);
     els.reportUrl.textContent = window.location.href.split("#")[0];
     if (els.python) { els.python.open = true; }
     if (printState.theme === "dark") {
@@ -704,7 +704,7 @@
     var ready = false;
 
     var lang = root.lang || undefined;
-    els.reportDate.textContent = new Date().toLocaleString(lang, { dateStyle: "long", timeStyle: "short" });
+    setReportDate(lang);
     els.reportUrl.textContent = window.location.href.split("#")[0];
     if (els.python) { els.python.open = true; }
 
@@ -748,6 +748,14 @@
   }
 
   /* ------------------------------------------------------------------ Python code */
+
+  /* The date of the report, at its top and in the footer of the printed page. */
+  function setReportDate(lang) {
+    var when = new Date().toLocaleString(lang, { dateStyle: "long", timeStyle: "short" });
+    els.reportDate.textContent = when;
+    var foot = document.getElementById("report-date-foot");
+    if (foot) { foot.textContent = when; }
+  }
 
   function renderPython(code) {
     if (!els.python) { return; }

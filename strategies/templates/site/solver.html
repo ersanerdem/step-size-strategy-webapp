@@ -20,7 +20,8 @@
           <span class="report-print-label">{% translate "Preparing the report…" %}</span>
         </button>
       </div>
-      <p class="small text-body-secondary mb-0 mt-2" id="report-hint">{% translate "In the print window, choose “Save as PDF” as the printer." %}</p>
+      <p class="small text-body-secondary mb-0 mt-2" id="report-hint">{% translate "In the print window, choose “Save as PDF” as the printer." %}
+        {% translate "If an address shows in the header or footer, turn off “Headers and footers” in the print window." %}</p>
       <div class="alert alert-warning d-none mb-0 mt-2" id="report-inapp" role="alert">
         <p class="mb-2"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
           {% translate "To save the report, open this page in your browser (⋮ → Open in browser)." %}</p>
@@ -289,6 +290,11 @@
               <h2 class="report-h">{% translate "How to cite" %}</h2>
               <p class="small mb-0">{{ citations.0.formats.0.1 }}</p>
             </footer>
+
+            <p class="report-only report-foot">
+              Step Size Strategies · stepsizestrategies.pythonanywhere.com · <span id="report-date-foot"></span> ·
+              {% translate "Cite" %}: Erdem, Çelik Kızılkan &amp; Çıbıkdiken (2019), <em>Konuralp Journal of Mathematics</em>, 7(2), 475–485.
+            </p>
           </div>
         </div>
       </section>
