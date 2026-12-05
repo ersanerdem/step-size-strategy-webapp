@@ -132,10 +132,10 @@
   var PALETTE = config.palette || { series: {}, delta: {}, alert: {} };
 
   function seriesStyle(name, light) {
-    var style = PALETTE.series[name] || PALETTE.series.strategy || { color: "#777777", dash: "solid", width: 2.5, marker: "circle" };
+    var style = PALETTE.series[name] || PALETTE.series.strategy || { light: "#777777", dark: "#777777", dash: "solid", width: 2.5, marker: "circle" };
     var dark = !light && document.documentElement.getAttribute("data-bs-theme") === "dark";
     return {
-      color: dark && style.color_dark ? style.color_dark : style.color,
+      color: dark ? style.dark : style.light,
       dash: style.dash || "solid", width: style.width || 2.5, marker: style.marker || "circle"
     };
   }
@@ -149,7 +149,7 @@
       surface: dark ? "#161d26" : "#ffffff",
       grid: dark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)",
       zero: dark ? "rgba(255,255,255,0.25)" : "rgba(15,23,42,0.25)",
-      alert: (dark && PALETTE.alert.color_dark) || PALETTE.alert.color || "#d4271b" /* steps whose local error is above δ */
+      alert: (dark ? PALETTE.alert.dark : PALETTE.alert.light) || "#d4271b" /* steps whose local error is above δ */
     };
   }
 
@@ -166,9 +166,10 @@
   var MAX_MARKED_POINTS = 50; /* a series with more points than this is a thin line, without markers */
 
   /* the δ reference line: thin, dashed, in the palette's grey; it has its own entry ("δ") in the legend */
-  function deltaStyle() {
+  function deltaStyle(light) {
     var d = PALETTE.delta || {};
-    return { color: d.color || "#555555", dash: d.dash || "dash", width: d.width || 1, label: d.label || "δ" };
+    var dark = !light && document.documentElement.getAttribute("data-bs-theme") === "dark";
+    return { color: (dark ? d.dark : d.light) || "#777777", dash: d.dash || "dash", width: d.width || 1, label: d.label || "δ" };
   }
 
   function styledTraces(chart, light) {
@@ -201,7 +202,7 @@
     });
     if (chart.hline) {
       /* an empty trace that only gives the line its legend entry; first in the list, so the strategy stays last */
-      var d = deltaStyle();
+      var d = deltaStyle(light);
       drawn.unshift({
         type: "scatter", mode: "lines", x: [null], y: [null], name: chart.hline.label || d.label, hoverinfo: "skip",
         legendrank: 2000, line: { color: d.color, width: d.width, dash: d.dash }
@@ -271,7 +272,7 @@
       layout.title.yanchor = "top";
     }
     if (chart.hline) {
-      var d = deltaStyle();
+      var d = deltaStyle(light);
       layout.shapes = [{
         type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: chart.hline.y, y1: chart.hline.y,
         line: { color: d.color, width: d.width, dash: d.dash }, layer: "below"

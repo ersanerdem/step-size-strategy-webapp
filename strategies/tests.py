@@ -1366,31 +1366,74 @@ class DenseCurveTests(TestCase):
 class PaletteTests(TestCase):
     """One palette for every chart, the report and the comparison table (strategies/palette.json)."""
 
-    def test_the_agreed_colours_and_styles(self):
+    @staticmethod
+    def rgb(colour):
+        return tuple(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+    @classmethod
+    def contrast(cls, a, b):
+        def luminance(c):
+            f = lambda v: v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+            r, g, bl = (f(v) for v in cls.rgb(c))
+            return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+        hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+        return (hi + 0.05) / (lo + 0.05)
+
+    @classmethod
+    def hue(cls, colour):
+        import colorsys
+        h, s, _v = colorsys.rgb_to_hsv(*cls.rgb(colour))
+        return None if s < 0.2 else h * 360  # a grey has no hue
+
+    @staticmethod
+    def gap(a, b):
+        d = abs(a - b) % 360
+        return min(d, 360 - d)
+
+    def test_the_agreed_styles(self):
         from . import palette
         s = palette.SERIES
-        self.assertEqual([s[k]["color"] for k in ("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853")],
-                         ["#0072B2", "#E69F00", "#CC79A7", "#D55E00", "#000000", "#56B4E9"])
-        self.assertEqual([s[k]["dash"] for k in ("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853")],
-                         ["solid", "dash", "dashdot", "dot", "solid", "longdash"])
-        self.assertEqual([s[k]["width"] for k in ("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45")],
-                         [3, 2.5, 2.5, 2.5, 1.5])
+        names = ("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853")
+        self.assertEqual([s[k]["dash"] for k in names], ["solid", "dash", "dashdot", "dot", "solid", "longdash"])
+        self.assertEqual([s[k]["width"] for k in names[:5]], [3, 2.5, 2.5, 2.5, 1.5])
         self.assertEqual((s["rk45"]["marker"], s["dop853"]["marker"]), ("circle", "square"))
-        self.assertEqual(s["rk45"]["color_dark"], "#F0F0F0")  # black would vanish on the dark card
-        self.assertEqual(sum("color_dark" in v for v in s.values()), 1)  # the others keep their colour
-        self.assertEqual(palette.PALETTE["delta"]["color"], "#555555")
-        self.assertEqual(palette.PALETTE["delta"]["label"], "δ")
+        self.assertEqual((s["rk45"]["light"], s["rk45"]["dark"]), ("#000000", "#F0F0F0"))  # black would vanish on the dark card
+        self.assertEqual(s["strategy"]["light"], "#0072B2")
+        self.assertEqual({k: palette.PALETTE["delta"][k] for k in ("light", "dark", "label")},
+                         {"light": "#555555", "dark": "#AAAAAA", "label": "δ"})
+
+    def test_every_line_has_3_to_1_contrast_in_both_themes(self):
+        from . import palette
+        surface = palette.PALETTE["surface"]
+        lines = {**palette.SERIES, "delta": palette.PALETTE["delta"], "alert": palette.PALETTE["alert"]}
+        for name, style in lines.items():
+            for theme in ("light", "dark"):
+                self.assertGreaterEqual(self.contrast(style[theme], surface[theme]), 3.0, (name, theme, style[theme]))
+
+    def test_hues_of_the_series_of_a_chart_are_30_degrees_apart(self):
+        from . import palette
+        groups = (("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "dop853"),  # the comparison (RK45 is black/white)
+                  ("x1", "x2", "x3", "x4"))  # the components of a system
+        for group in groups:
+            for theme in ("light", "dark"):
+                hues = {n: self.hue(palette.SERIES[n][theme]) for n in group}
+                self.assertTrue(all(h is not None for h in hues.values()), hues)
+                for i, first in enumerate(group):
+                    for second in group[i + 1:]:
+                        self.assertGreaterEqual(self.gap(hues[first], hues[second]), 30, (theme, first, second, hues))
+        for theme in ("light", "dark"):  # a colour keeps its hue between the themes
+            for name, style in palette.SERIES.items():
+                if self.hue(style["light"]) is not None:
+                    self.assertLess(self.gap(self.hue(style["light"]), self.hue(style["dark"])), 8, name)
 
     def test_no_colour_near_the_sites_teal(self):
-        import colorsys
         from . import palette
-        colours = [v["color"] for v in palette.SERIES.values()] + [v["color_dark"] for v in palette.SERIES.values() if "color_dark" in v]
         for brand in ("#138a72", "#2bb894"):
-            bh = colorsys.rgb_to_hsv(*(int(brand[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0] * 360
-            for colour in colours:
-                h, s, v = colorsys.rgb_to_hsv(*(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)))
-                if s > 0.2:  # a grey has no hue
-                    self.assertGreater(abs(h * 360 - bh), 25, (colour, brand))
+            for style in palette.SERIES.values():
+                for theme in ("light", "dark"):
+                    h = self.hue(style[theme])
+                    if h is not None:
+                        self.assertGreaterEqual(self.gap(h, self.hue(brand)), 25, (style[theme], brand))
 
     def test_the_page_gets_the_palette_from_its_config_and_writes_no_colour_itself(self):
         from . import palette
@@ -1398,7 +1441,7 @@ class PaletteTests(TestCase):
         self.assertEqual(page.context["solver_config"]["palette"], palette.PALETTE)
         self.assertContains(page, "#0072B2")  # in the JSON config, once
         script = (Path(__file__).parent / "static/site/js/solver.js").read_text(encoding="utf-8")
-        for colour in ("#0072B2", "#E69F00", "#CC79A7", "#D55E00", "#56B4E9", "#F0F0F0"):
+        for colour in ("#0072B2", "#0091E6", "#8E7B00", "#E6C700", "#CB4C92", "#E43E0C", "#9860D7", "#F0F0F0"):
             self.assertNotIn(colour, script)  # the script only reads the palette
         for old in ("#138a72", "#257de0", "#e0621f"):
             self.assertNotIn(old, script)
