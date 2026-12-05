@@ -1,8 +1,11 @@
 """Tests. Run with:  python manage.py test"""
 
+import contextlib
+import io
 import json
 import math
 import re
+from pathlib import Path
 from urllib.parse import urlencode
 
 import numpy as np
@@ -11,11 +14,12 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
 from django.utils.html import escape
+from django.utils.translation import gettext
 from scipy.linalg import expm
 
 import stepsize_strategies as sss
 
-from . import numerics, services
+from . import colab, numerics, services
 from .catalog import PROBLEMS
 from .presets import presets_for
 from .safeexpr import ExpressionError, parse_function, parse_number
@@ -516,7 +520,7 @@ class ReportAndCitationTests(TestCase):
         root = Path(__file__).resolve().parent.parent
         url = ("https://colab.research.google.com/github/ersanerdem/step-size-strategy-webapp"
                "/blob/main/notebooks/stepsize_strategies_demo.ipynb")
-        for page in (reverse("index"), reverse("about"), "/tr/", "/tr/about/", reverse("hatanalizicl")):
+        for page in (reverse("index"), reverse("about"), "/tr/", "/tr/about/"):
             self.assertContains(self.client.get(page), url)
         self.assertContains(self.client.get(reverse("about")), 'alt="Open in Colab"')
         self.assertIn(url, (root / "README.md").read_text("utf-8"))
@@ -739,6 +743,100 @@ class PresetTests(TestCase):
                 self.assertTrue(payload.get("ok"), (problem.slug, preset["id"], payload))
                 if problem.method != "pi":  # the combined strategy may legitimately stop early
                     self.assertIsNone(payload["notice"], (problem.slug, preset["id"], payload["notice"]))
+
+
+NOTEBOOKS = Path(__file__).resolve().parent.parent / "notebooks"
+
+
+def _code_cells(notebook: dict) -> list[tuple[str, str]]:
+    return [(c["metadata"]["id"], "".join(c["source"])) for c in notebook["cells"] if c["cell_type"] == "code"]
+
+
+class ColabNotebookTests(TestCase):
+    """notebooks/ornekler.ipynb and the "Colab" button of the "Python code" box."""
+
+    @classmethod
+    def examples(cls):
+        return [(p, preset) for p in colab.example_problems() for preset in presets_for(p)]
+
+    def test_committed_examples_notebook_is_up_to_date(self):
+        # python scripts/build_examples_notebook.py rewrites it from the site's own code generator
+        committed = json.loads((NOTEBOOKS / "ornekler.ipynb").read_text("utf-8"))
+        self.assertEqual(_code_cells(committed), _code_cells(colab.examples_notebook()))
+
+    def test_every_strategy_and_example_has_a_cell(self):
+        ids = [cid for cid, _src in _code_cells(colab.examples_notebook())]
+        self.assertEqual(ids[0], "kurulum")
+        self.assertEqual(len(ids), len(set(ids)))
+        expected = [colab.cell_id(p, preset["id"]) for p, preset in self.examples()]
+        self.assertEqual(ids[1:], expected)
+        self.assertEqual(len(expected), 35)
+        self.assertIn("taylor-logistic", expected)
+        self.assertIn("nonlinear3-sir", expected)
+
+    def test_a_cell_gives_the_numbers_of_the_site(self):
+        cells = dict(_code_cells(colab.examples_notebook()))
+        self.assertEqual(cells["kurulum"], "!pip install stepsize-strategies")
+        for problem, preset in self.examples():
+            with self.subTest(cell=colab.cell_id(problem, preset["id"])):
+                source = cells[colab.cell_id(problem, preset["id"])]
+                self.assertTrue(source.endswith("\n\nsol.plot()"))
+                site = services.python_code(problem, colab.preset_data(problem, preset), legacy=False)
+                self.assertTrue(source.startswith(site.rstrip("\n")))  # the box of the site, word for word
+                scope = {}
+                with contextlib.redirect_stdout(io.StringIO()):
+                    exec(source.removesuffix("sol.plot()"), scope)  # matplotlib is not needed for the numbers
+                shown = services.solve(problem, colab.preset_data(problem, preset), legacy=False, max_steps=5000)
+                sol = scope["sol"]
+                self.assertEqual(len(sol.h), len(shown.h))
+                last = shown.x[-1] if problem.family == "scalar" else [c[-1] for c in shown.comps]
+                np.testing.assert_allclose(sol.x[-1], last, rtol=1e-12)
+
+    def test_example_result_points_to_its_cell_and_a_changed_one_does_not(self):
+        problem = next(p for p in PROBLEMS if p.slug == "taylorcl")
+        preset = presets_for(problem)[1]
+        data = dict(preset["values"])
+        payload = self.client.post(reverse(problem.slug), data, **AJAX).json()
+        self.assertEqual(payload["colab"], colab.EXAMPLES_URL + "#scrollTo=taylor-logistic")
+        data["a"] = "7"
+        self.assertIsNone(self.client.post(reverse(problem.slug), data, **AJAX).json()["colab"])
+
+    def test_blank_notebook(self):
+        committed = json.loads((NOTEBOOKS / "bos.ipynb").read_text("utf-8"))
+        self.assertEqual(_code_cells(committed), _code_cells(colab.blank_notebook()))
+        cells = _code_cells(committed)
+        self.assertEqual(cells[0][1], "!pip install stepsize-strategies")
+        self.assertEqual(len(cells), 2)  # the second cell is the one the visitor pastes into
+
+    def test_notebook_download_holds_the_entered_problem(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        data = {**sample_data(problem), "f": "cos(t) - 3*x", "action": "notebook"}
+        response = self.client.post(reverse(problem.slug), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("application/x-ipynb+json", response["Content-Type"])
+        self.assertIn("hatanalizicl.ipynb", response["Content-Disposition"])
+        notebook = json.loads(response.content)
+        self.assertEqual(notebook["nbformat"], 4)
+        source = "".join(notebook["cells"][-1]["source"])
+        self.assertIn('"-3*x + cos(t)"', source)  # the parsed formula, as in the site's box
+        self.assertTrue(source.endswith("sol.plot()"))
+        self.assertEqual("".join(notebook["cells"][1]["source"]), "!pip install stepsize-strategies")
+        compile(source.removesuffix("sol.plot()"), "<notebook>", "exec")
+        # an invalid problem gives the page with the error, not a notebook
+        bad = self.client.post(reverse(problem.slug), {**data, "f": "__import__('os')"})
+        self.assertNotIn("ipynb", bad.get("Content-Disposition", ""))
+
+    def test_solver_page_has_the_colab_button(self):
+        page = self.client.get(reverse("hatanalizicl"))
+        self.assertContains(page, 'id="colab-open"')
+        self.assertContains(page, 'name="action" value="notebook"')
+        self.assertContains(page, colab.BLANK_URL)
+        tr = self.client.get("/tr/hatanalizicl/")
+        self.assertContains(tr, "Colab'da dene")
+        self.assertContains(tr, ".ipynb indir")
+        self.assertContains(tr, "colabCopied")  # the note travels in the JSON of the page (ASCII-escaped)
+        with translation.override("tr"):
+            self.assertIn("ikinci hücreye yapıştırıp çalıştır", gettext("Code copied. In Colab paste it into the second cell and run."))
 
 
 class PrintFrameTests(TestCase):

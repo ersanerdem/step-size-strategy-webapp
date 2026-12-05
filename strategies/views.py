@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from urllib.parse import urlsplit
 
@@ -19,7 +20,7 @@ from django.views.generic import TemplateView
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from . import services, usage
+from . import colab, services, usage
 from .catalog import PROBLEMS_BY_SLUG, STRATEGIES, STRATEGIES_BY_KEY, Problem, strategy_for
 from .exports import rows_to_xlsx
 from .forms import ProblemForm, RegisterForm
@@ -74,6 +75,9 @@ class ProblemView(View):
             )
             # named at the top of every printed report (report page and Ctrl+P on the solver page)
             payload["example"] = {"title": example["title"], "description": example["description"]} if example else None
+            # an unchanged ready-made example has its own cell in notebooks/ornekler.ipynb; any other problem
+            # is pasted into the empty notebook (the cell would no longer give the result on the page)
+            payload["colab"] = colab.example_url(self.problem, example["id"]) if example else None
             return result, payload
         except ComputationError as exc:
             form.add_error(None, str(exc))
@@ -105,6 +109,8 @@ class ProblemView(View):
             return self._render(request, form)
 
         example = matching_preset(self.problem, request.POST, form.fields)
+        if request.POST.get("action") == "notebook":
+            return self._notebook(form, example)
         computed = self._compute(form, example)
         if computed is not None:
             result, payload = computed
@@ -123,6 +129,17 @@ class ProblemView(View):
             return JsonResponse(_form_errors(form))
         return self._render(request, form)
 
+    def _notebook(self, form, example: dict | None) -> HttpResponse:
+        """The code of the entered problem as a ready-to-open notebook (``.ipynb``, plain JSON)."""
+        code = services.python_code(self.problem, form.cleaned_data,
+                                    legacy=getattr(settings, "STEPSIZE_LEGACY_NUMERICS", False))
+        notebook = colab.problem_notebook(self.problem, code, example["title"] if example else None)
+        usage.record("notebook", self.problem.slug, translation.get_language() or "")
+        response = HttpResponse(json.dumps(notebook, ensure_ascii=False, indent=1),
+                                content_type="application/x-ipynb+json; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{self.problem.sim_slug}.ipynb"'
+        return response
+
     def _render(self, request, form, result: dict | None = None, *, report_view: bool = False,
                 report_example: dict | None = None):
         problem = self.problem
@@ -135,6 +152,7 @@ class ProblemView(View):
             "result": result,
             "initialPreset": None,
             "reportView": report_view,
+            "colabBlank": colab.BLANK_URL,
         }
         example = request.GET.get("example", "")
         if result is None and example in {p["id"] for p in config["presets"]}:
@@ -145,6 +163,9 @@ class ProblemView(View):
             "server": _("The server could not complete the request. Please try again."),
             "reportSteps": _("The first {first} and the last {last} of {rows} steps. The full table is on the page and in the Excel file."),
             "reportAll": _("All {rows} steps."),
+            "colabExample": _("Opens the cell of this example in the examples notebook. Run it to get the numbers above."),
+            "colabOwn": _("Copies the code and opens an empty notebook in Colab."),
+            "colabCopied": _("Code copied. In Colab paste it into the second cell and run."),
             "png": _("Download as PNG (for slides and documents)"),
             "svg": _("Download as SVG (vector, for papers and theses)"),
         }

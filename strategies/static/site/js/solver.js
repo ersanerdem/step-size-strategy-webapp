@@ -33,6 +33,8 @@
     tabTable: document.getElementById("tab-table"),
     python: document.getElementById("result-python"),
     pythonCode: document.getElementById("python-code"),
+    colabOpen: document.getElementById("colab-open"),
+    colabHint: document.getElementById("colab-hint"),
     reportButton: document.getElementById("report-button"),
     csvButton: document.getElementById("csv-button"),
     reportProblem: document.getElementById("report-problem"),
@@ -457,7 +459,7 @@
     }
     renderCharts(result.charts);
     renderComparison(result.comparison);
-    renderPython(result.python);
+    renderPython(result.python, result.colab);
     renderReport(result.report);
     renderExample(result.example);
   }
@@ -757,10 +759,36 @@
     if (foot) { foot.textContent = when; }
   }
 
-  function renderPython(code) {
+  var pythonSource = "";
+
+  /* colabUrl: the example's cell in the examples notebook, or empty for the visitor's own problem
+     (then the button copies the code and opens the empty notebook). */
+  function renderPython(code, colabUrl) {
     if (!els.python) { return; }
+    pythonSource = code || "";
     els.pythonCode.innerHTML = highlightPython(code || "");
     els.python.classList.toggle("d-none", !code);
+    if (els.colabOpen) {
+      els.colabOpen.href = colabUrl || config.colabBlank;
+      els.colabOpen.setAttribute("data-mode", colabUrl ? "example" : "own");
+      els.colabHint.textContent = colabUrl ? text.colabExample : text.colabOwn;
+      els.colabHint.classList.remove("text-success");
+    }
+  }
+
+  if (els.colabOpen) {
+    els.colabOpen.addEventListener("click", function (event) {
+      if (window.siteCount) { window.siteCount("colab", config.slug); }
+      if (els.colabOpen.getAttribute("data-mode") !== "own" || !window.siteCopy) { return; }
+      /* own problem: copy first (the click still counts as the user's gesture), then open the notebook */
+      event.preventDefault();
+      var url = els.colabOpen.href;
+      window.siteCopy(pythonSource).then(function () {
+        els.colabHint.textContent = text.colabCopied;
+        els.colabHint.classList.add("text-success");
+      }).catch(function () { /* the code stays in the box: copy it by hand */ });
+      window.open(url, "_blank", "noopener");
+    });
   }
 
   /* Small Python highlighter for the generated code (comments, strings, numbers, keywords,
@@ -830,7 +858,7 @@
 
   form.addEventListener("submit", function (event) {
     var submitter = event.submitter;
-    if (submitter && submitter.value === "download") { return; } /* normal POST -> file download */
+    if (submitter && (submitter.value === "download" || submitter.value === "notebook")) { return; } /* normal POST -> file download */
     if (!window.fetch || !window.FormData) { return; }
     event.preventDefault();
     solve();

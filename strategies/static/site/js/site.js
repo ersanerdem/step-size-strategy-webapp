@@ -59,6 +59,8 @@
     return copyWithSelection(value);
   }
 
+  window.siteCopy = copyText; /* used by the solver page (Colab button) */
+
   function copyWithSelection(value) {
     return new Promise(function (resolve, reject) { /* older browsers, plain http, blocked clipboard */
       var area = document.createElement("textarea");

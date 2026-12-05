@@ -275,9 +275,16 @@
                   The same computation with the {{ link }} Python package. It gives exactly the numbers above.
                 {% endblocktranslate %}
               </p>
-              <p class="form-text mb-2">
-                <a href="https://colab.research.google.com/github/ersanerdem/step-size-strategy-webapp/blob/main/notebooks/stepsize_strategies_demo.ipynb" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> {% translate "Try the package in Google Colab (nothing to install)" %}</a>
-              </p>
+              <div class="python-colab no-print d-flex flex-wrap align-items-center gap-2 mb-1">
+                <a class="btn btn-sm btn-brand" id="colab-open" href="{{ solver_config.colabBlank }}" target="_blank" rel="noopener" data-mode="own">
+                  <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {% translate "Try in Colab" %}
+                </a>
+                <button type="submit" form="solver-form" name="action" value="notebook" formnovalidate class="btn btn-sm btn-outline-secondary"
+                        title="{% translate 'A notebook with the code of the problem entered on the left. In Colab: File → Upload notebook.' %}">
+                  <i class="bi bi-download" aria-hidden="true"></i> {% translate "Download .ipynb" %}
+                </button>
+              </div>
+              <p class="form-text no-print mb-2" id="colab-hint" role="status"></p>
               <div class="code-box">
                 <button type="button" class="btn btn-sm btn-outline-secondary code-copy" data-copy-target="#python-code" data-count="python" data-count-page="{{ problem.slug }}" data-copied="{% translate 'Copied' %}">
                   <i class="bi bi-clipboard"></i> <span>{% translate "Copy" %}</span>
