@@ -15,7 +15,7 @@ PUBLICATIONS = [  # (title, source, link, authors, year); titles as listed on th
     ("Step Size Strategies Based on Error Analysis", "DergiPark",
      "https://dergipark.org.tr/en/download/article-file/214950",
      "G. Çelik Kızılkan, K. Aydın", 2005),
-    ("Step Size Strategy for The Numerical Integration of Systems of The Linear Systems", "DergiPark",
+    ("Step Size Strategies Based On Error Analysis For The Linear Systems", "DergiPark",
      "https://dergipark.org.tr/en/pub/sdufeffd/article/134731",
      "G. Çelik Kızılkan, K. Aydın", 2011),
     ("Step Size Strategy for The Numerical Integration of Systems of Differential Equations", "ScienceDirect",
