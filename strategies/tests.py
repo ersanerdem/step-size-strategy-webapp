@@ -856,6 +856,9 @@ class PrintFrameTests(TestCase):
         page = self.client.get(f"/hatanalizicl/?view=report&{query}")
         self.assertContains(page, 'class="report-only report-foot"')
         self.assertContains(page, "stepsizestrategies.pythonanywhere.com")
+        self.assertNotContains(page, "Cite:")  # the footer has no citation: "How to cite" is right above it
+        self.assertNotContains(page, "report-site")  # no address line above the title
+        self.assertContains(page, 'id="report-url" hidden')  # kept for the "Copy the link" button, never printed
         self.assertContains(page, "turn off “Headers and footers”")
         tr = self.client.get(f"/tr/hatanalizicl/?view=report&{query}")
         self.assertContains(tr, "Üstbilgi ve altbilgi")

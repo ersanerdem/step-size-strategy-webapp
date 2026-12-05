@@ -205,7 +205,7 @@
 
           <div class="d-none" id="results">
             <header class="report-only report-head">
-              <p class="report-site mb-1">Step Size Strategies · <span id="report-url"></span></p>
+              <span id="report-url" hidden></span>{# the address: filled by the script and copied by the "Copy the link" button; never printed #}
               <h1 class="h4 mb-1">{{ problem.title }}{% if problem.size_label %} ({{ problem.size_label }}){% endif %}</h1>
               <div id="report-example"{% if not report_example %} class="d-none"{% endif %}>
                 <p class="report-example mb-1"><strong>{% translate "Example" %}:</strong> <span id="report-example-title">{{ report_example.title }}</span></p>
@@ -299,8 +299,7 @@
             </footer>
 
             <p class="report-only report-foot">
-              Step Size Strategies · stepsizestrategies.pythonanywhere.com · <span id="report-date-foot"></span> ·
-              {% translate "Cite" %}: Erdem, Çelik Kızılkan &amp; Çıbıkdiken (2019), <em>Konuralp Journal of Mathematics</em>, 7(2), 475–485.
+              Step Size Strategies · stepsizestrategies.pythonanywhere.com · <span id="report-date-foot"></span>
             </p>
           </div>
         </div>

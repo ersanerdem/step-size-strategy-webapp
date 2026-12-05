@@ -1774,6 +1774,3 @@ msgstr "stepsizestrategies.pythonanywhere.com sitesinde girdiğin problem için 
 
 msgid "If an address shows in the header or footer, turn off “Headers and footers” in the print window."
 msgstr "Üst ve alt bilgide adres görünürse yazdırma penceresinde “Üstbilgi ve altbilgi” seçeneğini kapat."
-
-msgid "Cite"
-msgstr "Atıf"

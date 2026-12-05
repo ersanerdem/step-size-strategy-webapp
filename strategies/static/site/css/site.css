@@ -319,7 +319,6 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .chart-block + .chart-block { border-top: 0; }
   .summary-item { border: 1px solid #d8dee6; background: #fff !important; }
   .table-scroll { max-height: none !important; overflow: visible !important; border: 0 !important; }
-  .report-head .report-site { font-size: 0.8rem; color: #5b6573; }
   /* the site's own footer, in the bottom margin of every page (fixed boxes repeat on each printed page) */
   .report-foot { position: fixed; left: 15mm; right: 15mm; bottom: 6mm; margin: 0; padding-top: 0.35rem;
     border-top: 1px solid #d8dee6; font-size: 0.7rem; line-height: 1.35; color: #6b7280; }
@@ -349,7 +348,6 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .report-view .chart-image { display: block; width: 100%; height: auto; }
 .report-view .chart-block { padding: 0.25rem 0; }
 .report-view .table-scroll { max-height: none !important; }
-.report-view .report-head .report-site { font-size: 0.8rem; color: #5b6573; word-break: break-all; }
 .report-foot { margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid #d8dee6; font-size: 0.7rem; color: #6b7280; }
 .report-view .report-h { font-size: 0.95rem; font-weight: 700; margin: 0.9rem 0 0.35rem; }
 .report-view .report-steps { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
