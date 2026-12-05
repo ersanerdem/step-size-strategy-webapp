@@ -937,6 +937,15 @@ class UserStepTests(TestCase):
             self.assertIn("your_step = sss.baselines.euler(", payload["python"])
             self.assertTrue(payload["python"].startswith(self.post()["python"].split("\n# Fixed-step comparison")[0]))
 
+    def test_the_limit_itself_is_accepted(self):
+        limit = 100_000
+        for steps in (limit, limit + 1):
+            payload = self.post(hu=repr(10 / steps))  # a = 10: rounding noise may make it a hair over the limit
+            self.assertEqual(payload["ok"], steps == limit, steps)
+            if payload["ok"]:
+                self.assertEqual(payload["comparison"]["rows"][3][1], str(limit))
+                self.assertEqual(payload["comparison"]["notes"], [])
+
     def test_users_step_is_in_the_python_code_for_taylor_and_systems(self):
         taylor = next(p for p in PROBLEMS if p.slug == "taylorcl")
         values = {**next(x for x in presets_for(taylor))["values"], "cmp": "on", **ALL_METHODS, "hu": "0.1"}

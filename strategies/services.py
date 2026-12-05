@@ -191,7 +191,7 @@ def _fixed_step_code(problem: Problem, data: dict) -> list[str]:
     if chosen["m_u"]:
         lines += [
             f"h_user = {_py_number(data['hu'])}  # your own fixed step",
-            f"your_step = {call}a=span, t0={t0}, max_steps={MAX_USER_STEPS}, h=h_user)",
+            f"your_step = {call}a=span, t0={t0}, max_steps={MAX_USER_STEPS + 1}, h=h_user)",
         ]
         names.append("your_step.steps")
         labels.append("your step")
@@ -400,7 +400,7 @@ def _fixed_runs(problem: Problem, data: dict, result) -> tuple[list[dict], list[
                       SLOT_FIXED_STEPS, h_same, FIXED_MAX_STEPS))
     if chosen["m_u"]:
         specs.append((_("Fixed step %(method)s (your h = %(h)s)") % {"method": method, "h": _h_text(data["hu"])},
-                      SLOT_FIXED_USER, data["hu"], MAX_USER_STEPS))
+                      SLOT_FIXED_USER, data["hu"], MAX_USER_STEPS + 1))  # one step of room for rounding noise
     runs, notes = [], []
     for name, slot, h, limit in specs:
         start = time.perf_counter()

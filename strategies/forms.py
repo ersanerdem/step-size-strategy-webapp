@@ -101,6 +101,11 @@ def _method_fields() -> dict:
     }
 
 
+def _steps_needed(a: float, h: float) -> int:
+    """Steps of length ``h`` over ``a``; rounding noise (a / h = 100000.00000000001) does not add a step."""
+    return math.ceil(round(a / h, 6))
+
+
 def _user_step_field() -> NumberField:
     return NumberField(
         label=gettext_lazy("Your fixed step h (optional)"), required=False, strictly_positive=True,
@@ -199,9 +204,9 @@ class ProblemForm(forms.Form):
         if h is not None and a is not None:
             if h > a:
                 self.add_error("hu", _("The step h must not be longer than the interval (a = %(a)s).") % {"a": format(a, ".6g")})
-            elif math.ceil(a / h) > MAX_USER_STEPS:
+            elif _steps_needed(a, h) > MAX_USER_STEPS:
                 self.add_error("hu", _("This h needs %(steps)s steps; at most %(max)s are allowed. Choose a larger h.")
-                               % {"steps": f"{math.ceil(a / h):,}".replace(",", " "), "max": f"{MAX_USER_STEPS:,}".replace(",", " ")})
+                               % {"steps": f"{_steps_needed(a, h):,}".replace(",", " "), "max": f"{MAX_USER_STEPS:,}".replace(",", " ")})
         return data
 
     def methods(self) -> list:
