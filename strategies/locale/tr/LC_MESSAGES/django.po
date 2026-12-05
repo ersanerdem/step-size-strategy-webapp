@@ -1866,3 +1866,18 @@ msgstr "Adım h, aralığın uzunluğundan (a = %(a)s) büyük olamaz."
 #, python-format
 msgid "This h needs %(steps)s steps; at most %(max)s are allowed. Choose a larger h."
 msgstr "Bu h %(steps)s adım gerektiriyor; en fazla %(max)s adıma izin verilir. Daha büyük bir h seç."
+
+msgid "Fixed step (same guarantee)"
+msgstr "Sabit adım (aynı garanti)"
+
+msgid "Fixed step (same number of steps)"
+msgstr "Sabit adım (aynı adım sayısı)"
+
+msgid "Fixed step (my own h)"
+msgstr "Sabit adım (kendi h'm)"
+
+msgid "Methods to compare with the strategy"
+msgstr "Stratejiyle karşılaştırılacak yöntemler"
+
+msgid "The strategy is always shown. “My own h” can be ticked once you enter a step below."
+msgstr "Strateji her zaman gösterilir. “Kendi h'm” kutusu, aşağıya bir adım yazınca işaretlenebilir."

@@ -14,7 +14,7 @@ from django.utils.translation import ngettext
 
 from . import charts, numerics
 from .catalog import Problem
-from .forms import MAX_USER_STEPS
+from .forms import DEFAULT_METHODS, MAX_USER_STEPS
 from .numerics import ComputationError, ScalarResult, SystemResult
 
 _T = numerics.TIME_SYMBOL
@@ -145,14 +145,23 @@ def python_code(problem: Problem, data: dict, *, legacy: bool, compare: bool = F
         "# sol.t, sol.x, sol.h: time points, solution, step sizes",
         "# sol.plot()          # needs matplotlib",
     ]
-    if compare and supports_comparison(problem):
-        lines += ["", *_fixed_step_code(problem, data, data.get("hu"))]
+    if compare and supports_comparison(problem) and any(selected_methods(data)[k] for k in ("m_g", "m_s", "m_u")):
+        lines += ["", *_fixed_step_code(problem, data)]
     return "\n".join(lines) + "\n"
 
 
-def _fixed_step_code(problem: Problem, data: dict, user_h: float | None = None) -> list[str]:
-    """The lines that run the fixed-step methods of the comparison table with the package; ``user_h``:
-    the step of the user's own, run as well when given."""
+def selected_methods(data: dict) -> dict[str, bool]:
+    """Which methods of the comparison are chosen (``m_g``: fixed step with the same guarantee, ``m_s``: same
+    number of steps, ``m_u``: the user's own h, ``m_r``: RK45, ``m_d``: DOP853). A choice that was never made
+    (data without the keys) is the default; the user's step counts only when one was entered."""
+    chosen = {name: bool(data.get(name, on)) for name, on in DEFAULT_METHODS.items()}
+    chosen["m_u"] = bool(data.get("m_u", False)) and bool(data.get("hu"))
+    return chosen
+
+
+def _fixed_step_code(problem: Problem, data: dict) -> list[str]:
+    """The lines that run the chosen fixed-step methods of the comparison table with the package."""
+    chosen = selected_methods(data)
     t0 = _py_number(data["t0"])
     if problem.family == "scalar":
         head = f'"{data["f"]}", x0={_py_number(data["x0"])}'
@@ -166,20 +175,27 @@ def _fixed_step_code(problem: Problem, data: dict, user_h: float | None = None) 
     lines = [
         "# Fixed-step comparison: the same method with one constant step (needs stepsize-strategies 0.2.1 or newer)",
         f"span = sol.t[-1] - {t0}",
-        "h_safe = sss.baselines.guaranteed_fixed_step(sol)  # smallest step of the strategy, last step left out",
-        f"same_guarantee = {call}{tail}, h=h_safe)",
-        f"same_steps = {call}{tail}, h=span / sol.steps)",
     ]
-    names = "sol.steps, same_guarantee.steps, same_steps.steps"
-    label = "steps: strategy, same guarantee, same number of steps"
-    if user_h:
+    names, labels = ["sol.steps"], ["strategy"]
+    if chosen["m_g"]:
         lines += [
-            f"h_user = {_py_number(user_h)}  # your own fixed step",
+            "h_safe = sss.baselines.guaranteed_fixed_step(sol)  # smallest step of the strategy, last step left out",
+            f"same_guarantee = {call}{tail}, h=h_safe)",
+        ]
+        names.append("same_guarantee.steps")
+        labels.append("same guarantee")
+    if chosen["m_s"]:
+        lines.append(f"same_steps = {call}{tail}, h=span / sol.steps)")
+        names.append("same_steps.steps")
+        labels.append("same number of steps")
+    if chosen["m_u"]:
+        lines += [
+            f"h_user = {_py_number(data['hu'])}  # your own fixed step",
             f"your_step = {call}a=span, t0={t0}, max_steps={MAX_USER_STEPS}, h=h_user)",
         ]
-        names += ", your_step.steps"
-        label += ", your step"
-    return lines + [f"print({names})  # {label}"]
+        names.append("your_step.steps")
+        labels.append("your step")
+    return lines + [f"print({', '.join(names)})  # steps: {', '.join(labels)}"]
 
 
 def _fmt(value: float) -> str:
@@ -372,15 +388,17 @@ def _fixed_runs(problem: Problem, data: dict, result) -> tuple[list[dict], list[
     span = result.t[-1] - data["t0"]  # what the strategy covered (all of [t0, t0 + a] unless h* stopped it)
     per_step = data["k"] if problem.method == "taylor" else 1  # evaluations of f or of its derivatives
     method = _method_name(problem, data)
-    h_safe = sss.baselines.guaranteed_fixed_step(result.solution)
     h_same = span / steps
-    specs = [
-        (_("Fixed step %(method)s (same guarantee, h = %(h)s)") % {"method": method, "h": _h_text(h_safe)},
-         SLOT_FIXED_GUARANTEE, h_safe, FIXED_MAX_STEPS),
-        (_("Fixed step %(method)s (same number of steps, h = %(h)s)") % {"method": method, "h": _h_text(h_same)},
-         SLOT_FIXED_STEPS, h_same, FIXED_MAX_STEPS),
-    ]
-    if data.get("hu"):
+    chosen = selected_methods(data)
+    h_safe = sss.baselines.guaranteed_fixed_step(result.solution) if chosen["m_g"] else None
+    specs = []
+    if chosen["m_g"]:
+        specs.append((_("Fixed step %(method)s (same guarantee, h = %(h)s)") % {"method": method, "h": _h_text(h_safe)},
+                      SLOT_FIXED_GUARANTEE, h_safe, FIXED_MAX_STEPS))
+    if chosen["m_s"]:
+        specs.append((_("Fixed step %(method)s (same number of steps, h = %(h)s)") % {"method": method, "h": _h_text(h_same)},
+                      SLOT_FIXED_STEPS, h_same, FIXED_MAX_STEPS))
+    if chosen["m_u"]:
         specs.append((_("Fixed step %(method)s (your h = %(h)s)") % {"method": method, "h": _h_text(data["hu"])},
                       SLOT_FIXED_USER, data["hu"], MAX_USER_STEPS))
     runs, notes = [], []
@@ -413,6 +431,8 @@ def fixed_step_summary(problem: Problem, data: dict, runs: list[dict]) -> str:
     strategy's steps, and what the same number of steps does. Without a gain it says so."""
     strategy = runs[0]
     steps = len(strategy["h"])
+    if not any(r.get("fixed") for r in runs):
+        return ""  # no fixed step chosen: nothing to say
     guarantee = next((r for r in runs if r.get("slot") == SLOT_FIXED_GUARANTEE), None)
     same_steps = next((r for r in runs if r.get("slot") == SLOT_FIXED_STEPS), None)
     parts = []
@@ -455,8 +475,9 @@ def fixed_step_summary(problem: Problem, data: dict, runs: list[dict]) -> str:
                 count) % values)
         else:
             parts.append(_("With your chosen h = %(h)s, %(steps)d steps were taken; δ was not exceeded.") % values)
-    parts.append(_("The safe fixed step was taken from the strategy's own smallest step; without the strategy, "
-                   "which fixed step guarantees δ cannot be known in advance."))
+    if guarantee is not None:
+        parts.append(_("The safe fixed step was taken from the strategy's own smallest step; without the strategy, "
+                       "which fixed step guarantees δ cannot be known in advance."))
     return " ".join(parts)
 
 
@@ -472,7 +493,9 @@ def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: floa
     }]
     fixed_runs, skipped = _fixed_runs(problem, data, result)
     runs += fixed_runs
-    for method, slot in zip(numerics.REFERENCE_METHODS, (SLOT_RK45, SLOT_DOP853)):
+    for method, slot, key in zip(numerics.REFERENCE_METHODS, (SLOT_RK45, SLOT_DOP853), ("m_r", "m_d")):
+        if not selected_methods(data)[key]:
+            continue
         start = time.perf_counter()
         ref = numerics.solve_reference(method, f, t0=data["t0"], x0=data["x0"], a=data["a"], delta=delta)
         runs.append({
@@ -542,7 +565,9 @@ def system_comparison(problem: Problem, result: SystemResult, data: dict, elapse
     }]
     fixed_runs, skipped = _fixed_runs(problem, data, result)
     runs += fixed_runs
-    for method, slot in zip(numerics.REFERENCE_METHODS, (SLOT_RK45, SLOT_DOP853)):
+    for method, slot, key in zip(numerics.REFERENCE_METHODS, (SLOT_RK45, SLOT_DOP853), ("m_r", "m_d")):
+        if not selected_methods(data)[key]:
+            continue
         start = time.perf_counter()
         ref = numerics.solve_reference_system(method, point, t0=data["t0"], x0=[data[f"x{i}1"] for i in range(1, n + 1)],
                                               a=data["a"], atol=delta / math.sqrt(n))

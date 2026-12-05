@@ -81,6 +81,26 @@ class ExpressionField(forms.Field):
 MAX_USER_STEPS = 200_000  # the most steps a fixed step of the user's own may take (protects the server)
 
 
+# The methods of the comparison next to the strategy (field name -> label). ``msel`` marks a form that has
+# been through the checkboxes, so that "nothing ticked" can be told from "no choice made yet" (an old link).
+COMPARE_METHODS = (
+    ("m_g", gettext_lazy("Fixed step (same guarantee)")),
+    ("m_s", gettext_lazy("Fixed step (same number of steps)")),
+    ("m_u", gettext_lazy("Fixed step (my own h)")),
+    ("m_r", "RK45"),
+    ("m_d", "DOP853"),
+)
+DEFAULT_METHODS = {"m_g": True, "m_s": False, "m_u": False, "m_r": True, "m_d": False}
+
+
+def _method_fields() -> dict:
+    return {
+        name: forms.BooleanField(required=False, label=label, initial=DEFAULT_METHODS[name],
+                                 widget=forms.CheckboxInput(attrs={"class": "form-check-input"}))
+        for name, label in COMPARE_METHODS
+    }
+
+
 def _user_step_field() -> NumberField:
     return NumberField(
         label=gettext_lazy("Your fixed step h (optional)"), required=False, strictly_positive=True,
@@ -130,6 +150,7 @@ class ProblemForm(forms.Form):
                     widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
                 )
                 fields["hu"] = _user_step_field()
+                fields.update(_method_fields())
             return
 
         fields["t0"] = NumberField(label="t_{0}", help_text=gettext_lazy("Initial time."))
@@ -145,6 +166,7 @@ class ProblemForm(forms.Form):
             widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
         )
         fields["hu"] = _user_step_field()
+        fields.update(_method_fields())
         for i in range(1, n + 1):
             for j in range(1, n + 1):
                 fields[f"a{i}{j}"] = NumberField(label=f"a_{{{i}{j}}}")
@@ -159,6 +181,16 @@ class ProblemForm(forms.Form):
                     preview_prefix=rf"\varphi_{{{i + 1}}} =",
                 )
 
+    def full_clean(self):
+        if self.is_bound and "m_g" in self.fields and not self.data.get("msel"):
+            # no choice made (a link from before the checkboxes, a plain POST): the defaults; a step typed
+            # into "your h" is compared as well
+            self.data = self.data.copy()
+            for name, on in DEFAULT_METHODS.items():
+                if on or (name == "m_u" and str(self.data.get("hu", "")).strip()):
+                    self.data[name] = "on"
+        super().full_clean()
+
     def clean(self):
         """The step of the user's own: no longer than the interval, and not so small that it needs more than
         ``MAX_USER_STEPS`` steps (the check comes before any computation)."""
@@ -172,6 +204,10 @@ class ProblemForm(forms.Form):
                                % {"steps": f"{math.ceil(a / h):,}".replace(",", " "), "max": f"{MAX_USER_STEPS:,}".replace(",", " ")})
         return data
 
+    def methods(self) -> list:
+        """The bound checkboxes of the methods compared with the strategy."""
+        return [self[name] for name, _label in COMPARE_METHODS if name in self.fields]
+
     def layout(self) -> dict:
         """Bound fields grouped the way the template draws them."""
         p = self.problem
@@ -181,7 +217,8 @@ class ProblemForm(forms.Form):
                 if name in self.fields:
                     params.append(self[name])
             return {"expressions": [self["f"]], "params": params, "compare": self["cmp"] if "cmp" in self.fields else None,
-                    "user_step": self["hu"] if "hu" in self.fields else None}
+                    "user_step": self["hu"] if "hu" in self.fields else None,
+                    "methods": self.methods()}
         n = p.n
         layout = {
             "params": [self[k] for k in ("t0", "a", "b", "hp", "d")],
@@ -190,6 +227,7 @@ class ProblemForm(forms.Form):
             "expressions": [],
             "compare": self["cmp"],
             "user_step": self["hu"],
+            "methods": self.methods(),
             # how the components are named in the charts and the table: x₁ = x, x₂ = y, ...
             "components": ", ".join(f"x{'₁₂₃₄'[j]} = {STATE_SYMBOL_NAMES[j]}" for j in range(n)),
         }

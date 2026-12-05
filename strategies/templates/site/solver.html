@@ -169,6 +169,19 @@
               </div>
               <div class="form-text mt-1">{% translate "Solves the same problem with the fixed-step version of the method and with SciPy's adaptive Runge–Kutta methods, and shows the realised local error of every step for all of them." %}
                 <a href="{% url 'rkdp' %}">{% translate "How do they choose the step?" %}</a></div>
+              <div id="compare-options"{% if not layout.compare.value %} class="d-none"{% endif %}>
+              <input type="hidden" name="msel" value="1">
+              <fieldset class="compare-methods mt-3">
+                <legend class="form-label small mb-1">{% translate "Methods to compare with the strategy" %}</legend>
+                {% for m in layout.methods %}
+                  <div class="form-check form-check-inline">
+                    <input type="checkbox" name="{{ m.html_name }}" id="{{ m.auto_id }}" value="on" class="form-check-input"
+                           {% if m.value %}checked{% endif %}{% if m.html_name == "m_u" and not layout.user_step.value %} disabled{% endif %}>
+                    <label class="form-check-label" for="{{ m.auto_id }}">{{ m.label }}</label>
+                  </div>
+                {% endfor %}
+                <div class="form-text">{% translate "The strategy is always shown. “My own h” can be ticked once you enter a step below." %}</div>
+              </fieldset>
               {% with hu=layout.user_step %}
               <div class="compare-user-step mt-3">
                 <label class="form-label mb-1" for="{{ hu.auto_id }}">{{ hu.label }}</label>
@@ -179,6 +192,7 @@
                 <div class="form-text" id="help-{{ hu.html_name }}">{{ hu.help_text }}</div>
               </div>
               {% endwith %}
+              </div>
             </div>
           {% endif %}
           <p class="form-text mt-3 mb-0"><i class="bi bi-info-circle"></i> {% translate "Decimal comma or point both work (0,5 = 0.5); pi and 1e-3 are accepted." %}</p>

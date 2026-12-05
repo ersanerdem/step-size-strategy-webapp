@@ -976,6 +976,26 @@
     if (input.value.trim()) { updatePreview(name); }
   });
 
+  /* ------------------------------------------------------------------ comparison options */
+
+  /* The choice of the methods shows with the comparison box; "my own h" can be ticked once a step is
+     entered (entering one ticks it, emptying the field unticks it). */
+  (function () {
+    var master = field("cmp"), box = document.getElementById("compare-options");
+    var hu = field("hu"), own = field("m_u");
+    if (master && box) {
+      master.addEventListener("change", function () { box.classList.toggle("d-none", !master.checked); });
+    }
+    if (hu && own) {
+      hu.addEventListener("input", function () {
+        var has = hu.value.trim() !== "";
+        if (has && own.disabled) { own.checked = true; }
+        own.disabled = !has;
+        if (!has) { own.checked = false; }
+      });
+    }
+  })();
+
   /* ------------------------------------------------------------------ examples */
 
   if (els.presetSelect) {
@@ -990,6 +1010,8 @@
         var input = field(name);
         if (input) { input.value = preset.values[name]; }
       });
+      var own = field("hu"); /* a ready-made example has no step of the user's own */
+      if (own && own.value) { own.value = ""; own.dispatchEvent(new Event("input")); }
       Object.keys(config.expressions || {}).forEach(updatePreview);
       solve();
     });

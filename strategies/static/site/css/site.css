@@ -231,6 +231,8 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .chart { width: 100%; height: 360px; }
 .compare-option { background: var(--surface-muted); border-radius: 0.6rem; padding: 0.6rem 0.75rem; }
 .compare-user-step { max-width: 16rem; }
+.compare-methods { border: 0; padding: 0; margin: 0; min-width: 0; }
+.compare-methods legend { float: none; width: auto; }
 .compare-table table { font-variant-numeric: tabular-nums; font-size: 0.86rem; }
 .compare-table td { white-space: nowrap; }
 .compare-table th[scope="row"] { font-weight: 600; min-width: 9rem; padding-left: 1.6rem; text-indent: -1.25rem; }

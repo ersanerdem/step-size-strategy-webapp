@@ -112,7 +112,8 @@ def examples_notebook() -> dict:
             for preset in presets_for(problem):
                 cid = cell_id(problem, preset["id"])
                 cells.append(markdown_cell(f"**{preset['title']}**\n\n{preset['description']}", f"aciklama-{cid}"))
-                code = services.python_code(problem, preset_data(problem, preset), legacy=False, compare=True)
+                code = services.python_code(problem, {**preset_data(problem, preset), "m_g": True, "m_s": True, "m_u": False},
+                                            legacy=False, compare=True)
                 cells.append(code_cell(code_cell_source(code), cid))
     return notebook(cells, EXAMPLES_FILE)
 
