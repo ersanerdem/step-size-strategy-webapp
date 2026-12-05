@@ -130,6 +130,8 @@ class Strategy:
     problem_latex: str
     formula_latex: str  # the step size formula, exactly as in the papers
     source: str
+    # what the formula uses and the page does not define in its symbols, for the report (LaTeX, one display each)
+    formula_extra: tuple[str, ...] = ()
 
     @property
     def is_scalar(self) -> bool:
@@ -203,7 +205,10 @@ STRATEGIES: list[Strategy] = [
     Strategy("error", "hatanalizi", "x′ = f(t, x)", "x'=f(t,x)",
              r"h_{i}=\sqrt{\dfrac{2\delta_{L}}{M_{t_{i}}}}", "Çelik Kızılkan 2004; Çelik Kızılkan and Aydın 2005"),
     Strategy("pi", "pihata", "x′ = f(t, x)", "x'=f(t,x)",
-             r"h_{i}=\min\left\{a,\frac{b_{0i-1}}{M_{i}}\right\}", "Çelik Kızılkan 2004; Çelik Kızılkan and Aydın 2011"),
+             r"h_{i}=\min\left\{a,\frac{b_{0i-1}}{M_{i}}\right\}", "Çelik Kızılkan 2004; Çelik Kızılkan and Aydın 2011",
+             (r"b_{0\,i-1}=\min\left\{b_{0\,i-2},\,b_{i-1}\right\},\quad b_{0\,0}=b",
+              r"b_{i-1}=\frac{1}{2}\,T_{i-1}\,h_{i-1}^{2}",
+              r"T_{i-1}\geq\max\left|f_{t}+f\,f_{x}\right|")),
     Strategy("taylor", "taylor", "x′ = f(t, x)", "x'=f(t,x)",
              r"h_{i}=\min\left\{a,\frac{b}{M_{1}},\left(\dfrac{(k+1)!\,\delta_{L}}{M_{k+1}}\right)^{\frac{1}{k+1}}\right\}",
              "Çelik Kızılkan and Aydın 2005; stepsize-strategies 0.2 (2026)"),

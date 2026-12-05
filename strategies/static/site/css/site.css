@@ -423,3 +423,21 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 }
 /* the table of steps with its note stays on one page (it is short: 6 + 6 rows) */
 .report-steps-box { break-inside: avoid; }
+
+/* The comparison table: a heading never breaks in two ("Steps > δ" on one line, also in Turkish); on a narrow
+   screen the table scrolls inside its box. */
+.compare-table thead th { white-space: nowrap; }
+
+/* The report on a narrow screen. The page itself never scrolls sideways: a wide display formula or the table of
+   steps scrolls inside its own box (the safety net on the page only catches what slips through). Printing fits
+   the formulas to the paper (the page script scales them), so nothing scrolls there. */
+.report-view { overflow-x: hidden; }
+.report-view .report-head, .report-view .results-card, .report-view #results { min-width: 0; max-width: 100%; }
+.report-view .report-head mjx-container[display="true"], .report-view mjx-container[display="true"] {
+  max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.report-view .report-steps-box { max-width: 100%; overflow-x: auto; }
+@media print {
+  .report-view { overflow-x: visible; }
+  .report-view .report-steps-box { overflow: visible; }
+  .report-view mjx-container[display="true"] { overflow: visible; max-width: none; }
+}

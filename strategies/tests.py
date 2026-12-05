@@ -237,9 +237,13 @@ class PageTests(TestCase):
             self.assertEqual(table["rows"][1][4], "0", slug)  # nor the fixed step that has its guarantee
             charts = {c["id"]: c for c in payload["charts"]}
             self.assertEqual(list(charts), ["solution", "stepsize", "localerror"])
-            self.assertEqual([t["slot"] for t in charts["solution"]["traces"]], [0, 3, 4, 1, 2])  # fixed steps: thin dashed lines
-            self.assertEqual([t["slot"] for t in charts["stepsize"]["traces"]], [0, 3, 4, 1, 2])
-            self.assertEqual(charts["localerror"]["hline"]["y"], 1)
+            # RK45 and DOP853: a continuous curve and, over it, the step points; the strategy is drawn last
+            self.assertEqual([t["series"] for t in charts["solution"]["traces"]],
+                             ["fixed_guarantee", "fixed_steps", "rk45", "rk45", "dop853", "dop853", "strategy"])
+            self.assertEqual([t["series"] for t in charts["stepsize"]["traces"]],
+                             ["fixed_guarantee", "fixed_steps", "rk45", "dop853", "strategy"])
+            self.assertEqual(charts["localerror"]["hline"], {"y": 1, "label": "δ"})
+            self.assertEqual(charts["localerror"]["traces"][-1]["series"], "strategy")
             json.dumps(payload, allow_nan=False)
         plain = self.client.post(reverse("taylorcl"), {**data, "cmp": ""}, **AJAX).json()
         self.assertNotIn("comparison", plain)
@@ -525,12 +529,15 @@ class ReportAndCitationTests(TestCase):
         problem = next(p for p in PROBLEMS if p.slug == "taylorcl")
         payload = self.client.post(reverse(problem.slug), sample_data(problem), **AJAX).json()
         report = payload["report"]
-        self.assertIn("x'(t) = t + x", report["problem"])
-        self.assertIn(r"t \in [0,\, 1]", report["problem"])
+        self.assertEqual(report["problem"], "x'(t) = t + x")  # the equation; its conditions are a line of their own
+        self.assertIn(r"t \in [0,\, 1]", report["conditions"])
+        self.assertIn("x(0) = 1", report["conditions"])
         self.assertEqual([p[0] for p in report["params"]], ["a", "b", "h^{*}", r"\delta_{L}", "k"])
         system = next(p for p in PROBLEMS if p.slug == "nonsisalgocl1")
         report = self.client.post(reverse(system.slug), sample_data(system), **AJAX).json()["report"]
         self.assertIn(r"\varphi = \begin{pmatrix}", report["problem"])
+        self.assertIn("X(0) = ", report["conditions"])
+        self.assertNotIn("X(0) = ", report["problem"])
         page = self.client.get(reverse("taylorcl"))
         self.assertContains(page, 'id="report-button"')
         self.assertContains(page, 'class="report-only report-head"')
@@ -794,7 +801,8 @@ class FixedStepComparisonTests(TestCase):
                 self.assertEqual(rows[1][4], "0", label)  # with the strategy's smallest step the bound holds everywhere
                 self.assertEqual(rows[2][1], rows[0][1], label)  # as many steps as the strategy took
                 self.assertEqual(table["highlight"], [[2, 4]], label)  # the steps above δ of the second row are stressed
-                self.assertEqual(table["slots"], [0, 3, 4, 1, 2], label)
+                self.assertEqual(table["series"], ["strategy", "fixed_guarantee", "fixed_steps", "rk45", "dop853"], label)
+                self.assertEqual(table["methods"], ["m_g", "m_s", "m_r", "m_d"], label)
                 self.assertTrue(table["summary"].endswith(self.FRAME_EN), label)
                 counted += 1
         self.assertEqual(counted, 23)  # every example of a strategy that has a tolerance δ
@@ -814,10 +822,10 @@ class FixedStepComparisonTests(TestCase):
         values = next(x for x in presets_for(problem) if x["id"] == "decay")["values"]  # the same steps exceed δ here
         payload = self.client.post(reverse(problem.slug), {**values, "cmp": "on", **ALL_METHODS}, **AJAX).json()
         charts = {c["id"]: c for c in payload["charts"]}
-        fixed = [t for t in charts["stepsize"]["traces"] if t["slot"] in (3, 4)]
-        self.assertEqual([len(t["x"]) for t in fixed], [2, 2])  # a fixed step: one horizontal dashed line
+        fixed = [t for t in charts["stepsize"]["traces"] if t["series"] in ("fixed_guarantee", "fixed_steps")]
+        self.assertEqual([len(t["x"]) for t in fixed], [2, 2])  # a fixed step: one horizontal line
         self.assertTrue(all(t["y"][0] == t["y"][1] for t in fixed))
-        self.assertEqual([t["dash"] for t in fixed], ["dash", "dot"])
+        self.assertEqual([t["series"] for t in fixed], ["fixed_guarantee", "fixed_steps"])
         red = [t for t in charts["localerror"]["traces"] if t.get("flag") == "exceed"]
         self.assertEqual(len(red), 1)
         self.assertEqual(len(red[0]["x"]), int(payload["comparison"]["rows"][2][4]) + sum(
@@ -827,7 +835,7 @@ class FixedStepComparisonTests(TestCase):
         solution = {t["name"]: t for t in charts["solution"]["traces"]}
         thin = [solution[r[0]] for r in payload["comparison"]["rows"][1:3]]  # the fixed steps are in the solution chart too
         self.assertTrue(all(t["thin"] and t["mode"] == "lines" for t in thin))
-        self.assertEqual([t["dash"] for t in thin], ["dash", "dot"])
+        self.assertEqual([t["series"] for t in thin], ["fixed_guarantee", "fixed_steps"])
 
     def runs(self, strategy, fixed, same, above_same=0, above_fixed=0):
         def run(steps, above, slot):
@@ -925,12 +933,12 @@ class UserStepTests(TestCase):
             self.assertEqual(len(rows), 6)
             self.assertEqual(rows[3][0], f"Fixed step Euler (your h = {float(h):#.3g})")
             self.assertEqual(rows[3][1], str(steps))
-            self.assertEqual(table["slots"], [0, 3, 4, 5, 1, 2])
+            self.assertEqual(table["series"], ["strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853"])
+            self.assertEqual(table["methods"], ["m_g", "m_s", "m_u", "m_r", "m_d"])
             self.assertIn(f"With your chosen h = {float(h):#.3g}, {steps} steps were taken;", table["summary"])
             self.assertTrue(table["summary"].endswith(FixedStepComparisonTests.FRAME_EN))
             charts = {c["id"]: c for c in payload["charts"]}
-            user = [t for t in charts["stepsize"]["traces"] if t["slot"] == 5][0]
-            self.assertEqual(user["dash"], "dashdot")
+            user = [t for t in charts["stepsize"]["traces"] if t["series"] == "fixed_user"][0]
             self.assertEqual(user["y"], [float(h)] * 2)
             self.assertIn(user["name"], [t["name"] for t in charts["solution"]["traces"]])
             self.assertIn("h_user = " + h, payload["python"])
@@ -1010,14 +1018,15 @@ class MethodSelectionTests(TestCase):
         payload = self.post(msel="1", m_s="on", m_d="on")
         table = payload["comparison"]
         self.assertEqual(self.names(payload), ["Error analysis", "Fixed step Euler", "DOP853"])
-        self.assertEqual(table["slots"], [0, 4, 2])
+        self.assertEqual(table["series"], ["strategy", "fixed_steps", "dop853"])
+        self.assertEqual(table["methods"], ["m_s", "m_d"])
         self.assertEqual(table["highlight"], [[1, 4]])
         self.assertIn("same number of steps", table["rows"][1][0])
         self.assertIn("With the same number of steps", table["summary"])
         self.assertNotIn("same guarantee", table["summary"])
         self.assertNotIn("safe fixed step", table["summary"])  # there is no safe fixed step in the table
-        shown = {t["slot"] for c in payload["charts"] for t in c["traces"] if t.get("flag") != "exceed"}
-        self.assertEqual(shown, {0, 2, 4})
+        shown = {t["series"] for c in payload["charts"] for t in c["traces"] if t.get("flag") != "exceed"}
+        self.assertEqual(shown, {"strategy", "dop853", "fixed_steps"})
         self.assertIn("same_steps = ", payload["python"])
         self.assertNotIn("same_guarantee", payload["python"])
         self.assertNotIn("h_safe", payload["python"])
@@ -1027,8 +1036,9 @@ class MethodSelectionTests(TestCase):
         table = payload["comparison"]
         self.assertEqual(len(table["rows"]), 1)
         self.assertEqual(table["summary"], "")
-        self.assertEqual(table["slots"], [0])
-        self.assertEqual({t["slot"] for c in payload["charts"] for t in c["traces"]}, {0})
+        self.assertEqual(table["series"], ["strategy"])
+        self.assertEqual(table["methods"], [])
+        self.assertEqual({t["series"] for c in payload["charts"] for t in c["traces"]}, {"strategy"})
         self.assertNotIn("Fixed-step comparison", payload["python"])
         self.assertEqual(payload["python"], self.client.post(reverse(self.problem.slug), self.values(cmp=""), **AJAX).json()["python"])
 
@@ -1274,3 +1284,242 @@ class PrintFrameTests(TestCase):
         self.assertContains(page, "turn off “Headers and footers”")
         tr = self.client.get(f"/tr/hatanalizicl/?view=report&{query}")
         self.assertContains(tr, "Üstbilgi ve altbilgi")
+
+
+
+class DenseCurveTests(TestCase):
+    """RK45 and DOP853 are drawn as continuous curves (SciPy's dense output), their step points as markers."""
+
+    def post(self, slug, **extra):
+        problem = next(p for p in PROBLEMS if p.slug == slug)
+        data = {**sample_data(problem), "cmp": "on", "msel": "1", "m_r": "on", "m_d": "on", **extra}
+        if problem.family == "scalar":
+            data.update({"f": "-2*t*x", "x0": "1", "a": "2", "hp": "0", "d": "1e-4"})
+        payload = self.client.post(reverse(slug), data, **AJAX).json()
+        self.assertTrue(payload["ok"], payload)
+        return {c["id"]: c for c in payload["charts"]}
+
+    def check(self, chart, name):
+        traces = [t for t in chart["traces"] if t["name"] == name]
+        curve = [t for t in traces if t["mode"] == "lines"][0]
+        points = [t for t in traces if t["mode"] == "markers"][0]
+        self.assertEqual(len(curve["x"]), numerics.DENSE_POINTS)  # a tight grid, not the few step points
+        self.assertEqual(len(curve["y"]), numerics.DENSE_POINTS)
+        self.assertTrue(curve["thin"])
+        self.assertLess(len(points["x"]), 60)  # the step points of the run
+        self.assertIs(points["showlegend"], False)  # one legend entry for the curve and its points
+        self.assertEqual(points["legendgroup"], curve["legendgroup"])
+        self.assertEqual(points["series"], curve["series"])
+        return curve, points
+
+    def test_scalar_solution_chart(self):
+        charts = self.post("hatanalizicl")
+        for name in ("RK45", "DOP853"):
+            curve, points = self.check(charts["solution"], name)
+            self.assertAlmostEqual(curve["y"][0], 1.0)
+            self.assertAlmostEqual(curve["x"][-1], 2.0)
+            self.assertAlmostEqual(curve["y"][-1], math.exp(-4), places=3)  # the curve follows x = exp(-t^2)
+            self.assertEqual(points["x"][0], 0.0)
+        # the step size chart is unchanged: one trace per run, the steps themselves
+        self.assertEqual([t["name"] for t in charts["stepsize"]["traces"]].count("RK45"), 1)
+
+    def test_system_norm_and_phase_charts(self):
+        charts = self.post("sisalgocl1")
+        for chart_id in ("norm", "phase"):
+            for name in ("RK45", "DOP853"):
+                self.check(charts[chart_id], name)
+
+    def test_dense_output_adds_no_evaluations(self):
+        f = lambda t, x: -2 * t * x
+        run = numerics.solve_reference("RK45", f, t0=0, x0=1, a=2, delta=1e-4)
+        self.assertEqual(len(run.dense_t), numerics.DENSE_POINTS)
+        calls = []
+        numerics.solve_reference("RK45", lambda t, x: calls.append(1) or -2 * t * x, t0=0, x0=1, a=2, delta=1e-4)
+        self.assertEqual(run.nfev, len(calls))  # drawing the curve evaluates nothing more
+        self.assertEqual((run.dense_t[0], run.dense_t[-1]), (run.t[0], run.t[-1]))
+
+
+class PaletteTests(TestCase):
+    """One palette for every chart, the report and the comparison table (strategies/palette.json)."""
+
+    def test_the_agreed_colours_and_styles(self):
+        from . import palette
+        s = palette.SERIES
+        self.assertEqual([s[k]["color"] for k in ("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853")],
+                         ["#0072B2", "#E69F00", "#CC79A7", "#D55E00", "#000000", "#56B4E9"])
+        self.assertEqual([s[k]["dash"] for k in ("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853")],
+                         ["solid", "dash", "dashdot", "dot", "solid", "longdash"])
+        self.assertEqual([s[k]["width"] for k in ("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45")],
+                         [3, 2.5, 2.5, 2.5, 1.5])
+        self.assertEqual((s["rk45"]["marker"], s["dop853"]["marker"]), ("circle", "square"))
+        self.assertEqual(s["rk45"]["color_dark"], "#F0F0F0")  # black would vanish on the dark card
+        self.assertEqual(sum("color_dark" in v for v in s.values()), 1)  # the others keep their colour
+        self.assertEqual(palette.PALETTE["delta"]["color"], "#555555")
+        self.assertEqual(palette.PALETTE["delta"]["label"], "δ")
+
+    def test_no_colour_near_the_sites_teal(self):
+        import colorsys
+        from . import palette
+        colours = [v["color"] for v in palette.SERIES.values()] + [v["color_dark"] for v in palette.SERIES.values() if "color_dark" in v]
+        for brand in ("#138a72", "#2bb894"):
+            bh = colorsys.rgb_to_hsv(*(int(brand[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0] * 360
+            for colour in colours:
+                h, s, v = colorsys.rgb_to_hsv(*(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+                if s > 0.2:  # a grey has no hue
+                    self.assertGreater(abs(h * 360 - bh), 25, (colour, brand))
+
+    def test_the_page_gets_the_palette_from_its_config_and_writes_no_colour_itself(self):
+        from . import palette
+        page = self.client.get(reverse("hatanalizicl"))
+        self.assertEqual(page.context["solver_config"]["palette"], palette.PALETTE)
+        self.assertContains(page, "#0072B2")  # in the JSON config, once
+        script = (Path(__file__).parent / "static/site/js/solver.js").read_text(encoding="utf-8")
+        for colour in ("#0072B2", "#E69F00", "#CC79A7", "#D55E00", "#56B4E9", "#F0F0F0"):
+            self.assertNotIn(colour, script)  # the script only reads the palette
+        for old in ("#138a72", "#257de0", "#e0621f"):
+            self.assertNotIn(old, script)
+
+    def test_every_trace_names_a_palette_series_and_the_strategy_comes_last(self):
+        from . import palette
+        for slug in ("hatanalizicl", "taylorcl", "sisalgocl1", "nonsisalgocl1"):
+            problem = next(p for p in PROBLEMS if p.slug == slug)
+            data = {**sample_data(problem), "cmp": "on", "msel": "1", **{k: "on" for k in ("m_g", "m_s", "m_u", "m_r", "m_d")}, "hu": "0.05"}
+            payload = self.client.post(reverse(slug), data, **AJAX).json()
+            self.assertTrue(payload["ok"], payload)
+            for chart in payload["charts"]:
+                series = [t["series"] for t in chart["traces"] if "series" in t]
+                self.assertTrue(set(series) <= set(palette.SERIES), (slug, chart["id"]))
+                self.assertEqual(series[-1], "strategy", (slug, chart["id"]))  # drawn last: on top
+                self.assertEqual(series.count("strategy"), 1)
+            table = payload["comparison"]
+            self.assertTrue(set(table["series"]) <= set(palette.SERIES))
+            self.assertEqual(len(table["series"]), len(table["rows"]))
+            ratio = next(c for c in payload["charts"] if c["id"] == "localerror")
+            self.assertEqual(ratio["hline"]["label"], "δ")  # the reference line has its own legend entry
+
+    def test_the_legend_keeps_the_strategy_first(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        data = {**sample_data(problem), "cmp": "on", "msel": "1", "m_g": "on", "m_r": "on"}
+        charts = {c["id"]: c for c in self.client.post(reverse(problem.slug), data, **AJAX).json()["charts"]}
+        by_rank = sorted(charts["stepsize"]["traces"], key=lambda t: t["legendrank"])
+        self.assertEqual([t["series"] for t in by_rank], ["strategy", "fixed_guarantee", "rk45"])
+
+    def test_components_of_a_system_use_the_component_colours(self):
+        problem = next(p for p in PROBLEMS if p.slug == "sisalgocl2")
+        payload = self.client.post(reverse(problem.slug), sample_data(problem), **AJAX).json()
+        charts = {c["id"]: c for c in payload["charts"]}
+        self.assertEqual([t["series"] for t in charts["components"]["traces"]], ["x1", "x2", "x3"])
+
+
+class MethodBoxesFollowTheResultTests(TestCase):
+    """"Methods to compare" always agrees with the rows of the table (and the address that brought them)."""
+
+    RICCATI = {"f": "t**2+x**2", "t0": "0", "x0": "0", "a": "1", "b": "1", "hp": "0.00001", "d": "0.001"}
+
+    def values(self, **extra):
+        return {**self.RICCATI, "cmp": "on", "msel": "1", "hu": "0.05", "m_u": "on", "m_r": "on", **extra}
+
+    def boxes(self, response):
+        html = response.content.decode()
+        found = {}
+        for name in ("m_g", "m_s", "m_u", "m_r", "m_d"):
+            tag = re.search(rf'<input[^>]*name="{name}"[^>]*>', html).group(0)
+            found[name] = (" checked" in tag or "checked>" in tag or "checked " in tag, "disabled" in tag)
+        return found
+
+    def test_the_table_lists_the_methods_it_has(self):
+        payload = self.client.post(reverse("hatanalizicl"), self.values(), **AJAX).json()
+        table = payload["comparison"]
+        self.assertEqual([r[0][:20] for r in table["rows"]], ["Error analysis (Eule", "Fixed step Euler (yo", "RK45"])
+        self.assertEqual(table["methods"], ["m_u", "m_r"])
+
+    def test_a_method_left_out_for_too_many_steps_is_not_listed(self):
+        with mock.patch.object(services, "FIXED_MAX_STEPS", 10):
+            payload = self.client.post(reverse("hatanalizicl"), self.values(m_g="on", m_s="on"), **AJAX).json()
+        self.assertEqual(payload["comparison"]["methods"], ["m_u", "m_r"])  # m_g and m_s have a note, not a row
+
+    def test_the_address_of_a_result_brings_back_form_and_result(self):
+        """Riccati + error analysis + h = 0.05 + only RK45: with 'my own h' in the table its box is ticked."""
+        query = urlencode(self.values())
+        response = self.client.get(reverse("hatanalizicl") + "?" + query)
+        self.assertEqual(response.status_code, 200)
+        config = response.context["solver_config"]
+        self.assertIsNotNone(config["result"])  # solved: the table is there
+        self.assertEqual(config["result"]["comparison"]["methods"], ["m_u", "m_r"])
+        self.assertEqual(self.boxes(response), {"m_g": (False, False), "m_s": (False, False), "m_u": (True, False),
+                                                "m_r": (True, False), "m_d": (False, False)})
+        self.assertContains(response, 'value="0.05"')
+
+    def test_the_report_goes_back_to_the_solver_with_the_same_inputs(self):
+        query = urlencode({**self.values(), "view": "report"})
+        response = self.client.get(reverse("hatanalizicl") + "?" + query)
+        back = re.search(r'href="([^"]*)" id="report-back"', response.content.decode()).group(1)
+        self.assertNotIn("view=report", back)
+        self.assertIn("hu=0.05", back)
+        again = self.client.get(back.replace("&amp;", "&"))
+        self.assertIsNotNone(again.context["solver_config"]["result"])
+        self.assertTrue(self.boxes(again)["m_u"][0])
+
+    def test_without_inputs_or_with_other_parameters_the_page_is_the_empty_form(self):
+        for suffix in ("", "?example=riccati", "?utm_source=mail&fbclid=1"):
+            response = self.client.get(reverse("hatanalizicl") + suffix)
+            self.assertEqual(response.status_code, 200)
+            self.assertIsNone(response.context["solver_config"]["result"], suffix)
+            self.assertNotContains(response, "invalid-feedback d-block")
+
+    def test_wrong_inputs_in_the_address_show_the_errors(self):
+        response = self.client.get(reverse("hatanalizicl") + "?" + urlencode({**self.values(), "d": "-1"}))
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.context["solver_config"]["result"])
+
+    def test_the_script_sets_the_boxes_from_the_table_and_keeps_the_address(self):
+        script = (Path(__file__).parent / "static/site/js/solver.js").read_text(encoding="utf-8")
+        self.assertIn("syncMethodBoxes(table.methods)", script)
+        self.assertIn("replaceState", script)
+
+
+class ReportLayoutTests(TestCase):
+    """The report on a phone: nothing widens the page; headings stay on one line; the formula is complete."""
+
+    CSS = (Path(__file__).parent / "static/site/css/site.css").read_text(encoding="utf-8")
+
+    def test_the_report_never_scrolls_sideways(self):
+        css = self.CSS
+        self.assertRegex(css, r"\.report-view \{ overflow-x: hidden; \}")  # the safety net
+        self.assertRegex(css, r"\.report-view \.report-steps-box \{[^}]*overflow-x: auto")  # the wide table scrolls in its box
+        self.assertRegex(css, r'mjx-container\[display="true"\] \{[^}]*max-width: 100%; overflow-x: auto')  # and so does a formula
+        printed = css[css.rindex("@media print"):]
+        self.assertIn("overflow: visible", printed)  # printing fits the formulas instead (the page script scales them)
+
+    def test_the_problem_is_two_lines(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        payload = self.client.post(reverse(problem.slug), {**sample_data(problem), "f": "cos(t)-x", "x0": "0", "a": "10"}, **AJAX).json()
+        report = payload["report"]
+        self.assertEqual(report["problem"], "x'(t) = - x + \\cos{\\left(t \\right)}")
+        self.assertTrue(report["conditions"].startswith("x(0) = 0"))
+        script = (Path(__file__).parent / "static/site/js/solver.js").read_text(encoding="utf-8")
+        self.assertIn("report.conditions", script)
+
+    def test_comparison_headings_do_not_break(self):
+        self.assertRegex(self.CSS, r"\.compare-table thead th \{ white-space: nowrap; \}")
+        for language, heading in (("en", "Steps > δ"), ("tr", "δ'yı aşan")):
+            with translation.override(language):
+                self.assertEqual(gettext("Steps > δ"), heading)
+
+    def test_the_formula_of_picard_and_error_analysis_is_complete(self):
+        """The report shows h = min{a, b0/M} and also what b0 is, as the calculation uses it."""
+        query = urlencode({"f": "cos(t)-x", "t0": "0", "x0": "0", "a": "10", "b": "1", "hp": "0.00001", "view": "report"})
+        page = self.client.get(reverse("pihatacl") + "?" + query).content.decode()
+        self.assertIn(r"h_{i}=\min\left\{a,\frac{b_{0i-1}}{M_{i}}\right\}", page)
+        self.assertIn(r"b_{0\,i-1}=\min\left\{b_{0\,i-2},\,b_{i-1}\right\},\quad b_{0\,0}=b", page)
+        self.assertIn(r"b_{i-1}=\frac{1}{2}\,T_{i-1}\,h_{i-1}^{2}", page)
+        other = self.client.get(reverse("picardcl") + "?" + query).content.decode()
+        self.assertNotIn(r"b_{0\,i-2}", other)  # the other strategies have no extra definitions
+
+    def test_that_formula_is_what_the_package_computes(self):
+        """h_i = min{a, b0/M} with b0 shrinking as b_{0 i-1} = min{b_{0 i-2}, T h^2 / 2}: first radius b, then smaller."""
+        sol = sss.picard_error("cos(t)-x", x0=0, a=10, b=1, h_min=1e-5)
+        h = sol.h
+        self.assertLess(h[1], h[0])  # the radius b_0 shrank after the first step
+        self.assertTrue(sol.stopped_by_h_min)  # h < h* stopped it, as the RC example shows
+        self.assertLess(sol.t[-1], 10)

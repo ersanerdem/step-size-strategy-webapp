@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from django.utils.translation import gettext as _
 
+import numpy as np
+
+from . import palette
 from .numerics import STATE_SYMBOL_NAMES, ScalarResult, SystemResult
 
 SUBSCRIPTS = "₁₂₃₄₅₆₇₈₉"
@@ -22,23 +25,24 @@ def component_label(j: int, meanings: list[str] | None = None) -> str:
         label += f" · {meanings[j]}"
     return label
 
-# Every series has a fixed slot; the page script turns the slot into a colour of the
-# current theme (light or dark), so a series keeps its colour in every chart. Line style
-# and marker shape repeat the slot, so the series can be told apart without colour too.
-DASHES = ("solid", "dash", "dot", "dashdot")
+# Every series names its style: the page script looks the name up in the palette (``palette.json``: colour,
+# line style, width and marker of every series, the same in the site, the report and the comparison table).
 MAX_DRAWN_POINTS = 4000  # a longer series is drawn from every n-th point (a fixed step can take 200 000 steps)
 
 
 def _thin(values, stride: int):
     return values if stride == 1 else values[::stride]
-SYMBOLS = ("circle", "square", "diamond", "triangle-up")
 
 
-def _line(x, y, name: str, *, mode: str = "lines+markers", slot: int = 0, dash: str | None = None) -> dict:
-    return {
-        "type": "scatter", "mode": mode, "x": list(x), "y": list(y), "name": name,
-        "slot": slot, "dash": dash or DASHES[slot % len(DASHES)], "symbol": SYMBOLS[slot % len(SYMBOLS)],
-    }
+def _line(x, y, name: str, *, mode: str = "lines+markers", series: str = "strategy") -> dict:
+    return {"type": "scatter", "mode": mode, "x": list(x), "y": list(y), "name": name, "series": series}
+
+
+def _strategy_on_top(traces: list[dict]) -> list[dict]:
+    """The strategy is drawn last, so that its curve lies over every other. The legend keeps the order given
+    here (``legendrank``)."""
+    ranked = [{**trace, "legendrank": 1000 + i} for i, trace in enumerate(traces)]
+    return [t for t in ranked if t.get("series") != "strategy"] + [t for t in ranked if t.get("series") == "strategy"]
 
 
 def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: str, *, log_y: bool = False,
@@ -46,12 +50,12 @@ def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: s
     chart = {
         "id": chart_id,
         "title": title,
-        "traces": traces,
+        "traces": _strategy_on_top(traces),
         "xaxis": {"title": xtitle},
         "yaxis": {"title": ytitle, "type": "log" if log_y else "linear"},
     }
     if hline:
-        chart["hline"] = hline  # a labelled horizontal reference line, e.g. y = 1 for "local error = δ"
+        chart["hline"] = hline  # a horizontal reference line with a legend entry, e.g. y = 1 for δ
     return chart
 
 
@@ -73,7 +77,8 @@ def scalar_charts(result: ScalarResult) -> list[dict]:
 def system_charts(result: SystemResult, *, with_local_error: bool, meanings: list[str] | None = None) -> list[dict]:
     steps = list(range(len(result.h)))
     names = [component_label(j, meanings) for j in range(result.n)]
-    components = [_line(result.t, result.comps[j], names[j], mode="lines", slot=j) for j in range(result.n)]
+    components = [_line(result.t, result.comps[j], names[j], mode="lines", series=palette.COMPONENT_SERIES[j])
+                  for j in range(result.n)]
     charts = [
         _chart("components", _("Components of the solution"), components, "t", "xⱼ(t)"),
         _chart("norm", _("Norm of the numerical solution"), [_line(result.t, result.norm, "‖X‖", mode="lines")], "t", "‖X(t)‖"),
@@ -108,25 +113,49 @@ def system_charts(result: SystemResult, *, with_local_error: bool, meanings: lis
 
 
 def _fixed_curve(run: dict, xs, ys) -> dict:
-    """A fixed-step run in a chart of the solution: a thin dashed line without markers."""
+    """A fixed-step run in a chart of the solution: a thin line without markers (its style is the palette's)."""
     stride = max(1, len(xs) // MAX_DRAWN_POINTS)
-    line = _line(_thin(xs, stride), _thin(ys, stride), run["name"], mode="lines", slot=run["slot"],
-                 dash=run.get("dash"))
+    line = _line(_thin(xs, stride), _thin(ys, stride), run["name"], mode="lines", series=_series(run))
     line["thin"] = True
     return line
 
 
-def _step_line(run: dict) -> dict:
-    """The step sizes of a run. A fixed step is one value: a horizontal dashed line across the interval."""
+def _series(run: dict) -> str:
+    return palette.series_for_slot(run["slot"])
+
+
+def _reference_curve(run: dict, xs, ys, dense_xs, dense_ys) -> list[dict]:
+    """RK45 / DOP853 in a chart of the solution: the continuous curve (SciPy's dense output on a tight grid) and,
+    over it, the points where a step ended, as markers (not joined by lines: the steps are long)."""
+    series = _series(run)
+    if not dense_xs:  # no dense output (a run that failed at once): the step points joined, as before
+        return [_line(xs, ys, run["name"], series=series)]
+    curve = _line(dense_xs, dense_ys, run["name"], mode="lines", series=series)
+    curve["thin"] = True
+    curve["legendgroup"] = run["name"]
+    points = _line(xs, ys, run["name"], mode="markers", series=series)
+    points.update({"legendgroup": run["name"], "showlegend": False})
+    return [curve, points]
+
+
+def _solution_traces(run: dict, xs, ys, dense_xs=None, dense_ys=None) -> list[dict]:
     if run.get("fixed"):
-        return _line([run["t"][0], run["t"][-1]], [run["h_fixed"]] * 2, run["name"], mode="lines", slot=run["slot"],
-                     dash=run.get("dash", "dash"))
-    return _line(run["t"][:-1], run["h"], run["name"], slot=run["slot"])
+        return [_fixed_curve(run, xs, ys)]
+    if run["slot"] in (1, 2):  # RK45, DOP853
+        return _reference_curve(run, xs, ys, dense_xs or [], dense_ys or [])
+    return [_line(xs, ys, run["name"], series=_series(run))]
+
+
+def _step_line(run: dict) -> dict:
+    """The step sizes of a run. A fixed step is one value: a horizontal line across the interval."""
+    if run.get("fixed"):
+        return _line([run["t"][0], run["t"][-1]], [run["h_fixed"]] * 2, run["name"], mode="lines", series=_series(run))
+    return _line(run["t"][:-1], run["h"], run["name"], series=_series(run))
 
 
 def _exceeding_points(runs: list[dict]) -> dict | None:
     """The steps whose realised local error is above δ, of all runs, as red markers (``flag``: the page
-    draws them red whatever the slot); ``None`` when no step is above δ."""
+    draws them red whatever the series); ``None`` when no step is above δ."""
     x, y, names = [], [], []
     for run in runs:
         for t, v in zip(run["t"][:-1], run["ratio"]):
@@ -138,6 +167,7 @@ def _exceeding_points(runs: list[dict]) -> dict | None:
         return None
     trace = _line(x, y, _("Local error above δ"), mode="markers")
     trace.update({"flag": "exceed", "text": names, "hovertemplate": "%{text}<br>t = %{x}<br>‖LE‖ / δ = %{y:.4g}<extra></extra>"})
+    trace.pop("series")
     return trace
 
 
@@ -148,25 +178,26 @@ def _ratio_chart(runs: list[dict]) -> dict:
         values = [v if v > 0 else None for v in r["ratio"]]  # an exact step cannot be shown on a log axis
         positive = positive and any(v is not None for v in values)
         stride = max(1, len(values) // MAX_DRAWN_POINTS)
-        ratios.append(_line(_thin(r["t"][:-1], stride), _thin(values, stride), r["name"], mode="markers", slot=r["slot"]))
+        ratios.append(_line(_thin(r["t"][:-1], stride), _thin(values, stride), r["name"], mode="markers", series=_series(r)))
     above = _exceeding_points(runs)
     if above:
         ratios.append(above)
     return _chart("localerror", _("Realised local error / δ"), ratios, "tᵢ", "‖LEᵢ‖ / δ", log_y=positive,
-                  hline={"y": 1, "label": _("local error = δ")})
+                  hline={"y": 1, "label": palette.PALETTE["delta"]["label"]})
+
+
+def _norms(dense_x: list[list[float]]) -> list[float]:
+    return [float(v) for v in np.linalg.norm(np.array(dense_x, dtype=float), axis=0)] if dense_x else []
 
 
 def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None) -> list[dict]:
     """A system strategy next to the fixed-step runs, RK45 and DOP853: norm, phase plane, step size and
-    local error (the fixed-step runs are thin dashed lines in the first two)."""
-    curves = [r for r in runs if not r.get("fixed")]
-    fixed = [r for r in runs if r.get("fixed")]
-    norm = [_line(r["t"], r["norm"], r["name"], slot=r["slot"]) for r in curves]
-    norm += [_fixed_curve(r, r["t"], r["norm"]) for r in fixed]
-    # SciPy takes few, long steps: joined by straight lines they would cut across the orbit, so only points.
-    phase = [_line(r["comps"][0], r["comps"][1], r["name"], slot=r["slot"],
-                   mode="lines+markers" if r["slot"] == 0 else "markers") for r in curves]
-    phase += [_fixed_curve(r, r["comps"][0], r["comps"][1]) for r in fixed]
+    local error. RK45 and DOP853 are continuous curves with their step points marked."""
+    norm, phase = [], []
+    for r in runs:
+        dense = r.get("dense_x") or []
+        norm += _solution_traces(r, r["t"], r["norm"], r.get("dense_t"), _norms(dense))
+        phase += _solution_traces(r, r["comps"][0], r["comps"][1], dense[0] if dense else None, dense[1] if dense else None)
     steps = [_step_line(r) for r in runs]
     return [
         _chart("norm", _("Norm of the numerical solution"), norm, "t", "‖X(t)‖"),
@@ -179,8 +210,11 @@ def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None
 def comparison_charts(runs: list[dict]) -> list[dict]:
     """A strategy next to the fixed-step runs, RK45 and DOP853. ``runs``: dicts with name, t, x, h, slot and
     ratio (realised local error / δ of every step); the strategy comes first. The solution is drawn
-    for all runs, the fixed steps as thin dashed lines."""
-    solution = [_fixed_curve(r, r["t"], r["x"]) if r.get("fixed") else _line(r["t"], r["x"], r["name"], slot=r["slot"]) for r in runs]
+    for all runs: RK45 and DOP853 as continuous curves with their step points marked."""
+    solution = []
+    for r in runs:
+        dense = r.get("dense_x") or []
+        solution += _solution_traces(r, r["t"], r["x"], r.get("dense_t"), dense[0] if dense else None)
     steps = [_step_line(r) for r in runs]
     return [
         _chart("solution", _("Numerical solution"), solution, "t", "x(t)"),

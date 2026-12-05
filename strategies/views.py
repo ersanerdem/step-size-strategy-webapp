@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 import sympy as sp
 from django.conf import settings
@@ -20,7 +20,7 @@ from django.views.generic import TemplateView
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from . import colab, services, usage
+from . import colab, palette, services, usage
 from .catalog import PROBLEMS_BY_SLUG, STRATEGIES, STRATEGIES_BY_KEY, Problem, strategy_for
 from .exports import rows_to_xlsx
 from .forms import ProblemForm, RegisterForm
@@ -61,7 +61,10 @@ class ProblemView(View):
     def get(self, request, *args, **kwargs):
         if request.GET.get("view") == "report":
             return self._report(request)
-        return self._render(request, ProblemForm(problem=self.problem))
+        form = ProblemForm(problem=self.problem)
+        if any(key in form.fields for key in request.GET):  # inputs in the address (not just ?example= or a tracking tag)
+            return self._shared(request)
+        return self._render(request, form)
 
     def _compute(self, form, example: dict | None = None):
         """``(result, payload)``, or ``None`` after adding the error to the form."""
@@ -99,6 +102,18 @@ class ProblemView(View):
             return self._render(request, form)  # the solver page with the errors
         usage.record("report", self.problem.slug, translation.get_language() or "")
         return self._render(request, form, computed[1], report_view=True, report_example=example)
+
+    def _shared(self, request):
+        """The solver page with the inputs of the address (``?<inputs>``, no ``view``) filled in and solved: the
+        form and the result always agree, also after a reload, a shared link or the back button from the report
+        (the page script keeps the address of the shown result in step with it)."""
+        form = ProblemForm(request.GET, problem=self.problem)
+        example = matching_preset(self.problem, request.GET, form.fields)
+        computed = self._compute(form, example) if form.is_valid() else None
+        if computed is None:
+            return self._render(request, form)  # the same page with the errors
+        usage.record("solve", self.problem.slug, translation.get_language() or "")
+        return self._render(request, form, computed[1])
 
     def post(self, request, *args, **kwargs):
         form = ProblemForm(request.POST, problem=self.problem)
@@ -154,6 +169,7 @@ class ProblemView(View):
             "result": result,
             "initialPreset": None,
             "reportView": report_view,
+            "palette": palette.PALETTE,
             "colabBlank": colab.BLANK_URL,
         }
         example = request.GET.get("example", "")
@@ -184,6 +200,9 @@ class ProblemView(View):
             "solver_text": text,
             "report_view": report_view,
             "report_example": report_example,
+            # "Back to the solver" from the report: the same inputs, solved again (without ``view=report``)
+            "back_url": request.path + ("?" + urlencode([(k, v) for k, v in request.GET.items() if k != "view"])
+                                        if report_view else ""),
         }
         return render(request, self.template_name, context)
 

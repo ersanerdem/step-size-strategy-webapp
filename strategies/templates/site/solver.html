@@ -11,7 +11,7 @@
     {# The report as a page of its own: printed with the button once charts and formulas are drawn. #}
     <div class="report-toolbar" id="report-toolbar">
       <div class="d-flex flex-wrap align-items-center gap-2">
-        <a class="btn btn-sm btn-outline-secondary" href="{{ request.path }}" id="report-back">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ back_url|default:request.path }}" id="report-back">
           <i class="bi bi-arrow-left" aria-hidden="true"></i> {% translate "Back to the solver" %}
         </a>
         <button type="button" class="btn btn-brand" id="report-print" disabled data-ready="{% translate 'Print / Save as PDF' %}">
@@ -246,7 +246,7 @@
               <div id="report-problem" class="mb-2"></div>
               <p class="mb-2"><span class="report-label">{% translate "Parameters" %}</span> <span id="report-params"></span></p>
               <h2 class="report-h">{% translate "Step size formula" %}</h2>
-              <div class="mb-2">\[ {{ strategy.formula_latex }} \]</div>
+              <div class="mb-2">\[ {{ strategy.formula_latex }} \]{% for extra in strategy.formula_extra %}\[ {{ extra }} \]{% endfor %}</div>
               <h2 class="report-h">{% translate "Summary" %}</h2>
             </header>
             <div class="alert alert-info d-none" role="status" id="result-notice"></div>

@@ -114,6 +114,7 @@ def _too_many(max_steps: int) -> ComputationError:
 
 REFERENCE_METHODS = ("RK45", "DOP853")
 REFERENCE_RTOL = 1e-13  # with atol = delta the per-step tolerance of solve_ivp is about delta
+DENSE_POINTS = 400  # the continuous curve of RK45 / DOP853 is drawn on a grid of this many points
 
 
 @dataclass
@@ -127,6 +128,18 @@ class ReferenceRun:
     nfev: int
     success: bool
     message: str
+    dense_t: list[float] = field(default_factory=list)  # DENSE_POINTS times over the interval, for a smooth curve
+    dense_x: list[list[float]] = field(default_factory=list)  # dense_x[j][k]: component j at dense_t[k]
+
+
+def _dense_curve(sol, t0: float, t_end: float) -> tuple[list[float], list[list[float]]]:
+    """The continuous solution of ``solve_ivp(..., dense_output=True)`` on a tight grid (the step
+    points alone, joined by straight lines, would cut across the curve: RK45 and DOP853 take long steps)."""
+    if getattr(sol, "sol", None) is None or not t_end > t0:  # a failed run without any step: the points are all there is
+        return [], []
+    grid = np.linspace(t0, t_end, DENSE_POINTS)
+    values = np.atleast_2d(sol.sol(grid))
+    return [float(v) for v in grid], [[float(v) for v in row] for row in values]
 
 
 def solve_reference(method: str, f: Callable, *, t0: float, x0: float, a: float, delta: float) -> ReferenceRun:
@@ -142,13 +155,14 @@ def solve_reference(method: str, f: Callable, *, t0: float, x0: float, a: float,
     def rhs(t, y):
         return [_scalar_value(f, t, y[0])]
 
-    sol = solve_ivp(rhs, (t0, t0 + a), [x0], method=method, atol=delta, rtol=REFERENCE_RTOL)
+    sol = solve_ivp(rhs, (t0, t0 + a), [x0], method=method, atol=delta, rtol=REFERENCE_RTOL, dense_output=True)
     t = [float(v) for v in sol.t]
     x = [float(v) for v in sol.y[0]]
     _check_finite(x)
+    dense_t, dense_x = _dense_curve(sol, t[0], t[-1])
     return ReferenceRun(
         method=method, t=t, x=x, h=[t[i + 1] - t[i] for i in range(len(t) - 1)],
-        nfev=int(sol.nfev), success=bool(sol.success), message=str(sol.message),
+        nfev=int(sol.nfev), success=bool(sol.success), message=str(sol.message), dense_t=dense_t, dense_x=dense_x,
     )
 
 
@@ -242,13 +256,14 @@ def solve_reference_system(method: str, F: Callable, *, t0: float, x0: Sequence[
             raise ComputationError(_("The function value is not finite at a computed point."))
         return value
 
-    sol = solve_ivp(rhs, (t0, t0 + a), list(x0), method=method, atol=atol, rtol=REFERENCE_RTOL)
+    sol = solve_ivp(rhs, (t0, t0 + a), list(x0), method=method, atol=atol, rtol=REFERENCE_RTOL, dense_output=True)
     t = [float(v) for v in sol.t]
     comps = [[float(v) for v in row] for row in sol.y]
     _check_finite(sol.y)
+    dense_t, dense_x = _dense_curve(sol, t[0], t[-1])
     return ReferenceRun(
         method=method, t=t, x=comps, h=[t[i + 1] - t[i] for i in range(len(t) - 1)],
-        nfev=int(sol.nfev), success=bool(sol.success), message=str(sol.message),
+        nfev=int(sol.nfev), success=bool(sol.success), message=str(sol.message), dense_t=dense_t, dense_x=dense_x,
     )
 
 

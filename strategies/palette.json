@@ -1,0 +1,17 @@
+{
+  "_note": "The one place that defines the colour, line style and marker of every series in every chart (site, PDF report, comparison table). Okabe-Ito colours, chosen to stay clear of the site's teal/green. Python (strategies/palette.py) and the page script (solver.js, via the page's JSON config) both read this file.",
+  "series": {
+    "strategy":        {"color": "#0072B2", "dash": "solid",    "width": 3,   "marker": "circle"},
+    "fixed_guarantee": {"color": "#E69F00", "dash": "dash",     "width": 2.5, "marker": "diamond"},
+    "fixed_steps":     {"color": "#CC79A7", "dash": "dashdot",  "width": 2.5, "marker": "triangle-up"},
+    "fixed_user":      {"color": "#D55E00", "dash": "dot",      "width": 2.5, "marker": "square"},
+    "rk45":            {"color": "#000000", "color_dark": "#F0F0F0", "dash": "solid",    "width": 1.5, "marker": "circle"},
+    "dop853":          {"color": "#56B4E9", "dash": "longdash", "width": 1.5, "marker": "square"},
+    "x1":              {"color": "#0072B2", "dash": "solid",    "width": 2.5, "marker": "circle"},
+    "x2":              {"color": "#D55E00", "dash": "dash",     "width": 2.5, "marker": "square"},
+    "x3":              {"color": "#CC79A7", "dash": "dot",      "width": 2.5, "marker": "diamond"},
+    "x4":              {"color": "#E69F00", "dash": "dashdot",  "width": 2.5, "marker": "triangle-up"}
+  },
+  "delta": {"color": "#555555", "dash": "dash", "width": 1, "label": "δ"},
+  "alert": {"color": "#d4271b", "color_dark": "#ff6b61"}
+}

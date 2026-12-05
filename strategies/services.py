@@ -12,7 +12,7 @@ from django.utils.formats import get_format, number_format
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from . import charts, numerics
+from . import charts, numerics, palette
 from .catalog import Problem
 from .forms import DEFAULT_METHODS, MAX_USER_STEPS
 from .numerics import ComputationError, ScalarResult, SystemResult
@@ -222,28 +222,31 @@ def _pmatrix(cells: list[list[str]]) -> str:
 
 
 def report_data(problem: Problem, data: dict) -> dict:
-    """The problem with the entered values (LaTeX) and the parameters, for the printed report."""
+    """The problem with the entered values (LaTeX) and the parameters, for the printed report. The problem comes in
+    two lines: the equation (``problem``) and its conditions (``conditions``: the initial value and the interval),
+    so that no line is wider than a phone's screen when the equation itself is short."""
     t0, t_end = _tex(data["t0"]), _tex(data["t0"] + data["a"])
     interval = rf"t \in [{t0},\, {t_end}]"
     if problem.family == "scalar":
-        latex = rf"x'(t) = {sp.latex(data['f'])},\quad x({t0}) = {_tex(data['x0'])},\quad {interval}"
+        latex = rf"x'(t) = {sp.latex(data['f'])}"
+        conditions = rf"x({t0}) = {_tex(data['x0'])},\quad {interval}"
     else:
         n = problem.n
         A = _pmatrix([[_tex(data[f"a{i}{j}"]) for j in range(1, n + 1)] for i in range(1, n + 1)])
         X0 = _pmatrix([[_tex(data[f"x{i}1"])] for i in range(1, n + 1)])
         names = _pmatrix([[name] for name in numerics.STATE_SYMBOL_NAMES[:n]])
         if problem.family == "linear":
-            latex = rf"X' = A\,X,\quad A = {A},\quad X = {names},\quad X({t0}) = {X0},\quad {interval}"
+            latex = rf"X' = A\,X,\quad A = {A},\quad X = {names}"
         else:
             phi = _pmatrix([[sp.latex(data[f"fi{i}"])] for i in range(n)])
-            latex = (rf"X' = A\,X + \varphi(t, X),\quad A = {A},\quad \varphi = {phi},\quad X = {names},"
-                     rf"\quad X({t0}) = {X0},\quad {interval}")
+            latex = rf"X' = A\,X + \varphi(t, X),\quad A = {A},\quad \varphi = {phi},\quad X = {names}"
+        conditions = rf"X({t0}) = {X0},\quad {interval}"
     params = [["a", _tex(data["a"])], ["b", _tex(data["b"])], ["h^{*}", _tex(data["hp"])]]
     if problem.family != "scalar" or problem.method in ("error", "taylor"):
         params.append([r"\delta_{L}", _tex(data["d"])])
     if problem.method == "taylor":
         params.append(["k", str(data["k"])])
-    return {"problem": latex, "params": params}
+    return {"problem": latex, "conditions": conditions, "params": params}
 
 
 def summary(problem: Problem, result, data: dict, elapsed: float) -> list[dict]:
@@ -345,8 +348,10 @@ FIXED_MAX_STEPS = 20000  # a fixed step as small as the smallest step of the str
 # Slots of the series (colour and line style in the charts): the strategy first, SciPy's methods keep
 # theirs, the two fixed-step runs follow.
 SLOT_STRATEGY, SLOT_RK45, SLOT_DOP853, SLOT_FIXED_GUARANTEE, SLOT_FIXED_STEPS, SLOT_FIXED_USER = 0, 1, 2, 3, 4, 5
-# line style of a fixed-step series (dashes, so that it can be told from the strategy without colour)
-FIXED_DASH = {SLOT_FIXED_GUARANTEE: "dash", SLOT_FIXED_STEPS: "dot", SLOT_FIXED_USER: "dashdot"}
+
+
+# the checkbox ("Methods to compare") of every row of the comparison, by slot; the strategy has none
+METHOD_OF_SLOT = {SLOT_RK45: "m_r", SLOT_DOP853: "m_d", SLOT_FIXED_GUARANTEE: "m_g", SLOT_FIXED_STEPS: "m_s", SLOT_FIXED_USER: "m_u"}
 
 
 def _h_text(h: float) -> str:
@@ -411,7 +416,7 @@ def _fixed_runs(problem: Problem, data: dict, result) -> tuple[list[dict], list[
             continue
         seconds = time.perf_counter() - start
         run = {
-            "name": name, "t": fixed.t.tolist(), "h": fixed.h.tolist(), "h_fixed": h, "slot": slot, "dash": FIXED_DASH[slot],
+            "name": name, "t": fixed.t.tolist(), "h": fixed.h.tolist(), "h_fixed": h, "slot": slot,
             "evals": len(fixed.h) * per_step, "seconds": seconds, "message": "", "fixed": True,
         }
         if problem.family == "scalar":
@@ -500,6 +505,7 @@ def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: floa
         ref = numerics.solve_reference(method, f, t0=data["t0"], x0=data["x0"], a=data["a"], delta=delta)
         runs.append({
             "name": method, "t": ref.t, "x": ref.x, "h": ref.h, "evals": ref.nfev, "slot": slot,
+            "dense_t": ref.dense_t, "dense_x": ref.dense_x,
             "seconds": time.perf_counter() - start, "message": "" if ref.success else ref.message,
         })
     for item in runs:
@@ -525,6 +531,8 @@ def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str,
             for item in runs
         ],
         "slots": [item["slot"] for item in runs],
+        "series": [palette.series_for_slot(item["slot"]) for item in runs],  # the colour key of every row
+        "methods": [METHOD_OF_SLOT[item["slot"]] for item in runs if item["slot"] in METHOD_OF_SLOT],  # what the rows contain
         "highlight": highlight,
         "summary": fixed_step_summary(problem, data, runs),
         "note": _("Evaluations: of f and its derivatives. LE: local error; Max. LE / δ: the largest local error of a "
@@ -573,6 +581,7 @@ def system_comparison(problem: Problem, result: SystemResult, data: dict, elapse
                                               a=data["a"], atol=delta / math.sqrt(n))
         runs.append({
             "name": method, "t": ref.t, "comps": ref.x, "h": ref.h, "evals": ref.nfev, "slot": slot,
+            "dense_t": ref.dense_t, "dense_x": ref.dense_x,
             "seconds": time.perf_counter() - start, "message": "" if ref.success else ref.message,
         })
     for item in runs:

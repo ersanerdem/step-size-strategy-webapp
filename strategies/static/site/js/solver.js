@@ -124,14 +124,21 @@
 
   /* ------------------------------------------------------------------ charts */
 
-  /* Series colours by slot (the server gives every trace a slot: 0 = the strategy, 1 = RK45,
-     2 = DOP853, or x1..x4 for systems). Checked for colour-blind separation and contrast on the
-     card surface, separately for the light and the dark theme. Line style and marker shape also
-     follow the slot, so the series stay distinguishable without colour. */
-  var SERIES = {
-    light: ["#138a72", "#257de0", "#e0621f", "#8a5a00", "#7a3fb0", "#5f6b7a"],
-    dark: ["#22a886", "#338ced", "#e76624", "#dc6cbc", "#b48cf0", "#c2cad3"]
-  };
+  /* Colour, line style, width and marker of every series come from one file (strategies/palette.json, handed
+     over in the page's JSON config as config.palette); nothing is written twice. The server names the series
+     of every trace (strategy, rk45, fixed_guarantee ...). Okabe-Ito colours, so they stay apart for
+     colour-blind readers, and none is near the teal of the site. Line style and marker follow the series too,
+     so they can be told apart without colour. */
+  var PALETTE = config.palette || { series: {}, delta: {}, alert: {} };
+
+  function seriesStyle(name, light) {
+    var style = PALETTE.series[name] || PALETTE.series.strategy || { color: "#777777", dash: "solid", width: 2.5, marker: "circle" };
+    var dark = !light && document.documentElement.getAttribute("data-bs-theme") === "dark";
+    return {
+      color: dark && style.color_dark ? style.color_dark : style.color,
+      dash: style.dash || "solid", width: style.width || 2.5, marker: style.marker || "circle"
+    };
+  }
 
   /* light = true: the light colours whatever the theme (downloaded images go into papers). */
   function chartColors(light) {
@@ -142,28 +149,37 @@
       surface: dark ? "#161d26" : "#ffffff",
       grid: dark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)",
       zero: dark ? "rgba(255,255,255,0.25)" : "rgba(15,23,42,0.25)",
-      series: dark ? SERIES.dark : SERIES.light,
-      alert: dark ? "#ff6b61" : "#d4271b" /* steps whose local error is above δ */
+      alert: (dark && PALETTE.alert.color_dark) || PALETTE.alert.color || "#d4271b" /* steps whose local error is above δ */
     };
   }
 
-  function seriesColor(slot, light) {
-    var list = chartColors(light).series;
-    return list[(slot || 0) % list.length];
+  function seriesColor(name, light) {
+    return seriesStyle(name, light).color;
   }
 
   var SCREEN_CHART_WIDTH = 640; /* px; assumed width of a chart on the page, to count the lines of its legend */
+
+  /* the real width of the charts on the page (they are narrower beside the form), to count the lines of a legend */
+  function screenChartWidth() {
+    return (els.charts && els.charts.clientWidth) || SCREEN_CHART_WIDTH;
+  }
   var MAX_MARKED_POINTS = 50; /* a series with more points than this is a thin line, without markers */
+
+  /* the δ reference line: thin, dashed, in the palette's grey; it has its own entry ("δ") in the legend */
+  function deltaStyle() {
+    var d = PALETTE.delta || {};
+    return { color: d.color || "#555555", dash: d.dash || "dash", width: d.width || 1, label: d.label || "δ" };
+  }
 
   function styledTraces(chart, light) {
     var c = chartColors(light);
-    return (chart.traces || []).map(function (trace, index) {
+    var drawn = (chart.traces || []).map(function (trace) {
       var copy = {};
       Object.keys(trace).forEach(function (key) {
-        if (key !== "slot" && key !== "dash" && key !== "symbol" && key !== "flag" && key !== "thin") { copy[key] = trace[key]; }
+        if (key !== "series" && key !== "flag" && key !== "thin") { copy[key] = trace[key]; }
       });
       if (trace.type === "scatter3d") {
-        copy.line = { color: seriesColor(trace.slot, light), width: 4 };
+        copy.line = { color: seriesColor(trace.series, light), width: 4 };
         return copy;
       }
       if (trace.flag === "exceed") { /* the steps above δ: red crosses, however many there are */
@@ -171,29 +187,44 @@
         copy.marker = { color: c.alert, size: 7, symbol: "x", line: { color: c.alert, width: 2 } };
         return copy;
       }
-      var slot = trace.slot === undefined ? index : trace.slot;
-      var color = seriesColor(slot, light);
+      var style = seriesStyle(trace.series, light);
       var onlyMarkers = (trace.mode || "") === "markers";
       var many = (trace.x || []).length > MAX_MARKED_POINTS;
       if (many) { copy.mode = "lines"; }
-      if (trace.thin) { copy.mode = "lines"; } /* a fixed-step curve: thin and dashed, without markers */
-      copy.line = { color: color, width: many || trace.thin ? 1.2 : 2, dash: trace.dash || "solid" };
+      if (trace.thin) { copy.mode = "lines"; } /* a curve without markers: a fixed step, SciPy's continuous curve */
+      copy.line = { color: style.color, width: style.width, dash: style.dash };
       copy.marker = {
-        color: color, size: onlyMarkers ? 8 : 6, symbol: trace.symbol || "circle",
+        color: style.color, size: onlyMarkers ? 8 : 6, symbol: style.marker,
         line: { color: c.surface, width: 1 }
       };
       return copy;
     });
+    if (chart.hline) {
+      /* an empty trace that only gives the line its legend entry; first in the list, so the strategy stays last */
+      var d = deltaStyle();
+      drawn.unshift({
+        type: "scatter", mode: "lines", x: [null], y: [null], name: chart.hline.label || d.label, hoverinfo: "skip",
+        legendrank: 2000, line: { color: d.color, width: d.width, dash: d.dash }
+      });
+    }
+    return drawn;
   }
 
   /* The legend of a chart with many series (the comparison has up to six) wraps onto several lines;
      every extra line needs LEGEND_ROW px more above the plot, or the plot shrinks to a strip. */
   var LEGEND_ROW = 22;
 
+  /* the traces that have an entry in the legend (the step points of a curve share the curve's; δ has its own) */
+  function legendTraces(chart) {
+    var list = (chart.traces || []).filter(function (trace) { return trace.showlegend !== false; });
+    if (chart.hline) { list.push({ name: chart.hline.label }); }
+    return list;
+  }
+
   function legendRows(chart, width) {
     var rows = 1, used = 0, limit = width - 80;
-    (chart.traces || []).forEach(function (trace) {
-      var w = 44 + 5.9 * String(trace.name || "").length; /* marker + text + gap */
+    legendTraces(chart).forEach(function (trace) {
+      var w = 44 + 6.3 * String(trace.name || "").length; /* marker + text + gap */
       if (used > 0 && used + w > limit) { rows += 1; used = 0; }
       used += w;
     });
@@ -202,13 +233,13 @@
 
   function chartHeight(chart, base, width, sideLegend) {
     if (sideLegend) { return base; }
-    return (chart.traces || []).length > 1 ? base + LEGEND_ROW * (legendRows(chart, width) - 1) : base;
+    return legendTraces(chart).length > 1 ? base + LEGEND_ROW * (legendRows(chart, width) - 1) : base;
   }
 
   /* In the report (images of a fixed width) a chart with many series keeps its legend in a column on the
      right: a legend of three lines above the plot would squeeze the plot into a strip. */
   function sideLegendFor(chart, reportWidth) {
-    return !!reportWidth && (chart.traces || []).length > 3;
+    return !!reportWidth && legendTraces(chart).length > 3;
   }
 
   function chartLayout(chart, light, width) {
@@ -227,30 +258,23 @@
       font: { color: c.font, family: "Inter, system-ui, sans-serif" },
       margin: { l: 60, r: 20, t: 48, b: 48 },
       hovermode: "closest",
-      legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom", font: { color: c.font, size: 11 } },
-      colorway: c.series
+      legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom", font: { color: c.font, size: 11 } }
     };
     if (sideLegendFor(chart, width)) {
       var longest = 0;
-      (chart.traces || []).forEach(function (trace) { longest = Math.max(longest, String(trace.name || "").length); });
+      legendTraces(chart).forEach(function (trace) { longest = Math.max(longest, String(trace.name || "").length); });
       layout.legend = { orientation: "v", x: 1.02, xanchor: "left", y: 1, yanchor: "top", font: { color: c.font, size: 11 } };
       layout.margin.r = Math.round(40 + 5.9 * longest);
-    } else if ((chart.traces || []).length > 1) {
-      layout.margin.t = 48 + LEGEND_ROW * legendRows(chart, width || SCREEN_CHART_WIDTH); /* room for the legend under the title */
+    } else if (legendTraces(chart).length > 1) {
+      layout.margin.t = 48 + LEGEND_ROW * legendRows(chart, width || screenChartWidth()); /* room for the legend under the title */
       layout.title.y = 0.97;
       layout.title.yanchor = "top";
     }
     if (chart.hline) {
+      var d = deltaStyle();
       layout.shapes = [{
         type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: chart.hline.y, y1: chart.hline.y,
-        line: { color: c.muted, width: 1.5, dash: "longdash" }, layer: "below"
-      }];
-      /* at the right end, inside the plot (the tick labels are on the left), on a patch of the page colour so
-         that no marker or line runs through the text */
-      layout.annotations = [{
-        xref: "paper", x: 1, xanchor: "right", yref: "y", y: chart.hline.y, yanchor: "top", yshift: -2,
-        text: chart.hline.label, showarrow: false, font: { size: 12, color: c.muted },
-        bgcolor: c.surface, opacity: 0.9, borderpad: 1
+        line: { color: d.color, width: d.width, dash: d.dash }, layer: "below"
       }];
     }
     if (chart.scene) {
@@ -396,7 +420,7 @@
       var div = document.createElement("div");
       div.className = "chart";
       div.id = "chart-" + chart.id;
-      if (chartHeight(chart, 360, SCREEN_CHART_WIDTH) > 360) { div.style.height = chartHeight(chart, 360, SCREEN_CHART_WIDTH) + "px"; }
+      if (chartHeight(chart, 360, screenChartWidth()) > 360) { div.style.height = chartHeight(chart, 360, screenChartWidth()) + "px"; }
       block.appendChild(div);
       els.charts.appendChild(block);
       window.Plotly.newPlot(div, styledTraces(chart), chartLayout(chart), plotConfig(chart));
@@ -540,8 +564,7 @@
     head.appendChild(tr);
     var highlighted = (table.highlight || []).map(function (pair) { return pair[0] + ":" + pair[1]; });
     table.rows.forEach(function (row, rowIndex) {
-      var slot = (table.slots || [])[rowIndex];
-      if (slot === undefined) { slot = rowIndex; }
+      var series = (table.series || [])[rowIndex];
       var line = document.createElement("tr");
       row.forEach(function (value, index) {
         var cell = document.createElement(index === 0 ? "th" : "td");
@@ -549,8 +572,8 @@
           cell.scope = "row";
           var swatch = document.createElement("span");
           swatch.className = "series-swatch";
-          swatch.setAttribute("data-slot", String(slot));
-          swatch.style.backgroundColor = seriesColor(slot);
+          swatch.setAttribute("data-series", series || "strategy");
+          swatch.style.backgroundColor = seriesColor(series);
           cell.appendChild(swatch);
           cell.appendChild(document.createTextNode(value));
         } else {
@@ -574,12 +597,26 @@
     els.compareNotes.textContent = notes.join(" ");
     els.compareNotes.classList.toggle("d-none", notes.length === 0);
     els.compare.classList.remove("d-none");
+    syncMethodBoxes(table.methods);
+  }
+
+  /* "Methods to compare" shows what the table really contains: a method that has a row is ticked, one that has none
+     (not chosen, or left out because it needed too many steps) is not. "My own h" can only be ticked with a step. */
+  function syncMethodBoxes(methods) {
+    if (!methods || config.reportView) { return; }
+    ["m_g", "m_s", "m_u", "m_r", "m_d"].forEach(function (name) {
+      var box = field(name);
+      if (!box) { return; }
+      box.checked = methods.indexOf(name) >= 0;
+    });
+    var hu = field("hu"), own = field("m_u");
+    if (hu && own) { own.disabled = hu.value.trim() === ""; }
   }
 
   function recolorSwatches() {
     if (!els.compare) { return; }
     Array.prototype.forEach.call(els.compare.querySelectorAll(".series-swatch"), function (swatch) {
-      swatch.style.backgroundColor = seriesColor(Number(swatch.getAttribute("data-slot")));
+      swatch.style.backgroundColor = seriesColor(swatch.getAttribute("data-series"));
     });
   }
 
@@ -596,7 +633,9 @@
     if (els.reportButton) { els.reportButton.classList.toggle("d-none", !report); }
     if (els.csvButton) { els.csvButton.classList.toggle("d-none", !state.rows.length); }
     if (!report || !els.reportProblem) { return; }
-    els.reportProblem.textContent = "\\[" + report.problem + "\\]";
+    /* the equation and its conditions are two displays: a phone's screen holds neither the two together nor (for
+       a system) the matrices; each one scrolls inside its own box instead of widening the page */
+    els.reportProblem.textContent = "\\[" + report.problem + "\\]" + (report.conditions ? "\\[" + report.conditions + "\\]" : "");
     els.reportParams.textContent = report.params.map(function (p) {
       return "\\(" + p[0] + " = " + p[1] + "\\)";
     }).join(",  ");
@@ -705,6 +744,15 @@
     });
     params.set("view", "report");
     return params.toString();
+  }
+
+  /* The address shows the inputs of the result on the page (same as the report's, without view=report): a reload,
+     a shared link and the back button from the report bring back the form and the result as they were. */
+  function keepAddress(data) {
+    if (!window.history || !window.history.replaceState) { return; }
+    var params = new URLSearchParams(reportQuery(data));
+    params.delete("view");
+    try { window.history.replaceState(null, "", window.location.pathname + "?" + params.toString()); } catch (e) { /* e.g. a sandboxed frame */ }
   }
 
   if (els.reportButton) {
@@ -910,6 +958,7 @@
     }).then(function (payload) {
       if (payload.ok) {
         state.query = reportQuery(data);
+        keepAddress(data);
         renderResult(payload);
         if (window.matchMedia("(max-width: 1199.98px)").matches) {
           els.results.scrollIntoView({ behavior: "smooth", block: "start" });
