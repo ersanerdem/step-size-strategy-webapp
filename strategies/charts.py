@@ -29,10 +29,10 @@ DASHES = ("solid", "dash", "dot", "dashdot")
 SYMBOLS = ("circle", "square", "diamond", "triangle-up")
 
 
-def _line(x, y, name: str, *, mode: str = "lines+markers", slot: int = 0) -> dict:
+def _line(x, y, name: str, *, mode: str = "lines+markers", slot: int = 0, dash: str | None = None) -> dict:
     return {
         "type": "scatter", "mode": mode, "x": list(x), "y": list(y), "name": name,
-        "slot": slot, "dash": DASHES[slot % len(DASHES)], "symbol": SYMBOLS[slot % len(SYMBOLS)],
+        "slot": slot, "dash": dash or DASHES[slot % len(DASHES)], "symbol": SYMBOLS[slot % len(SYMBOLS)],
     }
 
 
@@ -102,24 +102,54 @@ def system_charts(result: SystemResult, *, with_local_error: bool, meanings: lis
     return charts
 
 
+def _step_line(run: dict) -> dict:
+    """The step sizes of a run. A fixed step is one value: a horizontal dashed line across the interval."""
+    if run.get("fixed"):
+        return _line([run["t"][0], run["t"][-1]], [run["h_fixed"]] * 2, run["name"], mode="lines", slot=run["slot"],
+                     dash="dash")
+    return _line(run["t"][:-1], run["h"], run["name"], slot=run["slot"])
+
+
+def _exceeding_points(runs: list[dict]) -> dict | None:
+    """The steps whose realised local error is above δ, of all runs, as red markers (``flag``: the page
+    draws them red whatever the slot); ``None`` when no step is above δ."""
+    x, y, names = [], [], []
+    for run in runs:
+        for t, v in zip(run["t"][:-1], run["ratio"]):
+            if v > 1.0:
+                x.append(t)
+                y.append(v)
+                names.append(run["name"])
+    if not x:
+        return None
+    trace = _line(x, y, _("Local error above δ"), mode="markers")
+    trace.update({"flag": "exceed", "text": names, "hovertemplate": "%{text}<br>t = %{x}<br>‖LE‖ / δ = %{y:.4g}<extra></extra>"})
+    return trace
+
+
 def _ratio_chart(runs: list[dict]) -> dict:
     ratios = []
     positive = True
-    for i, r in enumerate(runs):
+    for r in runs:
         values = [v if v > 0 else None for v in r["ratio"]]  # an exact step cannot be shown on a log axis
         positive = positive and any(v is not None for v in values)
-        ratios.append(_line(r["t"][:-1], values, r["name"], mode="markers", slot=i))
+        ratios.append(_line(r["t"][:-1], values, r["name"], mode="markers", slot=r["slot"]))
+    above = _exceeding_points(runs)
+    if above:
+        ratios.append(above)
     return _chart("localerror", _("Realised local error / δ"), ratios, "tᵢ", "‖LEᵢ‖ / δ", log_y=positive,
                   hline={"y": 1, "label": _("local error = δ")})
 
 
 def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None) -> list[dict]:
-    """A system strategy next to RK45 and DOP853: norm, phase plane, step size and local error."""
-    norm = [_line(r["t"], r["norm"], r["name"], slot=i) for i, r in enumerate(runs)]
+    """A system strategy next to the fixed-step runs, RK45 and DOP853: norm, phase plane, step size and
+    local error (the fixed-step runs only in the last two: they are about the steps, not the curve)."""
+    curves = [r for r in runs if not r.get("fixed")]
+    norm = [_line(r["t"], r["norm"], r["name"], slot=r["slot"]) for r in curves]
     # SciPy takes few, long steps: joined by straight lines they would cut across the orbit, so only points.
-    phase = [_line(r["comps"][0], r["comps"][1], r["name"], slot=i, mode="lines+markers" if i == 0 else "markers")
-             for i, r in enumerate(runs)]
-    steps = [_line(r["t"][:-1], r["h"], r["name"], slot=i) for i, r in enumerate(runs)]
+    phase = [_line(r["comps"][0], r["comps"][1], r["name"], slot=r["slot"],
+                   mode="lines+markers" if r["slot"] == 0 else "markers") for r in curves]
+    steps = [_step_line(r) for r in runs]
     return [
         _chart("norm", _("Norm of the numerical solution"), norm, "t", "‖X(t)‖"),
         _chart("phase", _("Phase plane"), phase, component_label(0, meanings), component_label(1, meanings)),
@@ -129,10 +159,11 @@ def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None
 
 
 def comparison_charts(runs: list[dict]) -> list[dict]:
-    """A strategy next to RK45 and DOP853. ``runs``: dicts with name, t, x, h and ratio
-    (realised local error / δ of every step); the strategy comes first."""
-    solution = [_line(r["t"], r["x"], r["name"], slot=i) for i, r in enumerate(runs)]
-    steps = [_line(r["t"][:-1], r["h"], r["name"], slot=i) for i, r in enumerate(runs)]
+    """A strategy next to the fixed-step runs, RK45 and DOP853. ``runs``: dicts with name, t, x, h, slot and
+    ratio (realised local error / δ of every step); the strategy comes first. The solution is drawn
+    for the strategy and SciPy's methods only (a fixed step with the same guarantee lies on top of it)."""
+    solution = [_line(r["t"], r["x"], r["name"], slot=r["slot"]) for r in runs if not r.get("fixed")]
+    steps = [_step_line(r) for r in runs]
     return [
         _chart("solution", _("Numerical solution"), solution, "t", "x(t)"),
         _chart("stepsize", _("Step size"), steps, "tᵢ", "hᵢ",

@@ -132,7 +132,8 @@ class ProblemView(View):
     def _notebook(self, form, example: dict | None) -> HttpResponse:
         """The code of the entered problem as a ready-to-open notebook (``.ipynb``, plain JSON)."""
         code = services.python_code(self.problem, form.cleaned_data,
-                                    legacy=getattr(settings, "STEPSIZE_LEGACY_NUMERICS", False))
+                                    legacy=getattr(settings, "STEPSIZE_LEGACY_NUMERICS", False),
+                                    compare=bool(form.cleaned_data.get("cmp")))
         notebook = colab.problem_notebook(self.problem, code, example["title"] if example else None)
         usage.record("notebook", self.problem.slug, translation.get_language() or "")
         response = HttpResponse(json.dumps(notebook, ensure_ascii=False, indent=1),

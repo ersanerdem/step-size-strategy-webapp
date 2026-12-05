@@ -95,6 +95,9 @@ def examples_notebook() -> dict:
                 "Sitedeki ([stepsizestrategies.pythonanywhere.com](https://stepsizestrategies.pythonanywhere.com)) "
                 "her hazır örneğin \"Python kodu\" kutusu, her strateji için burada bir hücre olarak durur. "
                 "Hücreler sitedeki kodla birebir aynıdır; çalıştırınca sitedeki sayıları verir.\n\n"
+                "Hata sınırı δ olan stratejilerin hücrelerinde, stratejinin altında aynı yöntemin sabit adımlı "
+                "karşılaştırması da bulunur: stratejinin en küçük adımıyla (aynı garanti) ve strateji kadar adımla "
+                "(`sss.baselines`, paket 0.2.1 ve sonrası).\n\n"
                 "Bir hücrenin altındaki `sol.plot()` çizimi çözümü ve adım uzunluklarını gösterir. "
                 "Kendi problemini denemek için siteden \"Colab'da dene\" düğmesini kullan.",
                 "giris",
@@ -109,7 +112,7 @@ def examples_notebook() -> dict:
             for preset in presets_for(problem):
                 cid = cell_id(problem, preset["id"])
                 cells.append(markdown_cell(f"**{preset['title']}**\n\n{preset['description']}", f"aciklama-{cid}"))
-                code = services.python_code(problem, preset_data(problem, preset), legacy=False)
+                code = services.python_code(problem, preset_data(problem, preset), legacy=False, compare=True)
                 cells.append(code_cell(code_cell_source(code), cid))
     return notebook(cells, EXAMPLES_FILE)
 

@@ -66,6 +66,7 @@ class ScalarResult:
     h: list[float] = field(default_factory=list)  # h_0 ... h_{n-1}
     bound: list[float] = field(default_factory=list)  # Taylor only: local error bound of every step
     stopped_by_hp: bool = False
+    solution: object = None  # the package's Solution (the fixed-step comparison starts from it)
 
 
 @dataclass
@@ -80,6 +81,7 @@ class SystemResult:
     comps: list[list[float]] = field(default_factory=list)  # comps[j][i], n_steps + 1 values
     local_error: list[float] = field(default_factory=list)  # linear systems only
     stopped_by_hp: bool = False
+    solution: object = None  # the package's Solution (the fixed-step comparison starts from it)
 
 
 # --------------------------------------------------------------------------- helpers

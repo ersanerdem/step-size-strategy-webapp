@@ -3,4 +3,4 @@ numpy>=2.0
 scipy>=1.13
 sympy>=1.13
 openpyxl>=3.1
-stepsize-strategies>=0.2,<0.3
+stepsize-strategies>=0.2.1,<0.3

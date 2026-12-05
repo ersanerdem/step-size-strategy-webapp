@@ -8,7 +8,9 @@ import time
 import numpy as np
 import stepsize_strategies as sss
 import sympy as sp
+from django.utils.formats import number_format
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from . import charts, numerics
 from .catalog import Problem
@@ -57,7 +59,7 @@ def _scalar_result(sol: sss.Solution) -> ScalarResult:
     bound = [] if sol.error_bound is None else sol.error_bound.tolist()
     for row, value in zip(rows, bound):
         row["Bi"] = value
-    return ScalarResult(rows=rows, t=t, x=x, h=h, bound=bound, stopped_by_hp=sol.stopped_by_h_min)
+    return ScalarResult(rows=rows, t=t, x=x, h=h, bound=bound, stopped_by_hp=sol.stopped_by_h_min, solution=sol)
 
 
 def _system_result(sol: sss.Solution) -> SystemResult:
@@ -74,7 +76,7 @@ def _system_result(sol: sss.Solution) -> SystemResult:
             row[f"x{j + 1}ti"] = comps[j][i]
         rows.append(row)
     return SystemResult(n=n, rows=rows, t=t, h=h, norm=norm, comps=comps, local_error=local_error,
-                        stopped_by_hp=sol.stopped_by_h_min)
+                        stopped_by_hp=sol.stopped_by_h_min, solution=sol)
 
 
 def solve(problem: Problem, data: dict, *, legacy: bool, max_steps: int) -> ScalarResult | SystemResult:
@@ -100,9 +102,10 @@ def _py_number(value: float) -> str:
     return repr(value)
 
 
-def python_code(problem: Problem, data: dict, *, legacy: bool) -> str:
+def python_code(problem: Problem, data: dict, *, legacy: bool, compare: bool = False) -> str:
     """Python code that solves the same problem with the stepsize-strategies package and gives
-    exactly the numbers shown on the page."""
+    exactly the numbers shown on the page. ``compare`` adds the fixed-step comparison of the page
+    after the code of the strategy, which stays word for word the same."""
     lines = ["# pip install stepsize-strategies", "import stepsize_strategies as sss", ""]
     params = [("a", data["a"]), ("b", data["b"])]
     if problem.family != "scalar" or problem.method in ("error", "taylor"):
@@ -141,7 +144,31 @@ def python_code(problem: Problem, data: dict, *, legacy: bool) -> str:
         "# sol.t, sol.x, sol.h: time points, solution, step sizes",
         "# sol.plot()          # needs matplotlib",
     ]
+    if compare and supports_comparison(problem):
+        lines += ["", *_fixed_step_code(problem, data)]
     return "\n".join(lines) + "\n"
+
+
+def _fixed_step_code(problem: Problem, data: dict) -> list[str]:
+    """The lines that run the two fixed-step methods of the comparison table with the package."""
+    t0 = _py_number(data["t0"])
+    if problem.family == "scalar":
+        head = f'"{data["f"]}", x0={_py_number(data["x0"])}'
+        if problem.method == "taylor":
+            call = f"sss.baselines.taylor({head}, order={data['k']}, "
+        else:
+            call = f"sss.baselines.euler({head}, "
+    else:
+        call = "sss.baselines.euler(" + ("A=A, phi=phi, x0=x0, " if problem.family == "nonlinear" else "A=A, x0=x0, ")
+    tail = f"a=span, t0={t0}, max_steps={FIXED_MAX_STEPS}"
+    return [
+        "# Fixed-step comparison: the same method with one constant step (needs stepsize-strategies 0.2.1 or newer)",
+        f"span = sol.t[-1] - {t0}",
+        "h_safe = sss.baselines.guaranteed_fixed_step(sol)  # smallest step of the strategy, last step left out",
+        f"same_guarantee = {call}{tail}, h=h_safe)",
+        f"same_steps = {call}{tail}, h=span / sol.steps)",
+        "print(sol.steps, same_guarantee.steps, same_steps.steps)  # steps: strategy, same guarantee, same number of steps",
+    ]
 
 
 def _fmt(value: float) -> str:
@@ -287,20 +314,126 @@ def _strategy_evaluations(problem: Problem, data: dict, steps: int) -> int:
     return steps * (1 + grid)
 
 
+FIXED_MAX_STEPS = 20000  # a fixed step as small as the smallest step of the strategy can need many steps
+# Slots of the series (colour and line style in the charts): the strategy first, SciPy's methods keep
+# theirs, the two fixed-step runs follow.
+SLOT_STRATEGY, SLOT_RK45, SLOT_DOP853, SLOT_FIXED_GUARANTEE, SLOT_FIXED_STEPS = 0, 1, 2, 3, 4
+
+
+def _method_name(problem: Problem, data: dict) -> str:
+    """The method of the strategy, as the fixed-step rows name it: ``Euler`` or ``Taylor k = 3``."""
+    return _("Taylor k = %(k)d") % {"k": data["k"]} if problem.method == "taylor" else "Euler"
+
+
+def _fixed_baseline(problem: Problem, data: dict, h: float, span: float) -> sss.Solution:
+    """The fixed-step counterpart of the strategy (``sss.baselines``) with the step ``h`` over ``span``."""
+    common = dict(a=span, h=h, t0=data["t0"], max_steps=FIXED_MAX_STEPS)
+    if problem.family == "scalar":
+        if problem.method == "taylor":
+            return sss.baselines.taylor(data["f"], order=data["k"], x0=data["x0"], **common)
+        return sss.baselines.euler(data["f"], x0=data["x0"], **common)
+    n = problem.n
+    matrix = [[data[f"a{i}{j}"] for j in range(1, n + 1)] for i in range(1, n + 1)]
+    start = [data[f"x{i}1"] for i in range(1, n + 1)]
+    phi = [data[f"fi{i}"] for i in range(n)] if problem.family == "nonlinear" else None
+    return sss.baselines.euler(A=matrix, phi=phi, x0=start, **common)
+
+
+def _fixed_runs(problem: Problem, data: dict, result) -> tuple[list[dict], list[str]]:
+    """The two fixed-step runs of the comparison: with the step that gives the strategy's own guarantee
+    (its smallest step) and with as many steps as the strategy took. Returns ``(runs, notes)``; a run
+    that cannot be made (too many steps ...) is left out and named in the notes."""
+    steps = len(result.h)
+    span = result.t[-1] - data["t0"]  # what the strategy covered (all of [t0, t0 + a] unless h* stopped it)
+    per_step = data["k"] if problem.method == "taylor" else 1  # evaluations of f or of its derivatives
+    labels = {"method": _method_name(problem, data)}
+    specs = [
+        (_("Fixed step %(method)s (same guarantee)") % labels, SLOT_FIXED_GUARANTEE,
+         sss.baselines.guaranteed_fixed_step(result.solution)),
+        (_("Fixed step %(method)s (same number of steps)") % labels, SLOT_FIXED_STEPS, span / steps),
+    ]
+    runs, notes = [], []
+    for name, slot, h in specs:
+        start = time.perf_counter()
+        try:
+            fixed = _fixed_baseline(problem, data, h, span)
+        except sss.ComputationError as exc:
+            notes.append(name + ": " + str(_site_error(exc, FIXED_MAX_STEPS)))
+            continue
+        seconds = time.perf_counter() - start
+        run = {
+            "name": name, "t": fixed.t.tolist(), "h": fixed.h.tolist(), "h_fixed": h, "slot": slot,
+            "evals": len(fixed.h) * per_step, "seconds": seconds, "message": "", "fixed": True,
+        }
+        if problem.family == "scalar":
+            run["x"] = fixed.x.tolist()
+        else:
+            run["comps"] = fixed.x.T.tolist()
+        runs.append(run)
+    return runs, notes
+
+
+def _percent(value: float) -> str:
+    return number_format(round(value, 1), decimal_pos=1)
+
+
+def fixed_step_summary(problem: Problem, data: dict, runs: list[dict]) -> str:
+    """One honest sentence under the table: the fixed step that gives the same guarantee against the
+    strategy's steps, and what the same number of steps does. Without a gain it says so."""
+    strategy = runs[0]
+    steps = len(strategy["h"])
+    guarantee = next((r for r in runs if r.get("slot") == SLOT_FIXED_GUARANTEE), None)
+    same_steps = next((r for r in runs if r.get("slot") == SLOT_FIXED_STEPS), None)
+    parts = []
+    if guarantee is not None:
+        fixed = len(guarantee["h"])
+        values = {"method": _method_name(problem, data), "fixed": fixed, "steps": steps}
+        above = sum(1 for v in guarantee["ratio"] if v > 1.0)
+        if above:  # the smallest step of the strategy did not hold the bound everywhere (not seen on the examples)
+            parts.append(_("With the strategy's smallest step, fixed-step %(method)s takes %(fixed)d steps and the local "
+                           "error exceeds δ in %(above)d of them; the strategy took %(steps)d steps.")
+                         % {**values, "above": above})
+        else:
+            share = abs(fixed - steps) / fixed * 100
+            if steps < fixed and round(share, 1) > 0:
+                tail = _("(%(percent)s%% fewer)") % {"percent": _percent(share)}
+            elif steps > fixed and round(share, 1) > 0:
+                tail = _("(%(percent)s%% more)") % {"percent": _percent(share)}
+            else:
+                tail = _("(the same number)")
+            parts.append(_("The same guarantee would take fixed-step %(method)s %(fixed)d steps; the strategy took %(steps)d steps %(tail)s.")
+                         % {**values, "tail": tail})
+    if same_steps is not None:
+        count = sum(1 for v in same_steps["ratio"] if v > 1.0)
+        if count:
+            parts.append(ngettext(
+                "With the same number of steps, the local error of the fixed step exceeded δ in %(count)d step.",
+                "With the same number of steps, the local error of the fixed step exceeded δ in %(count)d steps.",
+                count) % {"count": count})
+        else:
+            parts.append(_("With the same number of steps, the local error of the fixed step did not exceed δ either."))
+    parts.append(_("The safe fixed step was taken from the strategy's own smallest step; without the strategy, "
+                   "which fixed step guarantees δ cannot be known in advance."))
+    return " ".join(parts)
+
+
 def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: float) -> tuple[list[dict], dict]:
-    """The same problem solved with SciPy's RK45 and DOP853 (``atol = delta``), and the realised
-    local error of every step of all three methods. Returns ``(charts, table)``."""
+    """The same problem solved with the fixed-step counterpart of the method (the step that gives the same
+    guarantee, and as many steps as the strategy took) and with SciPy's RK45 and DOP853 (``atol = delta``),
+    and the realised local error of every step of all of them. Returns ``(charts, table)``."""
     f = sp.lambdify((_T, _X), data["f"], modules="numpy")
     delta = data["d"]
     runs = [{
-        "name": _strategy_label(problem, data), "t": result.t, "x": result.x, "h": result.h,
+        "name": _strategy_label(problem, data), "t": result.t, "x": result.x, "h": result.h, "slot": SLOT_STRATEGY,
         "evals": _strategy_evaluations(problem, data, len(result.h)), "seconds": elapsed, "message": "",
     }]
-    for method in numerics.REFERENCE_METHODS:
+    fixed_runs, skipped = _fixed_runs(problem, data, result)
+    runs += fixed_runs
+    for method, slot in zip(numerics.REFERENCE_METHODS, (SLOT_RK45, SLOT_DOP853)):
         start = time.perf_counter()
         ref = numerics.solve_reference(method, f, t0=data["t0"], x0=data["x0"], a=data["a"], delta=delta)
         runs.append({
-            "name": method, "t": ref.t, "x": ref.x, "h": ref.h, "evals": ref.nfev,
+            "name": method, "t": ref.t, "x": ref.x, "h": ref.h, "evals": ref.nfev, "slot": slot,
             "seconds": time.perf_counter() - start, "message": "" if ref.success else ref.message,
         })
     for item in runs:
@@ -309,21 +442,28 @@ def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: floa
     note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ. RK45 and DOP853 "
              "(atol = δ) choose the step after trying it, from an error estimate: for them δ is a target, not a bound. "
              "Most evaluations of the strategy come from its bounds on a 50 × 50 grid.")
-    return charts.comparison_charts(runs), _comparison_table(runs, note)
+    return charts.comparison_charts(runs), _comparison_table(problem, data, runs, note, skipped)
 
 
-def _comparison_table(runs: list[dict], note: str) -> dict:
+def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str, skipped: list[str]) -> dict:
+    """The comparison table. ``slots``: the series slot of every row (its colour); ``highlight``: cells
+    ``[row, column]`` to stress, the steps above δ of the fixed step with the same number of steps."""
+    columns = [_("Method"), _("Steps"), _("Evaluations of f and its derivatives"),
+               _("Largest local error / δ"), _("Steps above δ"), _("Time")]
+    highlight = [[row, 4] for row, item in enumerate(runs) if item.get("slot") == SLOT_FIXED_STEPS]
     return {
-        "columns": [_("Method"), _("Steps"), _("Evaluations of f and its derivatives"),
-                    _("Largest local error / δ"), _("Steps above δ"), _("Time")],
+        "columns": columns,
         "rows": [
             [item["name"], str(len(item["h"])), f"{item['evals']:,}".replace(",", " "),
              _fmt(max(item["ratio"])) if item["ratio"] else "–",
              str(sum(1 for v in item["ratio"] if v > 1.0)), f"{item['seconds'] * 1000:.0f} ms"]
             for item in runs
         ],
+        "slots": [item["slot"] for item in runs],
+        "highlight": highlight,
+        "summary": fixed_step_summary(problem, data, runs),
         "note": note,
-        "notes": [item["name"] + ": " + item["message"] for item in runs if item["message"]],
+        "notes": skipped + [item["name"] + ": " + item["message"] for item in runs if item["message"]],
     }
 
 
@@ -355,13 +495,16 @@ def system_comparison(problem: Problem, result: SystemResult, data: dict, elapse
     runs = [{
         "name": _strategy_label(problem, data), "t": result.t, "comps": result.comps, "h": result.h,
         "evals": steps * (1 if problem.family == "linear" else 3), "seconds": elapsed, "message": "",
+        "slot": SLOT_STRATEGY,
     }]
-    for method in numerics.REFERENCE_METHODS:
+    fixed_runs, skipped = _fixed_runs(problem, data, result)
+    runs += fixed_runs
+    for method, slot in zip(numerics.REFERENCE_METHODS, (SLOT_RK45, SLOT_DOP853)):
         start = time.perf_counter()
         ref = numerics.solve_reference_system(method, point, t0=data["t0"], x0=[data[f"x{i}1"] for i in range(1, n + 1)],
                                               a=data["a"], atol=delta / math.sqrt(n))
         runs.append({
-            "name": method, "t": ref.t, "comps": ref.x, "h": ref.h, "evals": ref.nfev,
+            "name": method, "t": ref.t, "comps": ref.x, "h": ref.h, "evals": ref.nfev, "slot": slot,
             "seconds": time.perf_counter() - start, "message": "" if ref.success else ref.message,
         })
     for item in runs:
@@ -371,7 +514,7 @@ def system_comparison(problem: Problem, result: SystemResult, data: dict, elapse
     note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 "
              "choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound "
              "(atol = δ_L/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L).")
-    return charts.system_comparison_charts(runs, meanings), _comparison_table(runs, note)
+    return charts.system_comparison_charts(runs, meanings), _comparison_table(problem, data, runs, note, skipped)
 
 
 def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
@@ -382,9 +525,10 @@ def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
     result = solve(problem, data, legacy=legacy, max_steps=max_steps)
     elapsed = time.perf_counter() - start
     payload = result_payload(problem, result, data, elapsed, meanings)
-    payload["python"] = python_code(problem, data, legacy=legacy)
+    compare = bool(data.get("cmp")) and supports_comparison(problem) and bool(result.rows)
+    payload["python"] = python_code(problem, data, legacy=legacy, compare=compare)
     payload["report"] = report_data(problem, data)
-    if data.get("cmp") and supports_comparison(problem) and result.rows:
+    if compare:
         if problem.family == "scalar":
             payload["charts"], payload["comparison"] = comparison(problem, result, data, elapsed)
         else:

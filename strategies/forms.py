@@ -114,7 +114,7 @@ class ProblemForm(forms.Form):
                 )
             if problem.method in ("error", "taylor"):
                 fields["cmp"] = forms.BooleanField(
-                    required=False, label=gettext_lazy("Compare with RK45 and DOP853 (SciPy)"),
+                    required=False, label=gettext_lazy("Compare with the fixed step, RK45 and DOP853 (SciPy)"),
                     widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
                 )
             return
@@ -128,7 +128,7 @@ class ProblemForm(forms.Form):
             help_text=gettext_lazy("Desired local error level of every step."),
         )
         fields["cmp"] = forms.BooleanField(
-            required=False, label=gettext_lazy("Compare with RK45 and DOP853 (SciPy)"),
+            required=False, label=gettext_lazy("Compare with the fixed step, RK45 and DOP853 (SciPy)"),
             widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
         )
         for i in range(1, n + 1):

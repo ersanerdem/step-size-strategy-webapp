@@ -311,8 +311,8 @@ msgid "Desired local error level of every step."
 msgstr "Her adım için istenen yerel hata seviyesi."
 
 #: forms.py:131
-msgid "Compare with RK45 and DOP853 (SciPy)"
-msgstr "RK45 ve DOP853 ile karşılaştır (SciPy)"
+msgid "Compare with the fixed step, RK45 and DOP853 (SciPy)"
+msgstr "Sabit adım, RK45 ve DOP853 ile karşılaştır (SciPy)"
 
 #: forms.py:54
 msgid "Must be at least %(min)s."
@@ -1135,11 +1135,13 @@ msgstr "fonksiyonlar"
 
 #: solver.html:135
 msgid ""
-"Solves the same problem with SciPy's adaptive Runge–Kutta methods and shows "
-"the realised local error of every step for all three."
+"Solves the same problem with the fixed-step version of the method and with "
+"SciPy's adaptive Runge–Kutta methods, and shows the realised local error of "
+"every step for all of them."
 msgstr ""
-"Aynı problemi SciPy'nin uyarlamalı Runge–Kutta yöntemleriyle de çözer ve üç "
-"yöntemin her adımının gerçekleşen yerel hatasını gösterir."
+"Aynı problemi yöntemin sabit adımlı haliyle ve SciPy'nin uyarlamalı "
+"Runge–Kutta yöntemleriyle de çözer; hepsinin her adımının gerçekleşen yerel "
+"hatasını gösterir."
 
 #: solver.html:136
 msgid "How do they choose the step?"
@@ -1780,3 +1782,49 @@ msgstr "stepsizestrategies.pythonanywhere.com sitesinde girdiğin problem için 
 
 msgid "If an address shows in the header or footer, turn off “Headers and footers” in the print window."
 msgstr "Üst ve alt bilgide adres görünürse yazdırma penceresinde “Üstbilgi ve altbilgi” seçeneğini kapat."
+
+#, python-format
+msgid "Taylor k = %(k)d"
+msgstr "Taylor k = %(k)d"
+
+#, python-format
+msgid "Fixed step %(method)s (same guarantee)"
+msgstr "Sabit adım %(method)s (aynı garanti)"
+
+#, python-format
+msgid "Fixed step %(method)s (same number of steps)"
+msgstr "Sabit adım %(method)s (aynı adım sayısı)"
+
+#, python-format
+msgid "(%(percent)s%% fewer)"
+msgstr "(%%%(percent)s daha az)"
+
+#, python-format
+msgid "(%(percent)s%% more)"
+msgstr "(%%%(percent)s daha fazla)"
+
+msgid "(the same number)"
+msgstr "(aynı sayıda)"
+
+#, python-format
+msgid "The same guarantee would take fixed-step %(method)s %(fixed)d steps; the strategy took %(steps)d steps %(tail)s."
+msgstr "Aynı garantiyi sabit adımlı %(method)s %(fixed)d adımda sağlardı; strateji %(steps)d adım attı %(tail)s."
+
+#, python-format
+msgid "With the strategy's smallest step, fixed-step %(method)s takes %(fixed)d steps and the local error exceeds δ in %(above)d of them; the strategy took %(steps)d steps."
+msgstr "Stratejinin en küçük adımıyla sabit adımlı %(method)s %(fixed)d adım atar ve bunların %(above)d tanesinde yerel hata δ'yı aşar; strateji %(steps)d adım attı."
+
+msgid "With the same number of steps, the local error of the fixed step did not exceed δ either."
+msgstr "Aynı adım sayısıyla sabit adımda da δ aşılmadı."
+
+msgid "The safe fixed step was taken from the strategy's own smallest step; without the strategy, which fixed step guarantees δ cannot be known in advance."
+msgstr "Güvenli sabit adım, stratejinin kendi en küçük adımından hesaplandı; strateji olmadan hangi sabit adımın δ'yı garanti ettiği önceden bilinemez."
+
+msgid "Local error above δ"
+msgstr "δ'yı aşan yerel hata"
+
+#, python-format
+msgid "With the same number of steps, the local error of the fixed step exceeded δ in %(count)d step."
+msgid_plural "With the same number of steps, the local error of the fixed step exceeded δ in %(count)d steps."
+msgstr[0] "Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."
+msgstr[1] "Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."

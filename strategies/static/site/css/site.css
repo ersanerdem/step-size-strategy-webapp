@@ -234,6 +234,10 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .compare-table td { white-space: nowrap; }
 .compare-table th[scope="row"] { font-weight: 600; min-width: 9rem; padding-left: 1.6rem; text-indent: -1.25rem; }
 .compare-table thead th { font-size: 0.74rem; font-weight: 600; color: var(--bs-secondary-color); vertical-align: bottom; }
+.compare-table .compare-summary { font-size: 0.9rem; }
+.compare-table td.compare-stress { font-weight: 700; }
+.compare-table td.compare-stress-alert { color: #c0261b; }
+[data-bs-theme="dark"] .compare-table td.compare-stress-alert { color: #ff7b72; }
 .series-swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; margin-right: 0.45rem; vertical-align: -0.08rem; }
 .chart-block + .chart-block { border-top: 1px solid var(--border-soft); margin-top: 0.75rem; padding-top: 0.75rem; }
 .result-table { font-variant-numeric: tabular-nums; font-size: 0.9rem; }

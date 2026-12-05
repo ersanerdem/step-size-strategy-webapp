@@ -30,6 +30,7 @@
     compare: document.getElementById("result-compare"),
     compareNotes: document.getElementById("result-compare-notes"),
     compareNote: document.getElementById("result-compare-note"),
+    compareSummary: document.getElementById("result-compare-summary"),
     tabTable: document.getElementById("tab-table"),
     python: document.getElementById("result-python"),
     pythonCode: document.getElementById("python-code"),
@@ -128,8 +129,8 @@
      card surface, separately for the light and the dark theme. Line style and marker shape also
      follow the slot, so the series stay distinguishable without colour. */
   var SERIES = {
-    light: ["#138a72", "#257de0", "#e0621f", "#8a5a00"],
-    dark: ["#22a886", "#338ced", "#e76624", "#dc6cbc"]
+    light: ["#138a72", "#257de0", "#e0621f", "#8a5a00", "#7a3fb0"],
+    dark: ["#22a886", "#338ced", "#e76624", "#dc6cbc", "#b48cf0"]
   };
 
   /* light = true: the light colours whatever the theme (downloaded images go into papers). */
@@ -141,7 +142,8 @@
       surface: dark ? "#161d26" : "#ffffff",
       grid: dark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)",
       zero: dark ? "rgba(255,255,255,0.25)" : "rgba(15,23,42,0.25)",
-      series: dark ? SERIES.dark : SERIES.light
+      series: dark ? SERIES.dark : SERIES.light,
+      alert: dark ? "#ff6b61" : "#d4271b" /* steps whose local error is above δ */
     };
   }
 
@@ -150,23 +152,29 @@
     return list[(slot || 0) % list.length];
   }
 
-  var MAX_MARKED_POINTS = 50; /* in print and in the report a series longer than this is a thin line, without markers */
+  var SCREEN_CHART_WIDTH = 640; /* px; assumed width of a chart on the page, to count the lines of its legend */
+  var MAX_MARKED_POINTS = 50; /* a series with more points than this is a thin line, without markers */
 
-  function styledTraces(chart, light, thin) {
+  function styledTraces(chart, light) {
     var c = chartColors(light);
     return (chart.traces || []).map(function (trace, index) {
       var copy = {};
       Object.keys(trace).forEach(function (key) {
-        if (key !== "slot" && key !== "dash" && key !== "symbol") { copy[key] = trace[key]; }
+        if (key !== "slot" && key !== "dash" && key !== "symbol" && key !== "flag") { copy[key] = trace[key]; }
       });
       if (trace.type === "scatter3d") {
         copy.line = { color: seriesColor(trace.slot, light), width: 4 };
         return copy;
       }
+      if (trace.flag === "exceed") { /* the steps above δ: red crosses, however many there are */
+        copy.mode = "markers";
+        copy.marker = { color: c.alert, size: 7, symbol: "x", line: { color: c.alert, width: 2 } };
+        return copy;
+      }
       var slot = trace.slot === undefined ? index : trace.slot;
       var color = seriesColor(slot, light);
       var onlyMarkers = (trace.mode || "") === "markers";
-      var many = !!thin && (trace.x || []).length > MAX_MARKED_POINTS;
+      var many = (trace.x || []).length > MAX_MARKED_POINTS;
       if (many) { copy.mode = "lines"; }
       copy.line = { color: color, width: many ? 1.2 : 2, dash: trace.dash || "solid" };
       copy.marker = {
@@ -177,7 +185,25 @@
     });
   }
 
-  function chartLayout(chart, light) {
+  /* The legend of a chart with many series (the comparison has up to six) wraps onto several lines;
+     every extra line needs LEGEND_ROW px more above the plot, or the plot shrinks to a strip. */
+  var LEGEND_ROW = 24;
+
+  function legendRows(chart, width) {
+    var rows = 1, used = 0, limit = width - 80;
+    (chart.traces || []).forEach(function (trace) {
+      var w = 46 + 6.6 * String(trace.name || "").length; /* marker + text + gap */
+      if (used > 0 && used + w > limit) { rows += 1; used = 0; }
+      used += w;
+    });
+    return rows;
+  }
+
+  function chartHeight(chart, base, width) {
+    return (chart.traces || []).length > 1 ? base + LEGEND_ROW * (legendRows(chart, width) - 1) : base;
+  }
+
+  function chartLayout(chart, light, width) {
     var c = chartColors(light);
     var axis = function (spec) {
       return {
@@ -197,7 +223,7 @@
       colorway: c.series
     };
     if ((chart.traces || []).length > 1) {
-      layout.margin.t = 72; /* room for the legend under the title */
+      layout.margin.t = 48 + LEGEND_ROW * legendRows(chart, width || SCREEN_CHART_WIDTH); /* room for the legend under the title */
       layout.title.y = 0.97;
       layout.title.yanchor = "top";
     }
@@ -308,13 +334,15 @@
       img.height = PRINT_CHART_HEIGHT;
       block.appendChild(img);
       els.charts.appendChild(block);
-      var layout = chartLayout(chart, true);
+      var height = chartHeight(chart, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH);
+      img.height = height;
+      var layout = chartLayout(chart, true, PRINT_CHART_WIDTH);
       layout.paper_bgcolor = "#ffffff";
       layout.plot_bgcolor = "#ffffff";
       layout.width = PRINT_CHART_WIDTH;
-      layout.height = PRINT_CHART_HEIGHT;
-      return window.Plotly.toImage({ data: styledTraces(chart, true, true), layout: layout },
-        { format: "svg", width: PRINT_CHART_WIDTH, height: PRINT_CHART_HEIGHT })
+      layout.height = height;
+      return window.Plotly.toImage({ data: styledTraces(chart, true), layout: layout },
+        { format: "svg", width: PRINT_CHART_WIDTH, height: height })
         .then(function (url) {
           return new Promise(function (resolve) {
             img.onload = resolve;
@@ -346,6 +374,7 @@
       var div = document.createElement("div");
       div.className = "chart";
       div.id = "chart-" + chart.id;
+      if (chartHeight(chart, 360, SCREEN_CHART_WIDTH) > 360) { div.style.height = chartHeight(chart, 360, SCREEN_CHART_WIDTH) + "px"; }
       block.appendChild(div);
       els.charts.appendChild(block);
       window.Plotly.newPlot(div, styledTraces(chart), chartLayout(chart), plotConfig(chart));
@@ -487,7 +516,10 @@
       tr.appendChild(th);
     });
     head.appendChild(tr);
-    table.rows.forEach(function (row, slot) {
+    var highlighted = (table.highlight || []).map(function (pair) { return pair[0] + ":" + pair[1]; });
+    table.rows.forEach(function (row, rowIndex) {
+      var slot = (table.slots || [])[rowIndex];
+      if (slot === undefined) { slot = rowIndex; }
       var line = document.createElement("tr");
       row.forEach(function (value, index) {
         var cell = document.createElement(index === 0 ? "th" : "td");
@@ -502,11 +534,19 @@
         } else {
           cell.className = "text-end";
           cell.textContent = value;
+          if (highlighted.indexOf(rowIndex + ":" + index) >= 0) { /* stressed: bold, red when above zero */
+            cell.classList.add("compare-stress");
+            if (Number(value) > 0) { cell.classList.add("compare-stress-alert"); }
+          }
         }
         line.appendChild(cell);
       });
       body.appendChild(line);
     });
+    if (els.compareSummary) {
+      els.compareSummary.textContent = table.summary || "";
+      els.compareSummary.classList.toggle("d-none", !table.summary);
+    }
     if (els.compareNote) { els.compareNote.textContent = table.note || ""; }
     var notes = table.notes || [];
     els.compareNotes.textContent = notes.join(" ");
@@ -609,20 +649,10 @@
     }
     if (window.Plotly) {
       Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div, index) {
-        window.Plotly.relayout(div, { width: PRINT_CHART_WIDTH, height: PRINT_CHART_HEIGHT });
-        restyleLongSeries(div, state.charts[index], true);
+        window.Plotly.relayout(div, { width: PRINT_CHART_WIDTH,
+          height: chartHeight(state.charts[index] || {}, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH) });
       });
     }
-  }
-
-  /* Printing the solver page itself (Ctrl+P): series of more than MAX_MARKED_POINTS points lose their markers. */
-  function restyleLongSeries(div, chart, thin) {
-    if (!chart || !div.data) { return; }
-    (chart.traces || []).forEach(function (trace, i) {
-      if (trace.type === "scatter3d" || (trace.x || []).length <= MAX_MARKED_POINTS) { return; }
-      window.Plotly.restyle(div, { mode: thin ? "lines" : (trace.mode || "lines+markers"),
-        "line.width": thin ? 1.2 : 2 }, [i]);
-    });
   }
 
   function restoreAfterPrint() {
@@ -636,8 +666,7 @@
       recolorSwatches();
     }
     if (window.Plotly) {
-      Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div, index) {
-        restyleLongSeries(div, state.charts[index], false);
+      Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div) {
         window.Plotly.relayout(div, { width: null, height: null, autosize: true });
       });
     }

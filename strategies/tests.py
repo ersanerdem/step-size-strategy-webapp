@@ -6,6 +6,7 @@ import json
 import math
 import re
 from pathlib import Path
+from unittest import mock
 from urllib.parse import urlencode
 
 import numpy as np
@@ -213,11 +214,13 @@ class PageTests(TestCase):
             payload = self.client.post(reverse(slug), data, **AJAX).json()
             self.assertTrue(payload["ok"], payload)
             table = payload["comparison"]
-            self.assertEqual([row[0] for row in table["rows"]][1:], ["RK45", "DOP853"])
+            self.assertEqual([row[0] for row in table["rows"]][3:], ["RK45", "DOP853"])
             self.assertEqual(table["rows"][0][4], "0", slug)  # the strategy never exceeds delta
+            self.assertEqual(table["rows"][1][4], "0", slug)  # nor the fixed step that has its guarantee
             charts = {c["id"]: c for c in payload["charts"]}
             self.assertEqual(list(charts), ["solution", "stepsize", "localerror"])
-            self.assertEqual([t["slot"] for t in charts["solution"]["traces"]], [0, 1, 2])
+            self.assertEqual([t["slot"] for t in charts["solution"]["traces"]], [0, 1, 2])  # no fixed step in the curve
+            self.assertEqual([t["slot"] for t in charts["stepsize"]["traces"]], [0, 3, 4, 1, 2])
             self.assertEqual(charts["localerror"]["hline"]["y"], 1)
             json.dumps(payload, allow_nan=False)
         plain = self.client.post(reverse("taylorcl"), {**data, "cmp": ""}, **AJAX).json()
@@ -235,8 +238,9 @@ class PageTests(TestCase):
             payload = self.client.post(reverse(problem.slug), data, **AJAX).json()
             self.assertTrue(payload["ok"], (problem.slug, payload))
             table = payload["comparison"]
-            self.assertEqual(len(table["rows"]), 3, problem.slug)
+            self.assertEqual(len(table["rows"]), 5, problem.slug)
             self.assertEqual(table["rows"][0][4], "0", problem.slug)  # the strategy never exceeds delta
+            self.assertEqual(table["rows"][1][4], "0", problem.slug)  # nor the fixed step that has its guarantee
             self.assertEqual([c["id"] for c in payload["charts"]], ["norm", "phase", "stepsize", "localerror"])
             json.dumps(payload, allow_nan=False)
         self.assertContains(self.client.get(reverse("sisalgocl1")), 'name="cmp"')
@@ -461,10 +465,20 @@ class PythonCodeTests(TestCase):
         return scope["sol"]
 
     def _check(self, problem, values, label):
+        values = {**values, "cmp": "on"} if services.supports_comparison(problem) else values
         payload = self.client.post(reverse(problem.slug), values, **AJAX).json()
         self.assertTrue(payload["ok"], (label, payload))
         self.assertIn("pip install stepsize-strategies", payload["python"])
-        sol = self._run(payload["python"].replace("print(", "(lambda *a: None)("))
+        scope = {}
+        exec(compile(payload["python"].replace("print(", "(lambda *a: None)("), "<python code>", "exec"), scope)
+        sol = scope["sol"]
+        if "comparison" in payload:  # the box holds the same two fixed-step runs as the table
+            rows = payload["comparison"]["rows"]
+            self.assertIn("baselines", payload["python"], label)
+            self.assertEqual(len(scope["same_guarantee"].h), int(rows[1][1]), label)
+            self.assertEqual(len(scope["same_steps"].h), int(rows[2][1]), label)
+        else:
+            self.assertNotIn("baselines", payload["python"], label)
         keys = [c["key"] for c in payload["columns"]]
         rows = payload["rows"]
         self.assertEqual(sol.steps, len(rows), label)
@@ -729,6 +743,115 @@ class ComponentNameTests(TestCase):
         html = self.client.get("/tr" + reverse(problem.slug)).content.decode()
         self.assertIn("Grafik ve tablodaki adlar", html)
         self.assertIn("x₁ = x, x₂ = y, x₃ = z, x₄ = w", html)
+
+
+class FixedStepComparisonTests(TestCase):
+    """The comparison table next to the fixed-step version of the method (same guarantee, same number of steps)."""
+
+    FRAME_EN = ("The safe fixed step was taken from the strategy's own smallest step; without the strategy, "
+                "which fixed step guarantees δ cannot be known in advance.")
+    FRAME_TR = ("Güvenli sabit adım, stratejinin kendi en küçük adımından hesaplandı; strateji olmadan hangi sabit "
+                "adımın δ'yı garanti ettiği önceden bilinemez.")
+
+    def tearDown(self):
+        translation.activate("en")
+
+    def compare(self, problem, values):
+        payload = self.client.post(reverse(problem.slug), {**values, "cmp": "on"}, **AJAX).json()
+        self.assertTrue(payload["ok"], (problem.slug, payload))
+        return payload["comparison"]
+
+    def test_every_example_gets_the_two_fixed_step_rows(self):
+        counted = 0
+        for problem in [p for p in PROBLEMS if not p.is_calc and services.supports_comparison(p)]:
+            for preset in presets_for(problem):
+                label = f"{problem.slug}/{preset['id']}"
+                table = self.compare(problem, preset["values"])
+                method = f"Taylor k = {preset['values']['k']}" if problem.method == "taylor" else "Euler"
+                rows = table["rows"]
+                self.assertEqual([r[0] for r in rows],
+                                 [rows[0][0], f"Fixed step {method} (same guarantee)",
+                                  f"Fixed step {method} (same number of steps)", "RK45", "DOP853"], label)
+                self.assertEqual(rows[1][4], "0", label)  # with the strategy's smallest step the bound holds everywhere
+                self.assertEqual(rows[2][1], rows[0][1], label)  # as many steps as the strategy took
+                self.assertEqual(table["highlight"], [[2, 4]], label)  # the steps above δ of the second row are stressed
+                self.assertEqual(table["slots"], [0, 3, 4, 1, 2], label)
+                self.assertTrue(table["summary"].endswith(self.FRAME_EN), label)
+                counted += 1
+        self.assertEqual(counted, 23)  # every example of a strategy that has a tolerance δ
+
+    def test_numbers_of_the_examples_in_the_papers(self):
+        logistic = self.compare(next(p for p in PROBLEMS if p.slug == "hatanalizicl"),
+                                next(x for x in presets_for(next(p for p in PROBLEMS if p.slug == "hatanalizicl"))
+                                     if x["id"] == "logistic")["values"])
+        self.assertEqual([logistic["rows"][i][1] for i in (0, 1, 2)], ["366", "437", "366"])
+        problem = next(p for p in PROBLEMS if p.slug == "nonsisalgocl1")
+        pendulum = self.compare(problem, next(x for x in presets_for(problem) if x["id"] == "pendulum")["values"])
+        self.assertEqual([pendulum["rows"][i][1] for i in (0, 1, 2)], ["775", "868", "775"])
+        self.assertIn("(10.7% fewer)", pendulum["summary"])
+
+    def test_charts_mark_what_is_above_delta(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        values = next(x for x in presets_for(problem) if x["id"] == "decay")["values"]  # the same steps exceed δ here
+        payload = self.client.post(reverse(problem.slug), {**values, "cmp": "on"}, **AJAX).json()
+        charts = {c["id"]: c for c in payload["charts"]}
+        fixed = [t for t in charts["stepsize"]["traces"] if t["slot"] in (3, 4)]
+        self.assertEqual([len(t["x"]) for t in fixed], [2, 2])  # a fixed step: one horizontal dashed line
+        self.assertTrue(all(t["dash"] == "dash" and t["y"][0] == t["y"][1] for t in fixed))
+        red = [t for t in charts["localerror"]["traces"] if t.get("flag") == "exceed"]
+        self.assertEqual(len(red), 1)
+        self.assertEqual(len(red[0]["x"]), int(payload["comparison"]["rows"][2][4]) + sum(
+            int(payload["comparison"]["rows"][i][4]) for i in (0, 1, 3, 4)))
+        self.assertTrue(all(v > 1 for v in red[0]["y"]))
+        self.assertEqual(set(red[0]["text"]), {payload["comparison"]["rows"][2][0]})
+
+    def runs(self, strategy, fixed, same, above_same=0, above_fixed=0):
+        def run(steps, above, slot):
+            return {"h": [0.1] * steps, "ratio": [2.0] * above + [0.5] * (steps - above), "slot": slot}
+        return [run(strategy, 0, 0), run(fixed, above_fixed, 3), run(same, above_same, 4)]
+
+    def test_summary_sentence_is_honest(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        data = {"k": 2}
+        fewer = services.fixed_step_summary(problem, data, self.runs(5, 6, 5))
+        self.assertIn("The same guarantee would take fixed-step Euler 6 steps; the strategy took 5 steps (16.7% fewer).", fewer)
+        self.assertIn("With the same number of steps, the local error of the fixed step did not exceed δ either.", fewer)
+        self.assertNotIn("exceeded", fewer)  # it does not say "exceeded" when nothing was
+        self.assertTrue(fewer.endswith(self.FRAME_EN))
+        more = services.fixed_step_summary(problem, data, self.runs(12, 10, 12))
+        self.assertIn("the strategy took 12 steps (20.0% more)", more)  # more steps than the fixed step: said as well
+        same = services.fixed_step_summary(problem, data, self.runs(10, 10, 10))
+        self.assertIn("(the same number)", same)
+        one = services.fixed_step_summary(problem, data, self.runs(5, 6, 5, above_same=1))
+        self.assertIn("exceeded δ in 1 step.", one)
+        many = services.fixed_step_summary(problem, data, self.runs(5, 6, 5, above_same=3))
+        self.assertIn("exceeded δ in 3 steps.", many)
+        self.assertNotIn("either", many)
+        broken = services.fixed_step_summary(problem, data, self.runs(5, 6, 5, above_fixed=2))
+        self.assertIn("exceeds δ in 2 of them", broken)  # the smallest step did not hold the bound: not called a guarantee
+        self.assertNotIn("would take", broken)
+
+    def test_summary_sentence_in_turkish(self):
+        problem = next(p for p in PROBLEMS if p.slug == "taylorcl")
+        with translation.override("tr"):
+            text = services.fixed_step_summary(problem, {"k": 3}, self.runs(5, 6, 5, above_same=3))
+            none = services.fixed_step_summary(problem, {"k": 3}, self.runs(5, 6, 5))
+        self.assertIn("Aynı garantiyi sabit adımlı Taylor k = 3 6 adımda sağlardı; strateji 5 adım attı (%16,7 daha az).", text)
+        self.assertIn("Aynı adım sayısıyla sabit adımda 3 adımda yerel hata δ'yı aştı.", text)
+        self.assertTrue(text.endswith(self.FRAME_TR))
+        self.assertIn("Aynı adım sayısıyla sabit adımda da δ aşılmadı.", none)
+        self.assertNotIn("aştı", none)
+
+    def test_a_fixed_step_that_needs_too_many_steps_is_left_out_and_named(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        values = {"f": "t+x", "t0": "0", "x0": "1", "a": "1", "b": "1", "hp": "0", "d": "1e-3", "cmp": "on"}
+        with mock.patch.object(services, "FIXED_MAX_STEPS", 10):
+            payload = self.client.post(reverse(problem.slug), values, **AJAX).json()
+        table = payload["comparison"]
+        self.assertEqual([r[0] for r in table["rows"]][1:], ["RK45", "DOP853"])
+        self.assertEqual(len([n for n in table["notes"] if n.startswith("Fixed step")]), 2)
+        self.assertTrue(table["summary"].endswith(self.FRAME_EN))
+        self.assertNotIn("would take", table["summary"])
 
 
 class PresetTests(TestCase):

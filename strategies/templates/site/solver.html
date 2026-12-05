@@ -161,7 +161,7 @@
                        class="form-check-input"{% if layout.compare.value %} checked{% endif %}>
                 <label class="form-check-label" for="{{ layout.compare.auto_id }}">{{ layout.compare.label }}</label>
               </div>
-              <div class="form-text mt-1">{% translate "Solves the same problem with SciPy's adaptive Runge–Kutta methods and shows the realised local error of every step for all three." %}
+              <div class="form-text mt-1">{% translate "Solves the same problem with the fixed-step version of the method and with SciPy's adaptive Runge–Kutta methods, and shows the realised local error of every step for all of them." %}
                 <a href="{% url 'rkdp' %}">{% translate "How do they choose the step?" %}</a></div>
             </div>
           {% endif %}
@@ -226,6 +226,7 @@
               <div class="table-scroll border rounded">
                 <table class="table table-sm mb-0"><thead></thead><tbody></tbody></table>
               </div>
+              <p class="compare-summary mb-0 mt-2 d-none" id="result-compare-summary"></p>
               <p class="form-text mb-0 mt-2" id="result-compare-note"></p>
               <p class="form-text text-danger mb-0 d-none" id="result-compare-notes"></p>
             </div>
