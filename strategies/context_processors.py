@@ -12,7 +12,7 @@ PUBLICATIONS = [  # (title, source, link, authors, year); titles as listed on th
     ("A new variable step size algorithm for Cauchy problem", "ScienceDirect",
      "https://doi.org/10.1016/j.amc.2006.06.035",
      "G. Çelik Kızılkan, K. Aydın", 2006),
-    ("Step Size Strategies Based on Error Analysis", "DergiPark",
+    ("Step Size Strategy Based On Error Analysis", "DergiPark",
      "https://dergipark.org.tr/en/download/article-file/214950",
      "G. Çelik Kızılkan, K. Aydın", 2005),
     ("Step Size Strategies Based On Error Analysis For The Linear Systems", "DergiPark",
