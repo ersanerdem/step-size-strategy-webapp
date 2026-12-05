@@ -305,6 +305,9 @@ def result_payload(problem: Problem, result, data: dict, elapsed: float, meaning
     notice = None
     if result.stopped_by_hp:
         notice = _("The integration stopped because the step size became smaller than h*.")
+        if problem.method == "pi":
+            notice += " " + _("In this strategy the search radius shrinks like h², so the step size can collapse "
+                              "quadratically. A larger b lets the integration go further.")
     elif not result.rows:
         notice = _("No step was taken.")
     return {

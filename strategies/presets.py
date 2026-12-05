@@ -29,7 +29,7 @@ SCALAR = [
     {
         "id": "paper",
         "title": _("Linear test problem  x' = t + x"),
-        "description": _("The example used in the original papers. Exact solution: x(t) = 2eᵗ − t − 1."),
+        "description": _("A linear test problem with a known exact solution: x(t) = 2eᵗ − t − 1."),
         "values": {"f": "t+x", "t0": "0", "x0": "1", "a": "1", "b": "1", "hp": "0.00001", "d": "0.001"},
     },
     {
@@ -180,8 +180,27 @@ NONLINEAR = {
 TAYLOR = [{**p, "values": {**p["values"], "k": "3"}} for p in SCALAR]
 
 
+# Picard + error analysis: the search radius shrinks like h² (b_i = min(b_{i-1}, ½·T·h²)), so a step can collapse
+# quadratically and stop the integration (h < h*) before t₀ + a. Its list therefore differs from the others':
+# a larger radius b where that is enough (Riccati b = 2, the linear test problem b = 5), the RC circuit kept as an
+# example of the early stop (b = 1; it needs b of about 10⁴), and cooling and decay left out (they need b of about 1000).
+PI_RADIUS = {"riccati": "2", "paper": "5"}
+PI_LEFT_OUT = {"cooling", "decay"}
+PI_NOTES = {
+    "rc": _("Capacitor voltage: x' = cos(t) − x (RC = 1 s). On this page it stops early on purpose (h < h*): the search "
+            "radius shrinks like h², so the step size collapses; b of about 10⁴ would be needed to reach t = a."),
+}
+PICARD_ERROR = [
+    {**p, "description": PI_NOTES.get(p["id"], p["description"]),
+     "values": {**p["values"], **({"b": PI_RADIUS[p["id"]]} if p["id"] in PI_RADIUS else {})}}
+    for p in SCALAR if p["id"] not in PI_LEFT_OUT
+]
+
+
 def presets_for(problem: Problem) -> list[dict]:
     if problem.family == "scalar":
+        if problem.method == "pi":
+            return PICARD_ERROR
         return TAYLOR if problem.method == "taylor" else SCALAR
     table = LINEAR if problem.family == "linear" else NONLINEAR
     return table.get(problem.n, [])

@@ -396,9 +396,18 @@ msgid "Linear test problem  x' = t + x"
 msgstr "Lineer test problemi  x' = t + x"
 
 #: presets.py:32
+msgid "A linear test problem with a known exact solution: x(t) = 2eᵗ − t − 1."
+msgstr "Tam çözümü bilinen doğrusal bir sınama problemi: x(t) = 2eᵗ − t − 1."
+
+#: presets.py
 msgid ""
-"The example used in the original papers. Exact solution: x(t) = 2eᵗ − t − 1."
-msgstr "Orijinal makalelerde kullanılan örnek. Tam çözüm: x(t) = 2eᵗ − t − 1."
+"Capacitor voltage: x' = cos(t) − x (RC = 1 s). On this page it stops early on "
+"purpose (h < h*): the search radius shrinks like h², so the step size "
+"collapses; b of about 10⁴ would be needed to reach t = a."
+msgstr ""
+"Kondansatör gerilimi: x' = cos(t) − x (RC = 1 s). Bu sayfada kasıtlı olarak "
+"erken durur (h < h*): arama yarıçapı h² mertebesinde küçüldüğü için adım "
+"genişliği çöker; t = a'ya ulaşmak için yaklaşık 10⁴ mertebesinde b gerekir."
 
 #: presets.py:37
 msgid "Logistic population growth"
@@ -591,6 +600,15 @@ msgstr ""
 #: services.py:97
 msgid "The integration stopped because the step size became smaller than h*."
 msgstr "Adım genişliği h* değerinin altına düştüğü için integrasyon durdu."
+
+#: services.py
+msgid ""
+"In this strategy the search radius shrinks like h², so the step size can "
+"collapse quadratically. A larger b lets the integration go further."
+msgstr ""
+"Bu stratejide arama yarıçapı h² mertebesinde küçülür; bu yüzden adım "
+"genişliği karesel hızla çökebilir. Daha büyük b ile integrasyon daha ileri "
+"gider."
 
 #: services.py:121
 msgid "Linear system strategy (Euler)"

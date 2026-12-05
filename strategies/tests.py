@@ -1216,7 +1216,7 @@ class ColabNotebookTests(TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         expected = [colab.cell_id(p, preset["id"]) for p, preset in self.examples()]
         self.assertEqual(ids[1:], expected)
-        self.assertEqual(len(expected), 35)
+        self.assertEqual(len(expected), 33)
         self.assertIn("taylor-logistic", expected)
         self.assertIn("nonlinear3-sir", expected)
 
@@ -1590,3 +1590,64 @@ class ReportLayoutTests(TestCase):
         self.assertLess(h[1], h[0])  # the radius b_0 shrank after the first step
         self.assertTrue(sol.stopped_by_h_min)  # h < h* stopped it, as the RC example shows
         self.assertLess(sol.t[-1], 10)
+
+
+class PicardErrorExamplesTests(TestCase):
+    """Picard + error analysis: the search radius shrinks like h², so its examples differ from the others'."""
+
+    SLUG = "pihatacl"
+    STOP_NOTE_EN = ("In this strategy the search radius shrinks like h², so the step size can collapse quadratically. "
+                    "A larger b lets the integration go further.")
+    STOP_NOTE_TR = ("Bu stratejide arama yarıçapı h² mertebesinde küçülür; bu yüzden adım genişliği karesel hızla çökebilir. "
+                    "Daha büyük b ile integrasyon daha ileri gider.")
+
+    def problem(self, slug=None):
+        return next(p for p in PROBLEMS if p.slug == (slug or self.SLUG))
+
+    def test_the_list_of_this_strategy(self):
+        examples = {p["id"]: p for p in presets_for(self.problem())}
+        self.assertEqual(list(examples), ["paper", "logistic", "riccati", "rc"])  # cooling and decay left out
+        self.assertEqual([examples[k]["values"]["b"] for k in examples], ["5", "1", "2", "1"])  # riccati b = 2, the test problem b = 5
+        self.assertIn("stops early on purpose", str(examples["rc"]["description"]))
+
+    def test_the_other_strategies_keep_their_examples(self):
+        for slug in ("picardcl", "hatanalizicl", "taylorcl"):
+            examples = {p["id"]: p["values"]["b"] for p in presets_for(self.problem(slug))}
+            self.assertEqual(examples, {"paper": "1", "logistic": "1", "cooling": "10", "decay": "10", "riccati": "1", "rc": "1"}, slug)
+
+    def test_only_the_rc_example_stops_early(self):
+        for preset in presets_for(self.problem()):
+            v = preset["values"]
+            sol = sss.picard_error(v["f"], x0=float(v["x0"]), t0=float(v["t0"]), a=float(v["a"]), b=float(v["b"]),
+                                   h_min=float(v["hp"]))
+            self.assertEqual(sol.stopped_by_h_min, preset["id"] == "rc", preset["id"])  # the others reach t0 + a
+            if preset["id"] == "rc":
+                self.assertAlmostEqual(sol.t[-1], 0.6875, places=3)  # 4 steps, as before
+            else:
+                self.assertAlmostEqual(sol.t[-1], float(v["t0"]) + float(v["a"]), places=9, msg=preset["id"])
+            notice = self.client.post(reverse(self.SLUG), v, **AJAX).json()["notice"]
+            self.assertEqual(notice is not None, preset["id"] == "rc", preset["id"])
+
+    def test_the_description_does_not_claim_a_paper(self):
+        for problem in (self.problem(), self.problem("taylorcl")):
+            self.assertNotIn("original papers", str(presets_for(problem)[0]["description"]))
+
+    def test_the_stop_note_only_on_this_strategy(self):
+        rc = next(p for p in presets_for(self.problem()) if p["id"] == "rc")["values"]
+        en = self.client.post(reverse(self.SLUG), rc, **AJAX).json()["notice"]
+        self.assertEqual(en, "The integration stopped because the step size became smaller than h*. " + self.STOP_NOTE_EN)
+        tr = self.client.post("/tr" + reverse(self.SLUG), rc, **AJAX).json()["notice"]
+        self.assertTrue(tr.endswith(self.STOP_NOTE_TR), tr)
+        translation.activate("en")
+        other = {"f": "t+x", "t0": "0", "x0": "1", "a": "1", "b": "1", "hp": "0.5", "d": "0.001"}  # a large h* stops it too
+        notice = self.client.post(reverse("hatanalizicl"), other, **AJAX).json()["notice"]
+        self.assertEqual(notice, "The integration stopped because the step size became smaller than h*.")
+
+    def test_the_shown_formula_is_the_calculated_one(self):
+        """h_i = min{a, b0_{i-1} / M_i} and b0_{i-1} = min{b0_{i-2}, b_{i-1}}: the radius only shrinks, and the step
+        is never above a (checked on the Riccati example with b = 2, which reaches t = a in three steps)."""
+        sol = sss.picard_error("t**2+x**2", x0=0, a=1, b=2, h_min=1e-5)
+        self.assertEqual(len(sol.h), 3)
+        self.assertAlmostEqual(sum(sol.h), 1.0, places=9)
+        self.assertTrue(all(h <= 1 for h in sol.h))
+        self.assertLess(sol.h[1], sol.h[0])  # b0 shrank after the first step
