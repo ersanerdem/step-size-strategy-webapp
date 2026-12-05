@@ -131,12 +131,13 @@
 
   <div class="row g-4">
     <div class="col-lg-7">
-      <h2 class="h4 mb-3">{% translate "Publications" %}</h2>
+      <h2 class="h4 mb-2">{% translate "Publications behind the methods" %}</h2>
+      <p class="small text-body-secondary mb-3">{% translate "The step size strategies on this site are based mainly on the following work by Gülnur Çelik Kızılkan and co-authors." %}</p>
       <ul class="list-group shadow-soft">
-        {% for title, source, url in publications %}
+        {% for title, source, url, authors, year in publications %}
           <li class="list-group-item">
             <a href="{{ url }}" target="_blank" rel="noopener">{{ title }}</a>
-            <span class="small text-body-secondary"> · {{ source }}</span>
+            <div class="small text-body-secondary">{{ authors }} ({{ year }}) · {{ source }}</div>
           </li>
         {% endfor %}
       </ul>

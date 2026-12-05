@@ -830,6 +830,12 @@ msgid "Team"
 msgstr "Ekip"
 
 #: about.html:104
+msgid "Publications behind the methods"
+msgstr "Sitedeki yöntemlerin dayandığı yayınlar"
+
+msgid "The step size strategies on this site are based mainly on the following work by Gülnur Çelik Kızılkan and co-authors."
+msgstr "Bu sitedeki adım uzunluğu stratejileri, ağırlıklı olarak Gülnur Çelik Kızılkan ve çalışma arkadaşlarının aşağıdaki çalışmalarına dayanır."
+
 msgid "Publications"
 msgstr "Yayınlar"
 

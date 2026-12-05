@@ -150,7 +150,7 @@
         <div class="card-body">
           <h2 class="h4 mb-3"><i class="bi bi-file-earmark-text text-brand"></i> {% translate "Publications" %}</h2>
           <ul class="list-unstyled mb-0">
-            {% for title, source, url in publications %}
+            {% for title, source, url, authors, year in publications %}
               <li class="mb-2">
                 <a href="{{ url }}" target="_blank" rel="noopener">{{ title }}</a>
                 <span class="small text-body-secondary"> · {{ source }}</span>

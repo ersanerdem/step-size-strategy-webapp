@@ -8,19 +8,25 @@ from django.utils.translation import gettext_lazy as _
 
 from .catalog import PROBLEMS_BY_SLUG, STRATEGY_BY_THEORY, sidebar_menu
 
-PUBLICATIONS = [  # titles exactly as listed on the original site
+PUBLICATIONS = [  # (title, source, link, authors, year); titles as listed on the original site
     ("A new variable step size algorithm for Cauchy problem", "ScienceDirect",
-     "https://www.sciencedirect.com/science/article/abs/pii/S0096300306006217"),
+     "https://doi.org/10.1016/j.amc.2006.06.035",
+     "G. Çelik Kızılkan, K. Aydın", 2006),
     ("Step Size Strategies Based on Error Analysis", "DergiPark",
-     "http://dergipark.gov.tr/download/article-file/214950"),
-    ("Step Size Strategy for The Numerical Integration of Systems of The Linear Systems", "ResearchGate",
-     "https://www.researchgate.net/publication/260391200_Step_Size_Strategies_Based_On_Error_Analysis_For_The_Linear_Systems"),
+     "https://dergipark.org.tr/en/download/article-file/214950",
+     "G. Çelik Kızılkan, K. Aydın", 2005),
+    ("Step Size Strategy for The Numerical Integration of Systems of The Linear Systems", "DergiPark",
+     "https://dergipark.org.tr/en/pub/sdufeffd/article/134731",
+     "G. Çelik Kızılkan, K. Aydın", 2011),
     ("Step Size Strategy for The Numerical Integration of Systems of Differential Equations", "ScienceDirect",
-     "https://www.sciencedirect.com/science/article/pii/S0377042711003682"),
-    ("Analysis with Variable Step Size Strategy of Some SIR Epidemic Models", "fbd.beun.edu.tr",
-     "http://fbd.beun.edu.tr/index.php/zkufbd/article/viewFile/394/192"),
+     "https://doi.org/10.1016/j.cam.2011.06.032",
+     "G. Çelik Kızılkan, K. Aydın", 2012),
+    ("Analysis with Variable Step Size Strategy of Some SIR Epidemic Models", "DergiPark",
+     "https://dergipark.org.tr/en/pub/karaelmasfen/article/805968",
+     "G. Çelik Kızılkan, A. Duman, K. Aydın", 2016),
     ("The Analysis of The Effect of The Norms in The Step Size Selection for The Numerical Integration", "DergiPark",
-     "http://dergipark.gov.tr/download/article-file/436436"),
+     "https://dergipark.org.tr/en/pub/konuralpjournalmath/article/402641",
+     "G. Çelik Kızılkan, A. Duman, K. Aydın", 2016),
 ]
 
 CONFERENCES = [  # newest first
