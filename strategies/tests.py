@@ -175,6 +175,20 @@ class PageTests(TestCase):
             response = self.client.get(reverse(name))
             self.assertEqual(response.status_code, 200, name)
 
+    def test_home_intro_text_with_its_three_links(self):
+        html = self.client.get(reverse("index")).content.decode()
+        self.assertIn("with step size strategies that choose every step in advance, from a bound — and see every step.", html)
+        self.assertIn("including a step size you choose — and with RK45 and DOP853.", html)
+        self.assertIn('<a href="https://pypi.org/project/stepsize-strategies/" target="_blank" rel="noopener">Python package</a>', html)
+        self.assertIn('stepsize_strategies_demo.ipynb" target="_blank" rel="noopener">Google Colab</a>', html)
+        self.assertIn(f'<a href="{reverse("hatanalizicl")}?example=logistic">PDF report</a>', html)
+        self.assertIn("Open in Colab", html)  # the badge stays
+        tr = self.client.get("/tr/").content.decode()
+        self.assertIn("Adi diferansiyel denklemleri ve sistemleri, her adımı bir sınırdan önceden seçen", tr)
+        self.assertIn("Picard teoremine, hata analizine ve Taylor yöntemlerine (1–4. mertebe) dayanan stratejiler.", tr)
+        self.assertIn("Python paketiyle</a> tekrarla", tr)
+        self.assertIn("PDF rapor</a> olarak kaydet.", tr)
+
     def test_favicon_redirect(self):
         response = self.client.get("/favicon.ico")
         self.assertEqual(response.status_code, 301)

@@ -134,6 +134,9 @@ h1, h2, h3, .serif { font-family: "Source Serif 4", Georgia, serif; letter-spaci
 .hero > .container-xxl { position: relative; }
 .hero h1 { font-size: clamp(2rem, 4vw, 3.2rem); }
 .hero .lead { color: rgba(255, 255, 255, 0.85); max-width: 46rem; }
+.hero .hero-text { color: rgba(255, 255, 255, 0.78); max-width: 46rem; }
+.hero .hero-links a { color: #7fe0c4; text-underline-offset: 0.15em; }
+.hero .hero-links a:hover, .hero .hero-links a:focus-visible { color: #fff; }
 .feature-icon {
   width: 2.6rem; height: 2.6rem; border-radius: 0.7rem; display: inline-flex; align-items: center; justify-content: center;
   background: var(--brand-soft); color: var(--brand-strong); font-size: 1.25rem;

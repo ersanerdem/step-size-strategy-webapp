@@ -905,14 +905,15 @@ msgid "Online ODE solver · Euler's method"
 msgstr "Online diferansiyel denklem çözücü · Euler yöntemi"
 
 #: index.html:11
-msgid ""
-"Solve ordinary differential equations and systems with variable step size "
-"strategies based on Picard's theorem and on error analysis — and see every "
-"step."
-msgstr ""
-"Adi diferansiyel denklemleri ve sistemleri Picard teoremine ve hata "
-"analizine dayalı değişken adım genişliği stratejileriyle çözün — her adımı "
-"görün."
+msgid "Solve ordinary differential equations and systems with step size strategies that choose every step in advance, from a bound — and see every step."
+msgstr "Adi diferansiyel denklemleri ve sistemleri, her adımı bir sınırdan önceden seçen adım uzunluğu stratejileriyle çöz; her adımı gör."
+
+msgid "Strategies based on Picard's theorem, on error analysis and on Taylor methods (orders 1–4). The error analysis and Taylor strategies guarantee that no local error exceeds the tolerance δ. Compare each strategy with the same method at a fixed step — including a step size you choose — and with RK45 and DOP853."
+msgstr "Picard teoremine, hata analizine ve Taylor yöntemlerine (1–4. mertebe) dayanan stratejiler. Hata analizi ve Taylor stratejileri hiçbir adımda yerel hatanın δ toleransını aşmamasını garanti eder. Her stratejiyi aynı yöntemin sabit adımlı haliyle (kendi seçtiğin adım dahil) ve RK45, DOP853 ile karşılaştır."
+
+#, python-format
+msgid "Repeat any result with the stepsize-strategies %(pypi)sPython package</a>, try it in %(colab)sGoogle Colab</a>, and save it as a %(report)sPDF report</a>."
+msgstr "Her sonucu stepsize-strategies %(pypi)sPython paketiyle</a> tekrarla, %(colab)sGoogle Colab</a>'da dene, %(report)sPDF rapor</a> olarak kaydet."
 
 #: index.html:14
 msgid "Start solving"

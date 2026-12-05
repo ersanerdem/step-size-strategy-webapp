@@ -8,7 +8,9 @@
     <div class="py-lg-4">
       <p class="text-uppercase small fw-semibold mb-2" style="letter-spacing: .08em; color: #7fe0c4;">{% translate "Online ODE solver · Euler's method" %}</p>
       <h1 class="mb-3">Step Size Strategies</h1>
-      <p class="lead mb-2">{% translate "Solve ordinary differential equations and systems with variable step size strategies based on Picard's theorem and on error analysis — and see every step." %}</p>
+      <p class="lead mb-2">{% translate "Solve ordinary differential equations and systems with step size strategies that choose every step in advance, from a bound — and see every step." %}</p>
+      <p class="hero-text mb-2">{% translate "Strategies based on Picard's theorem, on error analysis and on Taylor methods (orders 1–4). The error analysis and Taylor strategies guarantee that no local error exceeds the tolerance δ. Compare each strategy with the same method at a fixed step — including a step size you choose — and with RK45 and DOP853." %}</p>
+      <p class="hero-text hero-links small mb-3">{% url 'hatanalizicl' as report_url %}{% blocktranslate trimmed with pypi='<a href="https://pypi.org/project/stepsize-strategies/" target="_blank" rel="noopener">' colab='<a href="https://colab.research.google.com/github/ersanerdem/step-size-strategy-webapp/blob/main/notebooks/stepsize_strategies_demo.ipynb" target="_blank" rel="noopener">' report='<a href="'|add:report_url|add:'?example=logistic">'|safe %}Repeat any result with the stepsize-strategies {{ pypi }}Python package</a>, try it in {{ colab }}Google Colab</a>, and save it as a {{ report }}PDF report</a>.{% endblocktranslate %}</p>
       <p class="mb-4 small" style="color: rgba(255,255,255,.7);">Ersan ERDEM</p>
       <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-brand btn-lg" href="{% url 'hatanalizicl' %}"><i class="bi bi-play-fill"></i> {% translate "Start solving" %}</a>
