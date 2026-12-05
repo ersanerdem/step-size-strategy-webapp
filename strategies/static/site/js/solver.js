@@ -187,20 +187,27 @@
 
   /* The legend of a chart with many series (the comparison has up to six) wraps onto several lines;
      every extra line needs LEGEND_ROW px more above the plot, or the plot shrinks to a strip. */
-  var LEGEND_ROW = 24;
+  var LEGEND_ROW = 22;
 
   function legendRows(chart, width) {
     var rows = 1, used = 0, limit = width - 80;
     (chart.traces || []).forEach(function (trace) {
-      var w = 46 + 6.6 * String(trace.name || "").length; /* marker + text + gap */
+      var w = 44 + 5.9 * String(trace.name || "").length; /* marker + text + gap */
       if (used > 0 && used + w > limit) { rows += 1; used = 0; }
       used += w;
     });
     return rows;
   }
 
-  function chartHeight(chart, base, width) {
+  function chartHeight(chart, base, width, sideLegend) {
+    if (sideLegend) { return base; }
     return (chart.traces || []).length > 1 ? base + LEGEND_ROW * (legendRows(chart, width) - 1) : base;
+  }
+
+  /* In the report (images of a fixed width) a chart with many series keeps its legend in a column on the
+     right: a legend of three lines above the plot would squeeze the plot into a strip. */
+  function sideLegendFor(chart, reportWidth) {
+    return !!reportWidth && (chart.traces || []).length > 3;
   }
 
   function chartLayout(chart, light, width) {
@@ -219,10 +226,15 @@
       font: { color: c.font, family: "Inter, system-ui, sans-serif" },
       margin: { l: 60, r: 20, t: 48, b: 48 },
       hovermode: "closest",
-      legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom", font: { color: c.font } },
+      legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom", font: { color: c.font, size: 11 } },
       colorway: c.series
     };
-    if ((chart.traces || []).length > 1) {
+    if (sideLegendFor(chart, width)) {
+      var longest = 0;
+      (chart.traces || []).forEach(function (trace) { longest = Math.max(longest, String(trace.name || "").length); });
+      layout.legend = { orientation: "v", x: 1.02, xanchor: "left", y: 1, yanchor: "top", font: { color: c.font, size: 11 } };
+      layout.margin.r = Math.round(40 + 5.9 * longest);
+    } else if ((chart.traces || []).length > 1) {
       layout.margin.t = 48 + LEGEND_ROW * legendRows(chart, width || SCREEN_CHART_WIDTH); /* room for the legend under the title */
       layout.title.y = 0.97;
       layout.title.yanchor = "top";
@@ -232,9 +244,12 @@
         type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: chart.hline.y, y1: chart.hline.y,
         line: { color: c.muted, width: 1.5, dash: "longdash" }, layer: "below"
       }];
+      /* at the right end, inside the plot (the tick labels are on the left), on a patch of the page colour so
+         that no marker or line runs through the text */
       layout.annotations = [{
         xref: "paper", x: 1, xanchor: "right", yref: "y", y: chart.hline.y, yanchor: "top", yshift: -2,
-        text: chart.hline.label, showarrow: false, font: { size: 12, color: c.muted }
+        text: chart.hline.label, showarrow: false, font: { size: 12, color: c.muted },
+        bgcolor: c.surface, opacity: 0.9, borderpad: 1
       }];
     }
     if (chart.scene) {
@@ -256,6 +271,12 @@
         if (chart.hline) { low = Math.min(low, chart.hline.y); high = Math.max(high, chart.hline.y); }
         var decades = isFinite(low) ? Math.log10(high) - Math.log10(low) : 0;
         layout.yaxis.dtick = decades > 8 ? 2 : 1;
+        if (chart.hline) {
+          /* the local error / δ chart spans many decades: a label every 4 (1, 10⁻⁴, 10⁻⁸ …), and the range always
+             holds the line at 1 (a shape does not widen the axis by itself) */
+          if (decades >= 6) { layout.yaxis.dtick = 4; layout.yaxis.tick0 = 0; }
+          layout.yaxis.range = [Math.floor(Math.log10(low) - 0.3), Math.ceil(Math.log10(high) + 0.3)];
+        }
         layout.yaxis.exponentformat = "power";
         layout.yaxis.minor = { showgrid: false };
       }
@@ -334,7 +355,7 @@
       img.height = PRINT_CHART_HEIGHT;
       block.appendChild(img);
       els.charts.appendChild(block);
-      var height = chartHeight(chart, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH);
+      var height = chartHeight(chart, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH, sideLegendFor(chart, PRINT_CHART_WIDTH));
       img.height = height;
       var layout = chartLayout(chart, true, PRINT_CHART_WIDTH);
       layout.paper_bgcolor = "#ffffff";
@@ -563,9 +584,10 @@
 
   /* ------------------------------------------------------------------ printed report */
 
-  var REPORT_STEPS = 8;         /* first and last steps in the printed table */
+  /* first and last steps in the printed table: 6 + 6 for one equation (two pages), 8 + 8 for a system */
+  var REPORT_STEPS = config.family === "scalar" ? 6 : 8;
   var PRINT_CHART_WIDTH = 680;  /* px; fits A4 and Letter with the default margins */
-  var PRINT_CHART_HEIGHT = 235;
+  var PRINT_CHART_HEIGHT = 215;
   var printState = null;
 
   function renderReport(report) {

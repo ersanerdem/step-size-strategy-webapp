@@ -836,7 +836,7 @@ class FixedStepComparisonTests(TestCase):
         with translation.override("tr"):
             text = services.fixed_step_summary(problem, {"k": 3}, self.runs(5, 6, 5, above_same=3))
             none = services.fixed_step_summary(problem, {"k": 3}, self.runs(5, 6, 5))
-        self.assertIn("Aynı garantiyi sabit adımlı Taylor k = 3 6 adımda sağlardı; strateji 5 adım attı (%16,7 daha az).", text)
+        self.assertIn("Aynı garantiyi sabit adımlı Taylor (k = 3) 6 adımda sağlardı; strateji 5 adım attı (%16,7 daha az).", text)
         self.assertIn("Aynı adım sayısıyla sabit adımda 3 adımda yerel hata δ'yı aştı.", text)
         self.assertTrue(text.endswith(self.FRAME_TR))
         self.assertIn("Aynı adım sayısıyla sabit adımda da δ aşılmadı.", none)
@@ -852,6 +852,44 @@ class FixedStepComparisonTests(TestCase):
         self.assertEqual(len([n for n in table["notes"] if n.startswith("Fixed step")]), 2)
         self.assertTrue(table["summary"].endswith(self.FRAME_EN))
         self.assertNotIn("would take", table["summary"])
+
+
+class ReportComparisonLayoutTests(TestCase):
+    """The printed comparison: short headings (explained under the table), a labelled parameter line."""
+
+    def setUp(self):
+        self.problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        self.values = {**next(x for x in presets_for(self.problem) if x["id"] == "logistic")["values"], "cmp": "on"}
+
+    def tearDown(self):
+        translation.activate("en")
+
+    def test_headings_are_short_and_the_note_explains_them(self):
+        table = self.client.post(reverse("hatanalizicl"), self.values, **AJAX).json()["comparison"]
+        self.assertEqual(table["columns"], ["Method", "Steps", "Evaluations", "Max. LE / δ", "Steps > δ", "Time"])
+        self.assertIn("Max. LE / δ: the largest local error of a step, divided by δ.", table["note"])
+        self.assertIn("Steps > δ: steps whose local error is above δ.", table["note"])
+        tr = self.client.post("/tr/hatanalizicl/", self.values, **AJAX).json()["comparison"]
+        self.assertEqual(tr["columns"], ["Yöntem", "Adım sayısı", "Değerlendirme", "En büyük YH / δ", "δ'yı aşan", "Süre"])
+        self.assertIn("δ'yı aşan: yerel hatası δ'dan büyük olan adım sayısı.", tr["note"])
+
+    def test_parameter_line_has_a_label(self):
+        for prefix, label in (("", "Parameters"), ("/tr", "Parametreler")):
+            page = self.client.get(f"{prefix}/hatanalizicl/?" + urlencode({**self.values, "view": "report"}))
+            self.assertContains(page, f'<span class="report-label">{label}</span> <span id="report-params"></span>')
+
+    def test_steps_table_is_6_plus_6_for_one_equation(self):
+        js = (Path(__file__).resolve().parent / "static" / "site" / "js" / "solver.js").read_text("utf-8")
+        self.assertIn('var REPORT_STEPS = config.family === "scalar" ? 6 : 8;', js)
+        page = self.client.get("/hatanalizicl/?" + urlencode({**self.values, "view": "report"}))
+        config = json.loads(re.search(r'id="solver-config" type="application/json">(.*?)</script>', page.content.decode()).group(1))
+        self.assertEqual(config["family"], "scalar")
+
+    def test_comparison_names_stay_on_one_line_in_the_report(self):
+        css = (Path(__file__).resolve().parent / "static" / "site" / "css" / "site.css").read_text("utf-8")
+        printed = css[css.rindex("Comparison table in the report"):]
+        self.assertIn(".compare-table th, .compare-table td { white-space: nowrap;", printed)
+        self.assertIn(".report-view .compare-table th, .report-view .compare-table td { white-space: nowrap;", printed)
 
 
 class PresetTests(TestCase):

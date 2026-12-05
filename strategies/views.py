@@ -146,6 +146,7 @@ class ProblemView(View):
         problem = self.problem
         config = {
             "slug": problem.slug,
+            "family": problem.family,
             "previewUrl": reverse("preview"),
             "expressions": form.expression_fields(),
             "presets": presets_json(problem),

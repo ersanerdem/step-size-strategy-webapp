@@ -625,16 +625,19 @@ msgid "Method"
 msgstr "Yöntem"
 
 #: services.py:164
-msgid "Evaluations of f and its derivatives"
-msgstr "f ve türevlerinin değerlendirme sayısı"
+msgid "Evaluations"
+msgstr "Değerlendirme"
 
 #: services.py:165
-msgid "Largest local error / δ"
-msgstr "En büyük yerel hata / δ"
+msgid "Max. LE / δ"
+msgstr "En büyük YH / δ"
 
 #: services.py:165
-msgid "Steps above δ"
-msgstr "δ'yı aşan adım"
+msgid "Steps > δ"
+msgstr "δ'yı aşan"
+
+msgid "Evaluations: of f and its derivatives. LE: local error; Max. LE / δ: the largest local error of a step, divided by δ. Steps > δ: steps whose local error is above δ."
+msgstr "Değerlendirme: f ve türevlerinin değerlendirme sayısı. YH: yerel hata; En büyük YH / δ: bir adımdaki en büyük yerel hatanın δ'ya oranı. δ'yı aşan: yerel hatası δ'dan büyük olan adım sayısı."
 
 #: services.py:165
 msgid "Time"
@@ -1786,6 +1789,10 @@ msgstr "Üst ve alt bilgide adres görünürse yazdırma penceresinde “Üstbil
 #, python-format
 msgid "Taylor k = %(k)d"
 msgstr "Taylor k = %(k)d"
+
+#, python-format
+msgid "Taylor (k = %(k)d)"
+msgstr "Taylor (k = %(k)d)"
 
 #, python-format
 msgid "Fixed step %(method)s (same guarantee)"

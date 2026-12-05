@@ -383,3 +383,37 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .report-view .chart-image { width: 100%; max-width: 680px; margin: 0 auto; }
   .report-view mjx-container[display="true"] { overflow: visible; }
 }
+
+/* Comparison table in the report: every method name and heading on one line, however many rows there are
+   (the short headings explain themselves in the note under the table). */
+.report-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; margin-right: 0.45rem; }
+.report-view .compare-table table, .report-view .compare-table thead th { font-size: 0.78rem; }
+.report-view .compare-table th, .report-view .compare-table td { white-space: nowrap; padding: 0.22rem 0.4rem; }
+.report-view .compare-table th[scope="row"] { min-width: 0; }
+@media print {
+  .compare-table table, .compare-table thead th { font-size: 0.78rem; }
+  .compare-table th, .compare-table td { white-space: nowrap; padding: 0.22rem 0.4rem; }
+  .compare-table th[scope="row"] { min-width: 0; }
+}
+
+/* Two pages: tighter display formulas and a smaller code box in the printed report. */
+.report-view mjx-container[display="true"] { margin: 0.35em 0 !important; }
+.report-view .code-box pre { font-size: 0.64rem; line-height: 1.3; }
+.report-view .code-box { padding: 0.4rem 0.6rem; }
+@media print {
+  mjx-container[display="true"] { margin: 0.35em 0 !important; }
+  .code-box pre { font-size: 0.64rem; line-height: 1.3; }
+  .code-box { padding: 0.4rem 0.6rem; }
+}
+.report-view .compare-table .compare-summary { font-size: 0.84rem; }
+.report-view .compare-table .form-text { font-size: 0.72rem; }
+.report-view .report-steps td, .report-view .report-steps th { padding-top: 0.05rem; padding-bottom: 0.05rem; }
+.report-view .code-box pre { font-size: 0.6rem; }
+@media print {
+  .compare-table .compare-summary { font-size: 0.84rem; }
+  .compare-table .form-text { font-size: 0.72rem; }
+  .code-box pre { font-size: 0.6rem; }
+  .report-steps td, .report-steps th { padding-top: 0.05rem; padding-bottom: 0.05rem; }
+}
+/* the table of steps with its note stays on one page (it is short: 6 + 6 rows) */
+.report-steps-box { break-inside: avoid; }

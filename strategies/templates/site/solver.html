@@ -214,7 +214,7 @@
               <p class="small mb-3">{% translate "Created on" %} <span id="report-date"></span></p>
               <h2 class="report-h">{% translate "Problem" %}</h2>
               <div id="report-problem" class="mb-2"></div>
-              <p id="report-params" class="mb-2"></p>
+              <p class="mb-2"><span class="report-label">{% translate "Parameters" %}</span> <span id="report-params"></span></p>
               <h2 class="report-h">{% translate "Step size formula" %}</h2>
               <div class="mb-2">\[ {{ strategy.formula_latex }} \]</div>
               <h2 class="report-h">{% translate "Summary" %}</h2>
@@ -262,7 +262,7 @@
               </div>
             </div>
 
-            <section class="report-only">
+            <section class="report-only report-steps-box">
               <h2 class="report-h">{% translate "Table of steps" %}</h2>
               <table class="table table-sm report-steps mb-1" id="report-steps"><thead></thead><tbody></tbody></table>
               <p class="small mb-0" id="report-steps-note"></p>

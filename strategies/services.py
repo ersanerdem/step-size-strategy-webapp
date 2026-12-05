@@ -320,9 +320,12 @@ FIXED_MAX_STEPS = 20000  # a fixed step as small as the smallest step of the str
 SLOT_STRATEGY, SLOT_RK45, SLOT_DOP853, SLOT_FIXED_GUARANTEE, SLOT_FIXED_STEPS = 0, 1, 2, 3, 4
 
 
-def _method_name(problem: Problem, data: dict) -> str:
-    """The method of the strategy, as the fixed-step rows name it: ``Euler`` or ``Taylor k = 3``."""
-    return _("Taylor k = %(k)d") % {"k": data["k"]} if problem.method == "taylor" else "Euler"
+def _method_name(problem: Problem, data: dict, *, in_sentence: bool = False) -> str:
+    """The method of the strategy: ``Euler`` or ``Taylor k = 3`` in the rows of the table, ``Taylor (k = 3)``
+    in the sentence under it (where a number follows the name)."""
+    if problem.method != "taylor":
+        return "Euler"
+    return (_("Taylor (k = %(k)d)") if in_sentence else _("Taylor k = %(k)d")) % {"k": data["k"]}
 
 
 def _fixed_baseline(problem: Problem, data: dict, h: float, span: float) -> sss.Solution:
@@ -387,7 +390,7 @@ def fixed_step_summary(problem: Problem, data: dict, runs: list[dict]) -> str:
     parts = []
     if guarantee is not None:
         fixed = len(guarantee["h"])
-        values = {"method": _method_name(problem, data), "fixed": fixed, "steps": steps}
+        values = {"method": _method_name(problem, data, in_sentence=True), "fixed": fixed, "steps": steps}
         above = sum(1 for v in guarantee["ratio"] if v > 1.0)
         if above:  # the smallest step of the strategy did not hold the bound everywhere (not seen on the examples)
             parts.append(_("With the strategy's smallest step, fixed-step %(method)s takes %(fixed)d steps and the local "
@@ -448,8 +451,7 @@ def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: floa
 def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str, skipped: list[str]) -> dict:
     """The comparison table. ``slots``: the series slot of every row (its colour); ``highlight``: cells
     ``[row, column]`` to stress, the steps above δ of the fixed step with the same number of steps."""
-    columns = [_("Method"), _("Steps"), _("Evaluations of f and its derivatives"),
-               _("Largest local error / δ"), _("Steps above δ"), _("Time")]
+    columns = [_("Method"), _("Steps"), _("Evaluations"), _("Max. LE / δ"), _("Steps > δ"), _("Time")]
     highlight = [[row, 4] for row, item in enumerate(runs) if item.get("slot") == SLOT_FIXED_STEPS]
     return {
         "columns": columns,
@@ -462,7 +464,8 @@ def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str,
         "slots": [item["slot"] for item in runs],
         "highlight": highlight,
         "summary": fixed_step_summary(problem, data, runs),
-        "note": note,
+        "note": _("Evaluations: of f and its derivatives. LE: local error; Max. LE / δ: the largest local error of a "
+                  "step, divided by δ. Steps > δ: steps whose local error is above δ.") + " " + note,
         "notes": skipped + [item["name"] + ": " + item["message"] for item in runs if item["message"]],
     }
 
