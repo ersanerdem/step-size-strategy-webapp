@@ -315,17 +315,23 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .tab-content { padding-top: 0 !important; }
   #pane-charts { display: block !important; opacity: 1 !important; }
   .chart { height: auto; }
-  .chart-block, .summary-grid, .compare-table, .report-steps, .report-cite, .code-box { break-inside: avoid; }
+  .chart-block, .summary-grid, .compare-table, .report-cite, .code-box, .report-steps tr { break-inside: avoid; }
   .chart-block + .chart-block { border-top: 0; }
-  .summary-item { border: 1px solid #d8dee6; background: #fff !important; }
+  /* summary: no boxes, three columns, so six values make a 3x2 block and none is cut off or left alone below */
+  .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem 1rem; }
+  .summary-item { border: 0; border-radius: 0; background: transparent !important; padding: 0.1rem 0; }
+  .summary-item .label { font-size: 0.68rem; }
+  .summary-item .value { font-weight: 400; font-size: 0.9rem; }
   .table-scroll { max-height: none !important; overflow: visible !important; border: 0 !important; }
   /* the site's own footer, in the bottom margin of every page (fixed boxes repeat on each printed page) */
   .report-foot { position: fixed; left: 15mm; right: 15mm; bottom: 6mm; margin: 0; padding-top: 0.35rem;
     border-top: 1px solid #d8dee6; font-size: 0.7rem; line-height: 1.35; color: #6b7280; }
-  .report-h { font-size: 0.95rem; font-weight: 700; margin: 0.9rem 0 0.35rem; break-after: avoid; }
-  .report-steps { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-  .python-code { margin-top: 0.9rem !important; }
-  .python-code::before { content: "Python"; display: block; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.35rem; }
+  .report-h { font-size: 0.85rem; font-weight: 600; margin: 0.55rem 0 0.2rem; break-after: avoid; }
+  .report-steps { font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+  .report-steps td, .report-steps th { padding-top: 0.08rem; padding-bottom: 0.08rem; }
+  .python-code { margin-top: 0.55rem !important; break-inside: avoid; }
+  mjx-container[display="true"] { margin: 0.35em 0 !important; }
+  .python-code::before { content: "Python"; display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.2rem; }
   .python-code > p { display: none; }
   .code-box { background: #f6f8fa !important; border-color: #d8dee6 !important; }
   .code-box pre { white-space: pre-wrap; font-size: 0.75rem; }
@@ -349,7 +355,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .report-view .chart-block { padding: 0.25rem 0; }
 .report-view .table-scroll { max-height: none !important; }
 .report-foot { margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid #d8dee6; font-size: 0.7rem; color: #6b7280; }
-.report-view .report-h { font-size: 0.95rem; font-weight: 700; margin: 0.9rem 0 0.35rem; }
+.report-view .report-h { font-size: 0.85rem; font-weight: 600; margin: 0.55rem 0 0.2rem; }
 .report-view .report-steps { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .report-view .python-code { margin-top: 0.9rem !important; }
 .report-view .python-code::before { content: "Python"; display: block; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.35rem; }

@@ -150,7 +150,9 @@
     return list[(slot || 0) % list.length];
   }
 
-  function styledTraces(chart, light) {
+  var MAX_MARKED_POINTS = 50; /* in print and in the report a series longer than this is a thin line, without markers */
+
+  function styledTraces(chart, light, thin) {
     var c = chartColors(light);
     return (chart.traces || []).map(function (trace, index) {
       var copy = {};
@@ -164,7 +166,9 @@
       var slot = trace.slot === undefined ? index : trace.slot;
       var color = seriesColor(slot, light);
       var onlyMarkers = (trace.mode || "") === "markers";
-      copy.line = { color: color, width: 2, dash: trace.dash || "solid" };
+      var many = !!thin && (trace.x || []).length > MAX_MARKED_POINTS;
+      if (many) { copy.mode = "lines"; }
+      copy.line = { color: color, width: many ? 1.2 : 2, dash: trace.dash || "solid" };
       copy.marker = {
         color: color, size: onlyMarkers ? 8 : 6, symbol: trace.symbol || "circle",
         line: { color: c.surface, width: 1 }
@@ -309,7 +313,7 @@
       layout.plot_bgcolor = "#ffffff";
       layout.width = PRINT_CHART_WIDTH;
       layout.height = PRINT_CHART_HEIGHT;
-      return window.Plotly.toImage({ data: styledTraces(chart, true), layout: layout },
+      return window.Plotly.toImage({ data: styledTraces(chart, true, true), layout: layout },
         { format: "svg", width: PRINT_CHART_WIDTH, height: PRINT_CHART_HEIGHT })
         .then(function (url) {
           return new Promise(function (resolve) {
@@ -519,9 +523,9 @@
 
   /* ------------------------------------------------------------------ printed report */
 
-  var REPORT_STEPS = 10;        /* first and last steps in the printed table */
+  var REPORT_STEPS = 8;         /* first and last steps in the printed table */
   var PRINT_CHART_WIDTH = 680;  /* px; fits A4 and Letter with the default margins */
-  var PRINT_CHART_HEIGHT = 330;
+  var PRINT_CHART_HEIGHT = 235;
   var printState = null;
 
   function renderReport(report) {
@@ -604,10 +608,21 @@
       recolorSwatches();
     }
     if (window.Plotly) {
-      Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div) {
+      Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div, index) {
         window.Plotly.relayout(div, { width: PRINT_CHART_WIDTH, height: PRINT_CHART_HEIGHT });
+        restyleLongSeries(div, state.charts[index], true);
       });
     }
+  }
+
+  /* Printing the solver page itself (Ctrl+P): series of more than MAX_MARKED_POINTS points lose their markers. */
+  function restyleLongSeries(div, chart, thin) {
+    if (!chart || !div.data) { return; }
+    (chart.traces || []).forEach(function (trace, i) {
+      if (trace.type === "scatter3d" || (trace.x || []).length <= MAX_MARKED_POINTS) { return; }
+      window.Plotly.restyle(div, { mode: thin ? "lines" : (trace.mode || "lines+markers"),
+        "line.width": thin ? 1.2 : 2 }, [i]);
+    });
   }
 
   function restoreAfterPrint() {
@@ -621,7 +636,8 @@
       recolorSwatches();
     }
     if (window.Plotly) {
-      Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div) {
+      Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div, index) {
+        restyleLongSeries(div, state.charts[index], false);
         window.Plotly.relayout(div, { width: null, height: null, autosize: true });
       });
     }

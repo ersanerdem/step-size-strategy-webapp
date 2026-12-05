@@ -35,10 +35,11 @@
     window.MathJax = {
       tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]], processEscapes: true },
       options: { skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code", "input", "select"] },
-      chtml: { scale: 1.0 }
+      chtml: { scale: 1.0 },
+      svg: { scale: 1.0 }
     };
   </script>
-  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/{% if report_view %}tex-svg{% else %}tex-chtml{% endif %}.js"></script>{# the report uses SVG output: glyphs are drawn as paths, so the print never depends on web fonts (a root sign stayed broken with CHTML) #}
   {% block structured_data %}{% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
