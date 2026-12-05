@@ -148,12 +148,13 @@
     <div class="col-lg-5">
       <div class="card h-100 shadow-soft">
         <div class="card-body">
-          <h2 class="h4 mb-3"><i class="bi bi-file-earmark-text text-brand"></i> {% translate "Publications" %}</h2>
+          <h2 class="h4 mb-2"><i class="bi bi-file-earmark-text text-brand"></i> {% translate "Publications behind the methods" %}</h2>
+          <p class="small text-body-secondary mb-3">{% translate "The step size strategies on this site are based mainly on the following work by Gülnur Çelik Kızılkan and co-authors." %}</p>
           <ul class="list-unstyled mb-0">
             {% for title, source, url, authors, year in publications %}
               <li class="mb-2">
                 <a href="{{ url }}" target="_blank" rel="noopener">{{ title }}</a>
-                <span class="small text-body-secondary"> · {{ source }}</span>
+                <div class="small text-body-secondary">{{ authors }} ({{ year }}) · {{ source }}</div>
               </li>
             {% endfor %}
           </ul>
