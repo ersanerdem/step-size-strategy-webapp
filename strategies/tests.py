@@ -150,7 +150,7 @@ class StrategyTests(SimpleTestCase):
         np.testing.assert_allclose(errors, sol.local_error, rtol=1e-6, atol=1e-14)  # expm gives the exact step
 
 
-# every method of the comparison ticked (the default is the fixed step with the same guarantee and RK45)
+# every method of the comparison ticked (the default: same guarantee, same number of steps and RK45)
 ALL_METHODS = {"msel": "1", "m_g": "on", "m_s": "on", "m_u": "on", "m_r": "on", "m_d": "on"}
 
 
@@ -950,7 +950,7 @@ class UserStepTests(TestCase):
 
     def test_wrong_steps_are_refused_under_the_field(self):
         cases = {"0": "Must be greater than 0.", "-0.1": "Must be greater than 0.",
-                 "abc": None, "50": "must not be longer than the interval", "1e-9": "at most 200 000 are allowed"}
+                 "abc": None, "50": "must not be longer than the interval", "1e-9": "at most 100 000 are allowed"}
         for value, message in cases.items():
             payload = self.post(hu=value)
             self.assertFalse(payload["ok"], value)
@@ -992,10 +992,10 @@ class MethodSelectionTests(TestCase):
 
     def test_default_is_the_fixed_step_with_the_same_guarantee_and_rk45(self):
         payload = self.post()  # no choice made: an old link, a plain post
-        self.assertEqual(self.names(payload), ["Error analysis", "Fixed step Euler", "RK45"])
+        self.assertEqual(self.names(payload), ["Error analysis", "Fixed step Euler", "Fixed step Euler", "RK45"])
         self.assertIn("same guarantee", payload["comparison"]["rows"][1][0])
         self.assertTrue(payload["comparison"]["summary"].endswith(FixedStepComparisonTests.FRAME_EN))
-        self.assertNotIn("same number of steps", payload["comparison"]["summary"])
+        self.assertIn("With the same number of steps", payload["comparison"]["summary"])
 
     def test_only_the_ticked_methods_are_shown_everywhere(self):
         payload = self.post(msel="1", m_s="on", m_d="on")
@@ -1029,7 +1029,7 @@ class MethodSelectionTests(TestCase):
         both = self.post(msel="1", m_u="on", hu="0.05")
         self.assertEqual(len(both["comparison"]["rows"]), 2)
         self.assertIn("h_user = 0.05", both["python"])
-        self.assertEqual(len(self.post(hu="0.05")["comparison"]["rows"]), 4)  # no choice made: the step is compared too
+        self.assertEqual(len(self.post(hu="0.05")["comparison"]["rows"]), 5)  # no choice made: the step is compared too
 
     def test_choice_travels_in_the_address_of_the_report(self):
         report = self.client.get(reverse(self.problem.slug), {**self.values(msel="1", m_s="on"), "view": "report"})
@@ -1047,8 +1047,8 @@ class MethodSelectionTests(TestCase):
         html = self.client.get(reverse(self.problem.slug)).content.decode()
         self.assertRegex(html, r'name="m_g"[^>]*checked')
         self.assertRegex(html, r'name="m_r"[^>]*checked')
-        for name in ("m_s", "m_d"):
-            self.assertNotRegex(html, rf'name="{name}"[^>]*checked')
+        self.assertRegex(html, r'name="m_s"[^>]*checked')
+        self.assertNotRegex(html, r'name="m_d"[^>]*checked')
         self.assertRegex(html, r'name="m_u"[^>]*disabled')  # until a step is entered
         for label in ("Fixed step (same guarantee)", "Fixed step (same number of steps)", "Fixed step (my own h)", "DOP853"):
             self.assertIn(label, html)

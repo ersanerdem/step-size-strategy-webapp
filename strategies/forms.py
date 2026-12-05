@@ -78,7 +78,7 @@ class ExpressionField(forms.Field):
             raise ValidationError(str(exc), code="invalid") from exc
 
 
-MAX_USER_STEPS = 200_000  # the most steps a fixed step of the user's own may take (protects the server)
+MAX_USER_STEPS = 100_000  # the most steps a fixed step of the user's own may take: the 2 x 2 system with all methods ticked takes about 6 s here, twice that at 200 000 (over 10 s)
 
 
 # The methods of the comparison next to the strategy (field name -> label). ``msel`` marks a form that has
@@ -90,7 +90,7 @@ COMPARE_METHODS = (
     ("m_r", "RK45"),
     ("m_d", "DOP853"),
 )
-DEFAULT_METHODS = {"m_g": True, "m_s": False, "m_u": False, "m_r": True, "m_d": False}
+DEFAULT_METHODS = {"m_g": True, "m_s": True, "m_u": False, "m_r": True, "m_d": False}
 
 
 def _method_fields() -> dict:
