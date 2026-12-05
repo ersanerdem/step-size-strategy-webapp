@@ -169,6 +169,16 @@
               </div>
               <div class="form-text mt-1">{% translate "Solves the same problem with the fixed-step version of the method and with SciPy's adaptive Runge–Kutta methods, and shows the realised local error of every step for all of them." %}
                 <a href="{% url 'rkdp' %}">{% translate "How do they choose the step?" %}</a></div>
+              {% with hu=layout.user_step %}
+              <div class="compare-user-step mt-3">
+                <label class="form-label mb-1" for="{{ hu.auto_id }}">{{ hu.label }}</label>
+                <input type="text" name="{{ hu.html_name }}" id="{{ hu.auto_id }}" value="{{ hu.value|default_if_none:'' }}"
+                       class="form-control{% if hu.errors %} is-invalid{% endif %}" inputmode="decimal" autocomplete="off"
+                       placeholder="0.05" aria-describedby="help-{{ hu.html_name }}">
+                <div class="invalid-feedback" data-error-for="{{ hu.html_name }}">{{ hu.errors|join:" " }}</div>
+                <div class="form-text" id="help-{{ hu.html_name }}">{{ hu.help_text }}</div>
+              </div>
+              {% endwith %}
             </div>
           {% endif %}
           <p class="form-text mt-3 mb-0"><i class="bi bi-info-circle"></i> {% translate "Decimal comma or point both work (0,5 = 0.5); pi and 1e-3 are accepted." %}</p>

@@ -219,7 +219,7 @@ class PageTests(TestCase):
             self.assertEqual(table["rows"][1][4], "0", slug)  # nor the fixed step that has its guarantee
             charts = {c["id"]: c for c in payload["charts"]}
             self.assertEqual(list(charts), ["solution", "stepsize", "localerror"])
-            self.assertEqual([t["slot"] for t in charts["solution"]["traces"]], [0, 1, 2])  # no fixed step in the curve
+            self.assertEqual([t["slot"] for t in charts["solution"]["traces"]], [0, 3, 4, 1, 2])  # fixed steps: thin dashed lines
             self.assertEqual([t["slot"] for t in charts["stepsize"]["traces"]], [0, 3, 4, 1, 2])
             self.assertEqual(charts["localerror"]["hline"]["y"], 1)
             json.dumps(payload, allow_nan=False)
@@ -769,9 +769,10 @@ class FixedStepComparisonTests(TestCase):
                 table = self.compare(problem, preset["values"])
                 method = f"Taylor k = {preset['values']['k']}" if problem.method == "taylor" else "Euler"
                 rows = table["rows"]
-                self.assertEqual([r[0] for r in rows],
-                                 [rows[0][0], f"Fixed step {method} (same guarantee)",
-                                  f"Fixed step {method} (same number of steps)", "RK45", "DOP853"], label)
+                names = [r[0] for r in rows]
+                self.assertRegex(names[1], rf"^Fixed step {method} \(same guarantee, h = [0-9.e-]+\)$", label)
+                self.assertRegex(names[2], rf"^Fixed step {method} \(same number of steps, h = [0-9.e-]+\)$", label)
+                self.assertEqual([names[0], *names[3:]], [rows[0][0], "RK45", "DOP853"], label)
                 self.assertEqual(rows[1][4], "0", label)  # with the strategy's smallest step the bound holds everywhere
                 self.assertEqual(rows[2][1], rows[0][1], label)  # as many steps as the strategy took
                 self.assertEqual(table["highlight"], [[2, 4]], label)  # the steps above δ of the second row are stressed
@@ -797,24 +798,29 @@ class FixedStepComparisonTests(TestCase):
         charts = {c["id"]: c for c in payload["charts"]}
         fixed = [t for t in charts["stepsize"]["traces"] if t["slot"] in (3, 4)]
         self.assertEqual([len(t["x"]) for t in fixed], [2, 2])  # a fixed step: one horizontal dashed line
-        self.assertTrue(all(t["dash"] == "dash" and t["y"][0] == t["y"][1] for t in fixed))
+        self.assertTrue(all(t["y"][0] == t["y"][1] for t in fixed))
+        self.assertEqual([t["dash"] for t in fixed], ["dash", "dot"])
         red = [t for t in charts["localerror"]["traces"] if t.get("flag") == "exceed"]
         self.assertEqual(len(red), 1)
         self.assertEqual(len(red[0]["x"]), int(payload["comparison"]["rows"][2][4]) + sum(
             int(payload["comparison"]["rows"][i][4]) for i in (0, 1, 3, 4)))
         self.assertTrue(all(v > 1 for v in red[0]["y"]))
         self.assertEqual(set(red[0]["text"]), {payload["comparison"]["rows"][2][0]})
+        solution = {t["name"]: t for t in charts["solution"]["traces"]}
+        thin = [solution[r[0]] for r in payload["comparison"]["rows"][1:3]]  # the fixed steps are in the solution chart too
+        self.assertTrue(all(t["thin"] and t["mode"] == "lines" for t in thin))
+        self.assertEqual([t["dash"] for t in thin], ["dash", "dot"])
 
     def runs(self, strategy, fixed, same, above_same=0, above_fixed=0):
         def run(steps, above, slot):
-            return {"h": [0.1] * steps, "ratio": [2.0] * above + [0.5] * (steps - above), "slot": slot}
+            return {"h": [0.1] * steps, "ratio": [2.0] * above + [0.5] * (steps - above), "slot": slot, "h_fixed": 0.027}
         return [run(strategy, 0, 0), run(fixed, above_fixed, 3), run(same, above_same, 4)]
 
     def test_summary_sentence_is_honest(self):
         problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
         data = {"k": 2}
         fewer = services.fixed_step_summary(problem, data, self.runs(5, 6, 5))
-        self.assertIn("The same guarantee would take fixed-step Euler 6 steps; the strategy took 5 steps (16.7% fewer).", fewer)
+        self.assertIn("Fixed-step Euler would give the same guarantee with h = 0.0270 in 6 steps; the strategy took 5 steps (16.7% fewer).", fewer)
         self.assertIn("With the same number of steps, the local error of the fixed step did not exceed δ either.", fewer)
         self.assertNotIn("exceeded", fewer)  # it does not say "exceeded" when nothing was
         self.assertTrue(fewer.endswith(self.FRAME_EN))
@@ -829,14 +835,30 @@ class FixedStepComparisonTests(TestCase):
         self.assertNotIn("either", many)
         broken = services.fixed_step_summary(problem, data, self.runs(5, 6, 5, above_fixed=2))
         self.assertIn("exceeds δ in 2 of them", broken)  # the smallest step did not hold the bound: not called a guarantee
-        self.assertNotIn("would take", broken)
+        self.assertNotIn("would give", broken)
+
+    def test_summary_names_the_users_step(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        mine = lambda above: {**self.runs(5, 6, 5)[0], "slot": 5, "h": [0.05] * 20, "h_fixed": 0.05,
+                              "ratio": [2.0] * above + [0.5] * (20 - above)}
+        some = services.fixed_step_summary(problem, {}, [*self.runs(5, 6, 5), mine(12)])
+        self.assertIn("With your chosen h = 0.0500, 20 steps were taken; the local error exceeded δ in 12 steps.", some)
+        none = services.fixed_step_summary(problem, {}, [*self.runs(5, 6, 5), mine(0)])
+        self.assertIn("With your chosen h = 0.0500, 20 steps were taken; δ was not exceeded.", none)
+        self.assertTrue(none.endswith(self.FRAME_EN))
+        with translation.override("tr"):
+            text = services.fixed_step_summary(problem, {}, [*self.runs(5, 6, 5), mine(12)])
+            clean = services.fixed_step_summary(problem, {}, [*self.runs(5, 6, 5), mine(0)])
+        self.assertIn("Senin seçtiğin h = 0,0500 ile 20 adım atıldı; 12 adımda yerel hata δ'yı aştı.", text)
+        self.assertIn("Senin seçtiğin h = 0,0500 ile 20 adım atıldı; δ aşılmadı.", clean)
+
 
     def test_summary_sentence_in_turkish(self):
         problem = next(p for p in PROBLEMS if p.slug == "taylorcl")
         with translation.override("tr"):
             text = services.fixed_step_summary(problem, {"k": 3}, self.runs(5, 6, 5, above_same=3))
             none = services.fixed_step_summary(problem, {"k": 3}, self.runs(5, 6, 5))
-        self.assertIn("Aynı garantiyi sabit adımlı Taylor (k = 3) 6 adımda sağlardı; strateji 5 adım attı (%16,7 daha az).", text)
+        self.assertIn("Aynı garantiyi sabit adımlı Taylor (k = 3) h = 0,0270 ile 6 adımda sağlardı; strateji 5 adım attı (%16,7 daha az).", text)
         self.assertIn("Aynı adım sayısıyla sabit adımda 3 adımda yerel hata δ'yı aştı.", text)
         self.assertTrue(text.endswith(self.FRAME_TR))
         self.assertIn("Aynı adım sayısıyla sabit adımda da δ aşılmadı.", none)
@@ -851,7 +873,84 @@ class FixedStepComparisonTests(TestCase):
         self.assertEqual([r[0] for r in table["rows"]][1:], ["RK45", "DOP853"])
         self.assertEqual(len([n for n in table["notes"] if n.startswith("Fixed step")]), 2)
         self.assertTrue(table["summary"].endswith(self.FRAME_EN))
-        self.assertNotIn("would take", table["summary"])
+        self.assertNotIn("would give", table["summary"])
+
+
+class UserStepTests(TestCase):
+    """The optional fixed step of the user's own in the comparison."""
+
+    problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+
+    def tearDown(self):
+        translation.activate("en")
+
+    def values(self, **extra):
+        preset = next(x for x in presets_for(self.problem) if x["id"] == "decay")["values"]
+        return {**preset, "cmp": "on", **extra}
+
+    def post(self, **extra):
+        return self.client.post(reverse(self.problem.slug), self.values(**extra), **AJAX).json()
+
+    def test_empty_step_changes_nothing(self):
+        without, empty = self.post(), self.post(hu="")
+        for payload in (without, empty):
+            self.assertEqual(len(payload["comparison"]["rows"]), 5)
+        self.assertEqual([r[:3] for r in without["comparison"]["rows"]], [r[:3] for r in empty["comparison"]["rows"]])
+        self.assertEqual(without["comparison"]["summary"], empty["comparison"]["summary"])
+        self.assertEqual(without["python"], empty["python"])
+        self.assertNotIn("h_user", empty["python"])
+
+    def test_decay_with_h_005_and_h_001(self):
+        for h, steps in (("0.05", 200), ("0.01", 1000)):
+            payload = self.post(hu=h)
+            table = payload["comparison"]
+            rows = table["rows"]
+            self.assertEqual(len(rows), 6)
+            self.assertEqual(rows[3][0], f"Fixed step Euler (your h = {float(h):#.3g})")
+            self.assertEqual(rows[3][1], str(steps))
+            self.assertEqual(table["slots"], [0, 3, 4, 5, 1, 2])
+            self.assertIn(f"With your chosen h = {float(h):#.3g}, {steps} steps were taken;", table["summary"])
+            self.assertTrue(table["summary"].endswith(FixedStepComparisonTests.FRAME_EN))
+            charts = {c["id"]: c for c in payload["charts"]}
+            user = [t for t in charts["stepsize"]["traces"] if t["slot"] == 5][0]
+            self.assertEqual(user["dash"], "dashdot")
+            self.assertEqual(user["y"], [float(h)] * 2)
+            self.assertIn(user["name"], [t["name"] for t in charts["solution"]["traces"]])
+            self.assertIn("h_user = " + h, payload["python"])
+            self.assertIn("your_step = sss.baselines.euler(", payload["python"])
+            self.assertTrue(payload["python"].startswith(self.post()["python"].split("\n# Fixed-step comparison")[0]))
+
+    def test_users_step_is_in_the_python_code_for_taylor_and_systems(self):
+        taylor = next(p for p in PROBLEMS if p.slug == "taylorcl")
+        values = {**next(x for x in presets_for(taylor))["values"], "cmp": "on", "hu": "0.1"}
+        code = self.client.post(reverse("taylorcl"), values, **AJAX).json()["python"]
+        self.assertIn("your_step = sss.baselines.taylor(", code)
+        system = next(p for p in PROBLEMS if p.slug == "nonsisalgocl1")
+        values = {**next(x for x in presets_for(system))["values"], "cmp": "on", "hu": "0.01"}
+        payload = self.client.post(reverse(system.slug), values, **AJAX).json()
+        self.assertEqual(len(payload["comparison"]["rows"]), 6)
+        self.assertIn("your_step = sss.baselines.euler(A=A, phi=phi, x0=x0,", payload["python"])
+
+    def test_wrong_steps_are_refused_under_the_field(self):
+        cases = {"0": "Must be greater than 0.", "-0.1": "Must be greater than 0.",
+                 "abc": None, "50": "must not be longer than the interval", "1e-9": "at most 200 000 are allowed"}
+        for value, message in cases.items():
+            payload = self.post(hu=value)
+            self.assertFalse(payload["ok"], value)
+            self.assertIn("hu", payload["errors"], value)
+            if message:
+                self.assertIn(message, payload["errors"]["hu"][0], value)
+        self.assertEqual(self.post(hu="0,05")["comparison"]["rows"][3][1], "200")  # a decimal comma is fine
+
+    def test_step_travels_in_the_report_address_and_the_form(self):
+        page = self.client.get(reverse(self.problem.slug), {**self.values(hu="0.05"), "view": "report"})
+        self.assertContains(page, 'value="0.05"')
+        self.assertContains(page, "your h = 0.0500")
+        html = self.client.get(reverse(self.problem.slug)).content.decode()
+        self.assertIn("Your fixed step h (optional)", html)
+        with translation.override("tr"):
+            tr = self.client.get(reverse(self.problem.slug)).content.decode()
+        self.assertIn("Kendi sabit adımın h (isteğe bağlı)", tr)
 
 
 class ReportComparisonLayoutTests(TestCase):

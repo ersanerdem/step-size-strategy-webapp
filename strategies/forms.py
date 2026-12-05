@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
@@ -76,6 +78,16 @@ class ExpressionField(forms.Field):
             raise ValidationError(str(exc), code="invalid") from exc
 
 
+MAX_USER_STEPS = 200_000  # the most steps a fixed step of the user's own may take (protects the server)
+
+
+def _user_step_field() -> NumberField:
+    return NumberField(
+        label=gettext_lazy("Your fixed step h (optional)"), required=False, strictly_positive=True,
+        help_text=gettext_lazy("Adds the fixed step you choose to the comparison."),
+    )
+
+
 class ProblemForm(forms.Form):
     """Input form for one solver page. Field names match the original site.
 
@@ -117,6 +129,7 @@ class ProblemForm(forms.Form):
                     required=False, label=gettext_lazy("Compare with the fixed step, RK45 and DOP853 (SciPy)"),
                     widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
                 )
+                fields["hu"] = _user_step_field()
             return
 
         fields["t0"] = NumberField(label="t_{0}", help_text=gettext_lazy("Initial time."))
@@ -131,6 +144,7 @@ class ProblemForm(forms.Form):
             required=False, label=gettext_lazy("Compare with the fixed step, RK45 and DOP853 (SciPy)"),
             widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
         )
+        fields["hu"] = _user_step_field()
         for i in range(1, n + 1):
             for j in range(1, n + 1):
                 fields[f"a{i}{j}"] = NumberField(label=f"a_{{{i}{j}}}")
@@ -145,6 +159,19 @@ class ProblemForm(forms.Form):
                     preview_prefix=rf"\varphi_{{{i + 1}}} =",
                 )
 
+    def clean(self):
+        """The step of the user's own: no longer than the interval, and not so small that it needs more than
+        ``MAX_USER_STEPS`` steps (the check comes before any computation)."""
+        data = super().clean()
+        h, a = data.get("hu"), data.get("a")
+        if h is not None and a is not None:
+            if h > a:
+                self.add_error("hu", _("The step h must not be longer than the interval (a = %(a)s).") % {"a": format(a, ".6g")})
+            elif math.ceil(a / h) > MAX_USER_STEPS:
+                self.add_error("hu", _("This h needs %(steps)s steps; at most %(max)s are allowed. Choose a larger h.")
+                               % {"steps": f"{math.ceil(a / h):,}".replace(",", " "), "max": f"{MAX_USER_STEPS:,}".replace(",", " ")})
+        return data
+
     def layout(self) -> dict:
         """Bound fields grouped the way the template draws them."""
         p = self.problem
@@ -153,7 +180,8 @@ class ProblemForm(forms.Form):
             for name in ("d", "k"):
                 if name in self.fields:
                     params.append(self[name])
-            return {"expressions": [self["f"]], "params": params, "compare": self["cmp"] if "cmp" in self.fields else None}
+            return {"expressions": [self["f"]], "params": params, "compare": self["cmp"] if "cmp" in self.fields else None,
+                    "user_step": self["hu"] if "hu" in self.fields else None}
         n = p.n
         layout = {
             "params": [self[k] for k in ("t0", "a", "b", "hp", "d")],
@@ -161,6 +189,7 @@ class ProblemForm(forms.Form):
             "X0": [self[f"x{i}1"] for i in range(1, n + 1)],
             "expressions": [],
             "compare": self["cmp"],
+            "user_step": self["hu"],
             # how the components are named in the charts and the table: x₁ = x, x₂ = y, ...
             "components": ", ".join(f"x{'₁₂₃₄'[j]} = {STATE_SYMBOL_NAMES[j]}" for j in range(n)),
         }

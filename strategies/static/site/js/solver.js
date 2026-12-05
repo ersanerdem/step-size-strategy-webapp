@@ -129,8 +129,8 @@
      card surface, separately for the light and the dark theme. Line style and marker shape also
      follow the slot, so the series stay distinguishable without colour. */
   var SERIES = {
-    light: ["#138a72", "#257de0", "#e0621f", "#8a5a00", "#7a3fb0"],
-    dark: ["#22a886", "#338ced", "#e76624", "#dc6cbc", "#b48cf0"]
+    light: ["#138a72", "#257de0", "#e0621f", "#8a5a00", "#7a3fb0", "#5f6b7a"],
+    dark: ["#22a886", "#338ced", "#e76624", "#dc6cbc", "#b48cf0", "#c2cad3"]
   };
 
   /* light = true: the light colours whatever the theme (downloaded images go into papers). */
@@ -160,7 +160,7 @@
     return (chart.traces || []).map(function (trace, index) {
       var copy = {};
       Object.keys(trace).forEach(function (key) {
-        if (key !== "slot" && key !== "dash" && key !== "symbol" && key !== "flag") { copy[key] = trace[key]; }
+        if (key !== "slot" && key !== "dash" && key !== "symbol" && key !== "flag" && key !== "thin") { copy[key] = trace[key]; }
       });
       if (trace.type === "scatter3d") {
         copy.line = { color: seriesColor(trace.slot, light), width: 4 };
@@ -176,7 +176,8 @@
       var onlyMarkers = (trace.mode || "") === "markers";
       var many = (trace.x || []).length > MAX_MARKED_POINTS;
       if (many) { copy.mode = "lines"; }
-      copy.line = { color: color, width: many ? 1.2 : 2, dash: trace.dash || "solid" };
+      if (trace.thin) { copy.mode = "lines"; } /* a fixed-step curve: thin and dashed, without markers */
+      copy.line = { color: color, width: many || trace.thin ? 1.2 : 2, dash: trace.dash || "solid" };
       copy.marker = {
         color: color, size: onlyMarkers ? 8 : 6, symbol: trace.symbol || "circle",
         line: { color: c.surface, width: 1 }

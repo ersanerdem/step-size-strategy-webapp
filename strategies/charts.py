@@ -26,6 +26,11 @@ def component_label(j: int, meanings: list[str] | None = None) -> str:
 # current theme (light or dark), so a series keeps its colour in every chart. Line style
 # and marker shape repeat the slot, so the series can be told apart without colour too.
 DASHES = ("solid", "dash", "dot", "dashdot")
+MAX_DRAWN_POINTS = 4000  # a longer series is drawn from every n-th point (a fixed step can take 200 000 steps)
+
+
+def _thin(values, stride: int):
+    return values if stride == 1 else values[::stride]
 SYMBOLS = ("circle", "square", "diamond", "triangle-up")
 
 
@@ -102,11 +107,20 @@ def system_charts(result: SystemResult, *, with_local_error: bool, meanings: lis
     return charts
 
 
+def _fixed_curve(run: dict, xs, ys) -> dict:
+    """A fixed-step run in a chart of the solution: a thin dashed line without markers."""
+    stride = max(1, len(xs) // MAX_DRAWN_POINTS)
+    line = _line(_thin(xs, stride), _thin(ys, stride), run["name"], mode="lines", slot=run["slot"],
+                 dash=run.get("dash"))
+    line["thin"] = True
+    return line
+
+
 def _step_line(run: dict) -> dict:
     """The step sizes of a run. A fixed step is one value: a horizontal dashed line across the interval."""
     if run.get("fixed"):
         return _line([run["t"][0], run["t"][-1]], [run["h_fixed"]] * 2, run["name"], mode="lines", slot=run["slot"],
-                     dash="dash")
+                     dash=run.get("dash", "dash"))
     return _line(run["t"][:-1], run["h"], run["name"], slot=run["slot"])
 
 
@@ -133,7 +147,8 @@ def _ratio_chart(runs: list[dict]) -> dict:
     for r in runs:
         values = [v if v > 0 else None for v in r["ratio"]]  # an exact step cannot be shown on a log axis
         positive = positive and any(v is not None for v in values)
-        ratios.append(_line(r["t"][:-1], values, r["name"], mode="markers", slot=r["slot"]))
+        stride = max(1, len(values) // MAX_DRAWN_POINTS)
+        ratios.append(_line(_thin(r["t"][:-1], stride), _thin(values, stride), r["name"], mode="markers", slot=r["slot"]))
     above = _exceeding_points(runs)
     if above:
         ratios.append(above)
@@ -143,12 +158,15 @@ def _ratio_chart(runs: list[dict]) -> dict:
 
 def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None) -> list[dict]:
     """A system strategy next to the fixed-step runs, RK45 and DOP853: norm, phase plane, step size and
-    local error (the fixed-step runs only in the last two: they are about the steps, not the curve)."""
+    local error (the fixed-step runs are thin dashed lines in the first two)."""
     curves = [r for r in runs if not r.get("fixed")]
+    fixed = [r for r in runs if r.get("fixed")]
     norm = [_line(r["t"], r["norm"], r["name"], slot=r["slot"]) for r in curves]
+    norm += [_fixed_curve(r, r["t"], r["norm"]) for r in fixed]
     # SciPy takes few, long steps: joined by straight lines they would cut across the orbit, so only points.
     phase = [_line(r["comps"][0], r["comps"][1], r["name"], slot=r["slot"],
                    mode="lines+markers" if r["slot"] == 0 else "markers") for r in curves]
+    phase += [_fixed_curve(r, r["comps"][0], r["comps"][1]) for r in fixed]
     steps = [_step_line(r) for r in runs]
     return [
         _chart("norm", _("Norm of the numerical solution"), norm, "t", "‖X(t)‖"),
@@ -161,8 +179,8 @@ def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None
 def comparison_charts(runs: list[dict]) -> list[dict]:
     """A strategy next to the fixed-step runs, RK45 and DOP853. ``runs``: dicts with name, t, x, h, slot and
     ratio (realised local error / δ of every step); the strategy comes first. The solution is drawn
-    for the strategy and SciPy's methods only (a fixed step with the same guarantee lies on top of it)."""
-    solution = [_line(r["t"], r["x"], r["name"], slot=r["slot"]) for r in runs if not r.get("fixed")]
+    for all runs, the fixed steps as thin dashed lines."""
+    solution = [_fixed_curve(r, r["t"], r["x"]) if r.get("fixed") else _line(r["t"], r["x"], r["name"], slot=r["slot"]) for r in runs]
     steps = [_step_line(r) for r in runs]
     return [
         _chart("solution", _("Numerical solution"), solution, "t", "x(t)"),

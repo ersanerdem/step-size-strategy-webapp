@@ -1795,12 +1795,16 @@ msgid "Taylor (k = %(k)d)"
 msgstr "Taylor (k = %(k)d)"
 
 #, python-format
-msgid "Fixed step %(method)s (same guarantee)"
-msgstr "Sabit adım %(method)s (aynı garanti)"
+msgid "Fixed step %(method)s (same guarantee, h = %(h)s)"
+msgstr "Sabit adım %(method)s (aynı garanti, h = %(h)s)"
 
 #, python-format
-msgid "Fixed step %(method)s (same number of steps)"
-msgstr "Sabit adım %(method)s (aynı adım sayısı)"
+msgid "Fixed step %(method)s (same number of steps, h = %(h)s)"
+msgstr "Sabit adım %(method)s (aynı adım sayısı, h = %(h)s)"
+
+#, python-format
+msgid "Fixed step %(method)s (your h = %(h)s)"
+msgstr "Sabit adım %(method)s (senin h = %(h)s)"
 
 #, python-format
 msgid "(%(percent)s%% fewer)"
@@ -1814,12 +1818,12 @@ msgid "(the same number)"
 msgstr "(aynı sayıda)"
 
 #, python-format
-msgid "The same guarantee would take fixed-step %(method)s %(fixed)d steps; the strategy took %(steps)d steps %(tail)s."
-msgstr "Aynı garantiyi sabit adımlı %(method)s %(fixed)d adımda sağlardı; strateji %(steps)d adım attı %(tail)s."
+msgid "Fixed-step %(method)s would give the same guarantee with h = %(h)s in %(fixed)d steps; the strategy took %(steps)d steps %(tail)s."
+msgstr "Aynı garantiyi sabit adımlı %(method)s h = %(h)s ile %(fixed)d adımda sağlardı; strateji %(steps)d adım attı %(tail)s."
 
 #, python-format
-msgid "With the strategy's smallest step, fixed-step %(method)s takes %(fixed)d steps and the local error exceeds δ in %(above)d of them; the strategy took %(steps)d steps."
-msgstr "Stratejinin en küçük adımıyla sabit adımlı %(method)s %(fixed)d adım atar ve bunların %(above)d tanesinde yerel hata δ'yı aşar; strateji %(steps)d adım attı."
+msgid "With the strategy's smallest step (h = %(h)s), fixed-step %(method)s takes %(fixed)d steps and the local error exceeds δ in %(above)d of them; the strategy took %(steps)d steps."
+msgstr "Stratejinin en küçük adımıyla (h = %(h)s) sabit adımlı %(method)s %(fixed)d adım atar ve bunların %(above)d tanesinde yerel hata δ'yı aşar; strateji %(steps)d adım attı."
 
 msgid "With the same number of steps, the local error of the fixed step did not exceed δ either."
 msgstr "Aynı adım sayısıyla sabit adımda da δ aşılmadı."
@@ -1838,3 +1842,27 @@ msgstr[1] "Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ
 
 msgid "This site computes orders 1–4. For orders 5–8, use the stepsize-strategies Python package."
 msgstr "Bu sitede 1–4. mertebeler hesaplanır. 5–8. mertebeler için stepsize-strategies Python paketini kullanın."
+
+#, python-format
+msgid "With your chosen h = %(h)s, %(steps)d steps were taken; the local error exceeded δ in %(count)d step."
+msgid_plural "With your chosen h = %(h)s, %(steps)d steps were taken; the local error exceeded δ in %(count)d steps."
+msgstr[0] "Senin seçtiğin h = %(h)s ile %(steps)d adım atıldı; %(count)d adımda yerel hata δ'yı aştı."
+msgstr[1] "Senin seçtiğin h = %(h)s ile %(steps)d adım atıldı; %(count)d adımda yerel hata δ'yı aştı."
+
+#, python-format
+msgid "With your chosen h = %(h)s, %(steps)d steps were taken; δ was not exceeded."
+msgstr "Senin seçtiğin h = %(h)s ile %(steps)d adım atıldı; δ aşılmadı."
+
+msgid "Your fixed step h (optional)"
+msgstr "Kendi sabit adımın h (isteğe bağlı)"
+
+msgid "Adds the fixed step you choose to the comparison."
+msgstr "Seçtiğin sabit adımı karşılaştırmaya ekler."
+
+#, python-format
+msgid "The step h must not be longer than the interval (a = %(a)s)."
+msgstr "Adım h, aralığın uzunluğundan (a = %(a)s) büyük olamaz."
+
+#, python-format
+msgid "This h needs %(steps)s steps; at most %(max)s are allowed. Choose a larger h."
+msgstr "Bu h %(steps)s adım gerektiriyor; en fazla %(max)s adıma izin verilir. Daha büyük bir h seç."
