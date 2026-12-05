@@ -11,7 +11,10 @@ from urllib.parse import urlencode
 
 import numpy as np
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.conf import settings
+from django.test import SimpleTestCase as _SimpleTestCase
+from django.test import TestCase as _TestCase
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import translation
 from django.utils.html import escape
@@ -26,6 +29,27 @@ from .presets import presets_for
 from .safeexpr import ExpressionError, parse_function, parse_number
 
 AJAX = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+
+
+class _DefaultLanguage:
+    """A request to a /tr/ page leaves Turkish active in the thread (the locale middleware never switches back),
+    so the next test would run in Turkish. Every test starts and ends in the default language, in any order."""
+
+    def _pre_setup(self):
+        super()._pre_setup()
+        translation.activate(settings.LANGUAGE_CODE)
+
+    def _post_teardown(self):
+        super()._post_teardown()
+        translation.activate(settings.LANGUAGE_CODE)
+
+
+class SimpleTestCase(_DefaultLanguage, _SimpleTestCase):
+    pass
+
+
+class TestCase(_DefaultLanguage, _TestCase):
+    pass
 
 
 class SafeExpressionTests(SimpleTestCase):
