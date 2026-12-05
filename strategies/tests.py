@@ -892,6 +892,44 @@ class ReportComparisonLayoutTests(TestCase):
         self.assertIn(".report-view .compare-table th, .report-view .compare-table td { white-space: nowrap;", printed)
 
 
+class TaylorOrderNoteTests(TestCase):
+    """The site computes the orders 1-4 and says where orders 5-8 are."""
+
+    NOTE_EN = "This site computes orders 1–4. For orders 5–8, use the stepsize-strategies Python package."
+    NOTE_TR = "Bu sitede 1–4. mertebeler hesaplanır. 5–8. mertebeler için stepsize-strategies Python paketini kullanın."
+
+    def setUp(self):
+        translation.activate("en")
+
+    def tearDown(self):
+        translation.activate("en")
+
+    def test_note_under_the_order_field_with_the_colab_link(self):
+        for prefix, note, link in (("", self.NOTE_EN, "Try in Colab"), ("/tr", self.NOTE_TR, "Colab'da dene")):
+            page = self.client.get(prefix + reverse("taylorcl"))
+            html = page.content.decode()
+            self.assertContains(page, note)
+            order = html.index('name="k"')
+            self.assertLess(order, html.index('id="taylor-order-note"'))  # right after the fields
+            self.assertIn(colab.BLANK_URL, html[html.index('id="taylor-order-note"'):])
+            self.assertIn(link, html[html.index('id="taylor-order-note"'):html.index('name="cmp"')])
+
+    def test_only_the_taylor_solver_has_it_and_the_orders_stay_1_to_4(self):
+        self.assertNotContains(self.client.get(reverse("hatanalizicl")), "taylor-order-note")
+        self.assertNotContains(self.client.get(reverse("sisalgocl1")), "taylor-order-note")
+        html = self.client.get(reverse("taylorcl")).content.decode()
+        options = re.findall(r'<option value="(\d+)"', html)
+        self.assertEqual(options, ["1", "2", "3", "4"])
+
+    def test_theory_page_says_it_in_one_sentence(self):
+        english = reverse("taylor")
+        translation.activate("en")
+        self.assertContains(self.client.get(english), "This site computes orders 1–4; for orders 5–8, use the")
+        translation.activate("en")
+        self.assertContains(self.client.get("/tr" + english),
+                            "Bu sitede 1–4. mertebeler hesaplanır; 5–8. mertebeler için")
+
+
 class PresetTests(TestCase):
     """Every ready-made example must solve without errors on its page."""
 

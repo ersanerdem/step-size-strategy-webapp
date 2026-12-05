@@ -1835,3 +1835,6 @@ msgid "With the same number of steps, the local error of the fixed step exceeded
 msgid_plural "With the same number of steps, the local error of the fixed step exceeded δ in %(count)d steps."
 msgstr[0] "Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."
 msgstr[1] "Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."
+
+msgid "This site computes orders 1–4. For orders 5–8, use the stepsize-strategies Python package."
+msgstr "Bu sitede 1–4. mertebeler hesaplanır. 5–8. mertebeler için stepsize-strategies Python paketini kullanın."

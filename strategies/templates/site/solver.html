@@ -154,6 +154,12 @@
               </div>
             {% endfor %}
           </div>
+          {% if problem.method == "taylor" %}
+            <p class="form-text taylor-order-note mt-2 mb-0" id="taylor-order-note">
+              {% translate "This site computes orders 1–4. For orders 5–8, use the stepsize-strategies Python package." %}
+              <a href="{{ solver_config.colabBlank }}" target="_blank" rel="noopener" class="text-nowrap"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {% translate "Try in Colab" %}</a>
+            </p>
+          {% endif %}
           {% if layout.compare %}
             <div class="compare-option mt-3">
               <div class="form-check mb-0">
