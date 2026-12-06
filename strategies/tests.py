@@ -956,7 +956,7 @@ class UserStepTests(TestCase):
             table = payload["comparison"]
             rows = table["rows"]
             self.assertEqual(len(rows), 6)
-            self.assertEqual(rows[3][0], f"Fixed step – your h (h = {float(h):#.3g})")
+            self.assertEqual(rows[3][0], "Fixed step – your h")
             self.assertEqual(rows[3][1], str(steps))
             self.assertEqual(table["series"], ["strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853"])
             self.assertEqual(table["methods"], ["m_g", "m_s", "m_u", "m_r", "m_d"])
@@ -1115,12 +1115,12 @@ class ReportComparisonLayoutTests(TestCase):
     def test_headings_are_short_and_the_note_explains_them(self):
         table = self.client.post(reverse("hatanalizicl"), self.values, **AJAX).json()["comparison"]
         self.assertEqual(table["columns"], ["Method", "Steps", "Evaluations", "Max. LE / δ", "Steps > δ", "Time",
-                                            "Final error |x(T) − x_exact(T)|"])  # the logistic example has an exact solution
+                                            "Final error"])  # the logistic example has an exact solution
         self.assertIn("Max. LE / δ: the largest local error of a step, divided by δ.", table["note"])
         self.assertIn("Steps > δ: steps whose local error is above δ.", table["note"])
         tr = self.client.post("/tr/hatanalizicl/", self.values, **AJAX).json()["comparison"]
         self.assertEqual(tr["columns"], ["Yöntem", "Adım sayısı", "Değerlendirme", "En büyük YH / δ", "δ'yı aşan", "Süre",
-                                         "Son hata |x(T) − x_kesin(T)|"])
+                                         "Son hata"])
         self.assertIn("δ'yı aşan: yerel hatası δ'dan büyük olan adım sayısı.", tr["note"])
 
     def test_parameter_line_has_a_label(self):
@@ -1512,7 +1512,7 @@ class MethodBoxesFollowTheResultTests(TestCase):
     def test_the_table_lists_the_methods_it_has(self):
         payload = self.client.post(reverse("hatanalizicl"), self.values(), **AJAX).json()
         table = payload["comparison"]
-        self.assertEqual([r[0][:20] for r in table["rows"]], ["Error analysis (Eule", "Fixed step – your h ", "RK45"])
+        self.assertEqual([r[0][:20] for r in table["rows"]], ["Error analysis (Eule", "Fixed step – your h", "RK45"])
         self.assertEqual(table["methods"], ["m_u", "m_r"])
 
     def test_a_method_left_out_for_too_many_steps_is_not_listed(self):
@@ -1848,7 +1848,7 @@ class ExactSolutionTests(TestCase):
         self.assertAlmostEqual(exact[0]["y"][0], 100.0)
         self.assertAlmostEqual(exact[0]["y"][-1], 100 * math.exp(-5), places=6)
         table = payload["comparison"]
-        self.assertEqual(table["columns"][-1], "Final error |x(T) − x_exact(T)|")
+        self.assertEqual(table["columns"][-1], "Final error")
         self.assertEqual(len(table["columns"]), 7)
         self.assertTrue(all(len(r) == 7 for r in table["rows"]))
         strategy = float(table["rows"][0][-1])
@@ -1869,7 +1869,7 @@ class ExactSolutionTests(TestCase):
         translation.activate("en")
         data = {**self.preset(problem, "decay")["values"], "cmp": "on", "msel": "1", "m_s": "on"}
         table = self.client.post("/tr" + reverse(problem.slug), data, **AJAX).json()["comparison"]
-        self.assertEqual(table["columns"][-1], "Son hata |x(T) − x_kesin(T)|")
+        self.assertEqual(table["columns"][-1], "Son hata")
 
     def test_no_exact_no_column_no_line_no_sentence(self):
         problem = self.problem("hatanalizicl")
@@ -1934,7 +1934,7 @@ class ExactSolutionTests(TestCase):
         problem = self.problem("sisalgocl1")
         payload = self.post(problem, self.preset(problem, "oscillator"), cmp="on", msel="1", m_s="on", m_r="on")
         table = payload["comparison"]
-        self.assertEqual(table["columns"][-1], "Final error ‖X(T) − X_exact(T)‖∞")
+        self.assertEqual(table["columns"][-1], "Final error")
         norm = next(c for c in payload["charts"] if c["id"] == "norm")
         exact = next(t for t in norm["traces"] if t.get("series") == "exact")
         self.assertAlmostEqual(exact["y"][0], 1.0)  # |(cos 0, -sin 0)|
@@ -2089,6 +2089,49 @@ class ExactBandTests(TestCase):
         header = self.sheet(self.client.post(reverse(problem.slug), {**preset["values"], "action": "download"}))[0]
         self.assertEqual(header[-3:], ("y_exact_1", "y_exact_2", "global_error"))
 
+    def _solve(self, slug, pid, **extra):
+        problem, preset = self.preset(slug, pid)
+        translation.activate("en")
+        payload = self.client.post(reverse(problem.slug), {**preset["values"], **extra}, **AJAX).json()
+        self.assertTrue(payload["ok"], payload)
+        return payload
+
+    def test_rc_table_has_exact_and_error_columns_and_the_final_error_matches(self):
+        payload = self._solve("hatanalizicl", "rc", cmp="on")
+        plain = [c["plain"] for c in payload["columns"]]
+        self.assertEqual(plain[-2:], ["x(t_i)", "|x_i-x(t_i)|"])
+        self.assertTrue(payload["columns"][-1]["sci"])
+        keys = [c["key"] for c in payload["columns"]]
+        for row in payload["rows"]:
+            self.assertEqual(row[-1], abs(row[keys.index("xi")] - row[-2]))
+        self.assertEqual(payload["comparison"]["columns"][6], "Final error")
+        self.assertIn("|x(T) − x_exact(T)|", payload["comparison"]["note"])
+        self.assertEqual(payload["comparison"]["rows"][0][0].count("(h ="), 0)
+
+    def test_t_times_x_columns_equal_the_csv_rows(self):
+        problem, preset = self.preset("hatanalizicl", "decay")
+        payload = self._solve("hatanalizicl", "decay")
+        self.assertEqual(len(payload["columns"]), len(payload["rows"][0]))  # the CSV is made of exactly these
+        for row in payload["rows"][:20]:
+            self.assertAlmostEqual(row[-2], 100 * math.exp(-0.5 * row[2]), places=9)
+
+    def test_riccati_table_has_no_exact_columns(self):
+        payload = self._solve("hatanalizicl", "riccati")
+        self.assertEqual([c["key"] for c in payload["columns"]], ["ite", "hi", "ti", "xi"])
+
+    def test_two_component_system_has_component_columns_and_one_error(self):
+        payload = self._solve("sisalgocl1", "spring")
+        plain = [c["plain"] for c in payload["columns"]]
+        self.assertEqual([p for p in plain if "exact" in p], ["x1_exact(t_i)", "x2_exact(t_i)"])
+        self.assertEqual(plain[-1], "||X_i-X(t_i)||_inf")
+        self.assertEqual(len([c for c in payload["columns"] if c.get("sci")]), 1)
+
+    def test_report_template_has_the_columns_and_scroll_wrappers(self):
+        js = (Path(__file__).parent / "static/site/js/solver.js").read_text(encoding="utf-8")
+        self.assertIn("column.sci", js.replace("(state.columns[index] || {}).sci", "column.sci"))
+        html = (Path(__file__).parent / "templates/site/solver.html").read_text(encoding="utf-8")
+        self.assertEqual(html.count("table-responsive"), 3)
+
     def test_excel_has_no_new_columns_without_an_exact_solution(self):
         problem, preset = self.preset("hatanalizicl", "riccati")
         header = self.sheet(self.client.post(reverse(problem.slug), {**preset["values"], "action": "download"}))[0]
@@ -2239,7 +2282,7 @@ class SymbolicSolutionTests(TestCase):
         self.assertEqual((box["title"], box["type"], box["label"], box["message"]), ("Exact solution", "Separable", None, None))
         self.assertIn(r"e^{- 2 t}", box["latex"])
         self.assertIn("exact", self.series(payload))
-        self.assertEqual(payload["comparison"]["columns"][-1], "Final error |x(T) − x_exact(T)|")
+        self.assertEqual(payload["comparison"]["columns"][-1], "Final error")
         self.assertTrue(payload["lesson"][-1].startswith("Final error against the exact solution"))
         self.assertLess(float(payload["comparison"]["rows"][0][-1]), 0.05)
 

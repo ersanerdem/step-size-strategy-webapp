@@ -184,11 +184,11 @@ class Strategy:
 
 STEP_RULE = {
     "picard": _("The next point stays in the rectangle of Picard's theorem."),
-    "error": _("The local error of every step stays below δ_L."),
+    "error": _("The local error of every step stays below δ."),
     "pi": _("Picard's rectangle, shrunk with an error estimate in every step."),
-    "taylor": _("The local error of every step stays below δ_L, and the solution stays in Picard's rectangle."),
-    "linear": _("The local error of every step stays below δ_L."),
-    "nonlinear": _("The local error of every step stays below δ_L."),
+    "taylor": _("The local error of every step stays below δ, and the solution stays in Picard's rectangle."),
+    "linear": _("The local error of every step stays below δ."),
+    "nonlinear": _("The local error of every step stays below δ."),
 }
 REQUIREMENT = {
     "picard": _("Existence and uniqueness of the solution are known."),

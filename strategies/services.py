@@ -294,6 +294,29 @@ def table_columns(problem: Problem, meanings: list[str] | None = None) -> list[d
     return columns
 
 
+def exact_table_columns(problem: Problem, rows: list[dict], exact_fn) -> tuple[list[dict], list[list[float]]]:
+    """The extra columns of the table of steps when the problem has an exact solution: ``x(t_i)`` (one per component
+    for a system) and the global error ``|x_i - x(t_i)|`` (``‖·‖∞`` for a system). Computed from the very rows the
+    table and the CSV hold. ``([], [])`` when there is no exact solution."""
+    if exact_fn is None or not rows:
+        return [], []
+    n = 1 if problem.family == "scalar" else problem.n
+    keys = ["xi"] if n == 1 else [f"x{j}ti" for j in range(1, n + 1)]
+    reference = np.asarray(exact_fn(np.asarray([row["ti"] for row in rows], dtype=float)), dtype=float)  # (n, rows)
+    state = np.asarray([[row[key] for row in rows] for key in keys], dtype=float)
+    error = np.max(np.abs(state - reference), axis=0)
+    if n == 1:
+        columns = [{"key": "xex", "plain": "x(t_i)", "latex": "x(t_{i})", "note": ""},
+                   {"key": "gerr", "plain": "|x_i-x(t_i)|", "latex": r"|x_{i}-x(t_{i})|", "note": "", "sci": True}]
+    else:
+        columns = [{"key": f"x{j}ex", "plain": f"x{j}_exact(t_i)", "latex": rf"x_{{{j}}}^{{\mathrm{{ex}}}}(t_{{i}})",
+                    "note": ""} for j in range(1, n + 1)]
+        columns.append({"key": "gerr", "plain": "||X_i-X(t_i)||_inf", "latex": r"\|X_{i}-X(t_{i})\|_{\infty}",
+                        "note": "", "sci": True})
+    values = [[float(reference[j][i]) for j in range(n)] + [float(error[i])] for i in range(len(rows))]
+    return columns, values
+
+
 def xlsx_columns(problem: Problem, meanings: list[str] | None = None) -> list[tuple[str, str, str]]:
     return [(c["key"], c["plain"], c["latex"]) for c in table_columns(problem, meanings)]
 
@@ -345,12 +368,14 @@ def result_payload(problem: Problem, result, data: dict, elapsed: float, meaning
         chart_list = charts.system_charts(result, with_local_error=problem.family == "linear", meanings=meanings,
                                           exact=exact, global_error=gerr, delta=delta)
     notice = _stop_notice(problem, result)
+    extra_columns, extra_values = exact_table_columns(problem, result.rows, exact_fn)
     return {
         "ok": True,
         "notice": notice,
         "summary": summary(problem, result, data, elapsed),
-        "columns": table_columns(problem, meanings),
-        "rows": [[row[key] for key in keys] for row in result.rows],
+        "columns": table_columns(problem, meanings) + extra_columns,
+        "rows": [[row[key] for key in keys] + extra_values[i] if extra_values else [row[key] for key in keys]
+                 for i, row in enumerate(result.rows)],
         "charts": chart_list,
     }
 
@@ -564,7 +589,7 @@ def _fixed_runs(problem: Problem, data: dict, result) -> tuple[list[dict], list[
         specs.append((_("Fixed step – same step count (h = %(h)s)") % {"h": _h_text(h_same)},
                       SLOT_FIXED_STEPS, h_same, FIXED_MAX_STEPS))
     if chosen["m_u"]:
-        specs.append((_("Fixed step – your h (h = %(h)s)") % {"h": _h_text(data["hu"])},
+        specs.append((_("Fixed step – your h"),
                       SLOT_FIXED_USER, data["hu"], MAX_USER_STEPS + 1))  # one step of room for rounding noise
     runs, notes = [], []
     for name, slot, h, limit in specs:
@@ -768,10 +793,15 @@ def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str,
     columns = [_("Method"), _("Steps"), _("Evaluations"), _("Max. LE / δ"), _("Steps > δ"), _("Time")]
     highlight = [[row, 4] for row, item in enumerate(runs) if item.get("slot") == SLOT_FIXED_STEPS]
     final = None
+    extra = ""
+    if data.get("m_u") and data.get("hu"):
+        extra += _("Your h = %(h)s.") % {"h": _h_text(data["hu"])} + " "
+    if exact_fn is not None:
+        extra += (_("Final error: ‖X(T) − X_exact(T)‖∞.") if problem.family != "scalar"
+                  else _("Final error: |x(T) − x_exact(T)|.")) + " "
     if exact_fn is not None:  # a ready-made example with a closed-form solution: the error at the end of every run
         final = [_run_final_error(exact_fn, item) for item in runs]
-        columns.append(_("Final error ‖X(T) − X_exact(T)‖∞") if problem.family != "scalar"
-                       else _("Final error |x(T) − x_exact(T)|"))
+        columns.append(_("Final error"))
     return {
         "columns": columns,
         "rows": [
@@ -787,7 +817,7 @@ def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str,
         "highlight": highlight,
         "summary": fixed_step_summary(problem, data, runs),
         "note": _("Evaluations: of f and its derivatives. LE: local error; Max. LE / δ: the largest local error of a "
-                  "step, divided by δ. Steps > δ: steps whose local error is above δ.") + " " + note,
+                  "step, divided by δ. Steps > δ: steps whose local error is above δ.") + " " + extra + note,
         "notes": skipped + [item["name"] + ": " + item["message"] for item in runs if item["message"]],
         # taken out again by run(): the lesson box of the page is made from it
         "lesson_inputs": {"ratio": runs[0]["ratio"], "sentences": comparison_sentences(runs),
@@ -845,9 +875,9 @@ def system_comparison(problem: Problem, result: SystemResult, data: dict, elapse
         gerr = step_global_errors(exact_fn, item["t"], X)
         if gerr is not None:
             item["gerr"] = gerr
-    note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 "
-             "choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound "
-             "(atol = δ_L/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L).")
+    note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ. RK45 and DOP853 "
+             "choose the step after trying it, from an error estimate: for them δ is a target, not a bound "
+             "(atol = δ/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ).")
     curve = exact_curve(exact_fn, data["t0"], result.t[-1])
     return charts.system_comparison_charts(runs, meanings, curve, delta), _comparison_table(problem, data, runs, note, skipped, exact_fn)
 

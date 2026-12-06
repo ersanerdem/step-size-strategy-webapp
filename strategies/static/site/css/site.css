@@ -257,6 +257,12 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .result-table { font-variant-numeric: tabular-nums; font-size: 0.9rem; }
 .result-table th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 .table-scroll { max-height: 28rem; overflow: auto; }
+/* every table: the first column stays in view while the rest scrolls sideways (its background: palette.json "surface") */
+.table-responsive table th:first-child, .table-responsive table td:first-child {
+  position: sticky; left: 0; z-index: 1; background-color: var(--sticky-bg, var(--surface)); }
+.table-responsive table thead th:first-child { z-index: 2; }
+[data-bs-theme="dark"] .table-responsive table th:first-child, [data-bs-theme="dark"] .table-responsive table td:first-child {
+  background-color: var(--sticky-bg-dark, var(--surface)); }
 .nav-tabs .nav-link { color: var(--bs-secondary-color); }
 .nav-tabs .nav-link.active { color: var(--brand-strong); font-weight: 600; }
 .preset-description { min-height: 1.2rem; }
@@ -333,9 +339,9 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .tab-content { padding-top: 0 !important; }
   #pane-charts { display: block !important; opacity: 1 !important; }
   .chart { height: auto; }
-  .lesson-box { background: transparent !important; border: 0; border-left: 3px solid #1f2a37; border-radius: 0; padding: 0.1rem 0.7rem; font-size: 0.92rem; break-inside: avoid; }
-  .exact-box { border-color: #cfd6de; break-inside: avoid; }
-  .chart-block, .summary-grid, .compare-table, .report-cite, .code-box, .report-steps tr { break-inside: avoid; }
+  .lesson-box { background: transparent !important; border: 0; border-left: 3px solid #1f2a37; border-radius: 0; padding: 0.1rem 0.7rem; font-size: 0.92rem; }
+  .exact-box { border-color: #cfd6de; }
+  .chart-block { break-inside: avoid; } /* only a chart never breaks across pages */
   .chart-block + .chart-block { border-top: 0; }
   /* summary: no boxes, three columns, so six values make a 3x2 block and none is cut off or left alone below */
   .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem 1rem; }
@@ -349,7 +355,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .report-h { font-size: 0.85rem; font-weight: 600; margin: 0.55rem 0 0.2rem; break-after: avoid; }
   .report-steps { font-size: 0.72rem; font-variant-numeric: tabular-nums; }
   .report-steps td, .report-steps th { padding-top: 0.08rem; padding-bottom: 0.08rem; }
-  .python-code { margin-top: 0.55rem !important; break-inside: avoid; }
+  .python-code { margin-top: 0.55rem !important; }
   mjx-container[display="true"] { margin: 0.35em 0 !important; }
   .python-code::before { content: "Python"; display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.2rem; }
   .python-code > p { display: none; }
@@ -377,8 +383,10 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .report-foot { margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid #d8dee6; font-size: 0.7rem; color: #6b7280; }
 .report-view .report-h { font-size: 0.85rem; font-weight: 600; margin: 0.55rem 0 0.2rem; }
 .report-view .report-steps { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.report-view .report-steps.cols-many { font-size: 0.62rem; }
+.report-view .report-steps.cols-very-many { font-size: 0.54rem; }
 .report-view .python-code { margin-top: 0.9rem !important; }
-.report-view .python-code::before { content: "Python"; display: block; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.35rem; }
+.report-view .python-code::before { content: "Python"; display: block; font-size: 0.85rem; font-weight: 600; margin: 0.55rem 0 0.2rem; color: #0B3C6E; border-left: 4px solid #B84A00; padding-left: 0.5rem; }
 .report-view .python-code > p { display: none; }
 .report-view .code-box pre { white-space: pre-wrap; word-break: break-word; font-size: 0.75rem; }
 .report-view mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
@@ -437,7 +445,9 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .report-steps td, .report-steps th { padding-top: 0.05rem; padding-bottom: 0.05rem; }
 }
 /* the table of steps with its note stays on one page (it is short: 6 + 6 rows) */
-.report-steps-box { break-inside: avoid; }
+.report-view .report-steps.cols-many, .report-steps.cols-many { font-size: 0.62rem; }
+.report-steps.cols-very-many { font-size: 0.54rem; }
+.report-steps.cols-many td, .report-steps.cols-many th { padding-left: 0.2rem; padding-right: 0.2rem; }
 
 /* The comparison table: a heading never breaks in two ("Steps > δ" on one line, also in Turkish); on a narrow
    screen the table scrolls inside its box. */
@@ -486,6 +496,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .report-band h1 { color: #fff !important; margin: 0; }
   .report-band p, .report-band .small, .report-band strong { color: #FFD7A8 !important; margin: 0.2rem 0 0; }
   .report-h { color: #0B3C6E !important; border-left: 4px solid #B84A00; padding-left: 0.5rem; }
+  .python-code::before { color: #0B3C6E; border-left: 4px solid #B84A00; padding-left: 0.5rem; margin-top: 0.55rem; }
   .lesson-box { background: #FFF4E5 !important; border-left: 4px solid #B84A00 !important; padding: 0.4rem 0.8rem !important; }
   .summary-item { background: #EAF2FB !important; border-radius: 0.3rem; padding: 0.3rem 0.6rem !important; }
   .summary-item .label { color: #0B3C6E !important; }

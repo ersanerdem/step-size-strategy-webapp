@@ -204,7 +204,7 @@
             <i class="bi bi-play-fill"></i> {% translate "Solve" %}
           </button>
           <button type="submit" name="action" value="download" class="btn btn-outline-brand" formnovalidate>
-            <i class="bi bi-file-earmark-excel"></i> {% translate "Excel file" %}
+            <i class="bi bi-file-earmark-excel"></i> {% translate "Excel file (.xlsx)" %}
           </button>
         </div>
       </form>
@@ -218,7 +218,7 @@
           <div class="d-flex flex-wrap gap-2">
           <button type="button" class="btn btn-sm btn-outline-brand d-none" id="csv-button"
                   title="{% translate 'The table of steps as a CSV file (for Python, MATLAB, R …)' %}">
-            <i class="bi bi-filetype-csv" aria-hidden="true"></i> CSV
+            <i class="bi bi-filetype-csv" aria-hidden="true"></i> {% translate "CSV file (.csv)" %}
           </button>
           <button type="button" class="btn btn-sm btn-outline-brand d-none" id="report-button"
                   title="{% translate 'Opens a printable report of this result; you can save it as PDF there.' %}">
@@ -255,14 +255,14 @@
             <div class="lesson-box d-none mb-3" role="status" id="result-lesson"></div>
             <div class="summary-grid mb-3" id="result-summary"></div>
             <div class="exact-box d-none mb-3" id="result-exact">
-              <h3 class="h6 mb-1" id="result-exact-title"></h3>
+              <h3 class="h6 mb-1 report-h" id="result-exact-title"></h3>
               <p class="exact-type mb-1 d-none" id="result-exact-type"></p>
               <div class="exact-formula" id="result-exact-formula"></div>
               <p class="exact-message mb-0 d-none" id="result-exact-message"></p>
             </div>
             <div class="compare-table d-none mb-3" id="result-compare">
-              <h3 class="h6 mb-2">{% translate "Comparison" %}</h3>
-              <div class="table-scroll border rounded">
+              <h3 class="h6 mb-2 report-h">{% translate "Comparison" %}</h3>
+              <div class="table-scroll table-responsive border rounded">
                 <table class="table table-sm mb-0"><thead></thead><tbody></tbody></table>
               </div>
               <p class="compare-summary mb-0 mt-2 d-none" id="result-compare-summary"></p>
@@ -286,7 +286,7 @@
                 <div id="charts"></div>
               </div>
               <div class="tab-pane fade no-print" id="pane-table" role="tabpanel" aria-labelledby="tab-table">
-                <div class="table-scroll border rounded">
+                <div class="table-scroll table-responsive border rounded">
                   <table class="table table-sm table-striped table-hover mb-0 result-table" id="result-table">
                     <thead></thead><tbody></tbody>
                   </table>
@@ -303,7 +303,7 @@
 
             <section class="report-only report-steps-box">
               <h2 class="report-h">{% translate "Table of steps" %}</h2>
-              <table class="table table-sm report-steps mb-1" id="report-steps"><thead></thead><tbody></tbody></table>
+              <div class="table-responsive report-steps-scroll"><table class="table table-sm report-steps mb-1" id="report-steps"><thead></thead><tbody></tbody></table></div>
               <p class="small mb-0" id="report-steps-note"></p>
             </section>
 

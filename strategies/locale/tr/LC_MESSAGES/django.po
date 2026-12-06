@@ -8,11 +8,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: catalog.py:34
+#: catalog.py:34 sisalgo1.html:4
 msgid "Step Size Strategy for Systems of Linear Differential Equations"
 msgstr "Lineer Diferansiyel Denklem Sistemleri için Adım Genişliği Stratejisi"
 
-#: catalog.py:35
+#: catalog.py:35 nonsisalgo1.html:4
 msgid "Step Size Strategy for Systems of Non-Linear Differential Equations"
 msgstr ""
 "Lineer Olmayan Diferansiyel Denklem Sistemleri için Adım Genişliği "
@@ -34,35 +34,35 @@ msgstr ""
 "X' = AX + φ(t, X) için. Adım genişliği; X, φ ve dφ/dt için sınırlar "
 "kullanarak her Euler adımının yerel hatasını δ'nın altında tutar."
 
-#: catalog.py:15
+#: catalog.py:15 picard.html:4
 msgid "Step Size Strategy Based on Picard Theorem"
 msgstr "Picard Teoremine Dayalı Adım Genişliği Stratejisi"
 
-#: catalog.py:16
+#: catalog.py:16 hatanalizi.html:4
 msgid "Step Size Strategy Based on Error Analysis"
 msgstr "Hata Analizine Dayalı Adım Genişliği Stratejisi"
 
-#: catalog.py:17
+#: catalog.py:17 pihata.html:4
 msgid "Step Size Strategy Based on Picard Theorem and Error Analysis"
 msgstr "Picard Teoremi ve Hata Analizine Dayalı Adım Genişliği Stratejisi"
 
-#: catalog.py:18
+#: catalog.py:18 taylor.html:4
 msgid "Step Size Strategy for Taylor Methods"
 msgstr "Taylor Yöntemleri için Adım Genişliği Stratejisi"
 
-#: catalog.py:21
+#: catalog.py:21 index.html:71
 msgid "Picard theorem"
 msgstr "Picard teoremi"
 
-#: catalog.py:22
+#: catalog.py:22 index.html:71
 msgid "Error analysis"
 msgstr "Hata analizi"
 
-#: catalog.py:23
+#: catalog.py:23 index.html:81
 msgid "Picard theorem + error analysis"
 msgstr "Picard teoremi + hata analizi"
 
-#: catalog.py:24
+#: catalog.py:24 index.html:91
 msgid "Taylor methods"
 msgstr "Taylor yöntemleri"
 
@@ -99,143 +99,131 @@ msgstr ""
 "genişliği, her adımın yerel hatasını δ'nın altında ve çözümü Picard "
 "dikdörtgeninin içinde tutar."
 
-#: catalog.py:184
+#: catalog.py:186
 msgid "The next point stays in the rectangle of Picard's theorem."
 msgstr "Bir sonraki nokta Picard teoreminin dikdörtgeni içinde kalır."
 
-#: catalog.py:185
-msgid "The local error of every step stays below δ_L."
-msgstr "Her adımın yerel hatası δ_L'nin altında kalır."
-
-#: catalog.py:186
+#: catalog.py:188
 msgid "Picard's rectangle, shrunk with an error estimate in every step."
 msgstr "Picard dikdörtgeni, her adımda bir hata tahminiyle daraltılır."
 
-#: catalog.py:187
-msgid ""
-"The local error of every step stays below δ_L, and the solution stays in "
-"Picard's rectangle."
-msgstr ""
-"Her adımın yerel hatası δ_L'nin altında kalır ve çözüm Picard dikdörtgeninin"
-" içinde kalır."
-
-#: catalog.py:192
+#: catalog.py:194 catalog.py:195
 msgid "Existence and uniqueness of the solution are known."
 msgstr "Çözümün varlığı ve tekliği biliniyor."
 
-#: catalog.py:194
+#: catalog.py:196
 msgid "Existence of the solution need not be known."
 msgstr "Çözümün varlığının bilinmesi gerekmez."
 
-#: catalog.py:195
+#: catalog.py:197
 msgid "f is k + 1 times continuously differentiable."
 msgstr "f, k + 1 kez sürekli türevlenebilir."
 
-#: catalog.py:196
+#: catalog.py:198
 msgid "Constant coefficient matrix A."
 msgstr "Sabit katsayılı A matrisi."
 
-#: catalog.py:197
+#: catalog.py:199
 msgid "φ is continuously differentiable."
 msgstr "φ sürekli türevlenebilir."
 
-#: catalog.py:148
+#: catalog.py:150 index.html:101
 msgid "Linear systems"
 msgstr "Lineer sistemler"
 
-#: catalog.py:148
+#: catalog.py:150 index.html:101
 msgid "Non-linear systems"
 msgstr "Lineer olmayan sistemler"
 
-#: catalog.py:153
+#: catalog.py:155
 msgid "Single equation"
 msgstr "Tek denklem"
 
-#: catalog.py:154
+#: catalog.py:156
 msgid "Linear system"
 msgstr "Lineer sistem"
 
-#: catalog.py:154
+#: catalog.py:156
 msgid "Non-linear system"
 msgstr "Lineer olmayan sistem"
 
-#: catalog.py:235
+#: catalog.py:240 rkdp.html:17
 msgid "Reference methods"
 msgstr "Referans yöntemler"
 
-#: catalog.py:239
+#: catalog.py:244
 msgid "Project"
 msgstr "Proje"
 
-#: catalog.py:229
+#: catalog.py:234 catalog.py:241 base.html:61 index.html:53 solver.html:50
+#: rkdp.html:16 rkdp.html:22 _layout.html:13 _layout.html:19
 msgid "Theory"
 msgstr "Teori"
 
-#: catalog.py:231
+#: catalog.py:236 catalog.py:236 solver.html:45 _layout.html:26
 msgid "Solver"
 msgstr "Çözücü"
 
-#: catalog.py:241
+#: catalog.py:246 solver.html:37 rkdp.html:15 _layout.html:12
 msgid "Home"
 msgstr "Ana sayfa"
 
-#: catalog.py:242
+#: catalog.py:247 base.html:63
 msgid "About"
 msgstr "Hakkında"
 
-#: charts.py:100
+#: charts.py:231
 msgid "Realised local error / δ"
 msgstr "Gerçekleşen yerel hata / δ"
 
-#: charts.py:45
+#: charts.py:100 charts.py:302
 msgid "Numerical solution"
 msgstr "Sayısal çözüm"
 
-#: charts.py:46
+#: charts.py:101 charts.py:127 charts.py:282 charts.py:303 hatanalizi.html:25
+#: nonsisalgo1.html:25 picard.html:18 pihata.html:18 rkdp.html:58
+#: sisalgo1.html:25 taylor.html:39
 msgid "Step size"
 msgstr "Adım genişliği"
 
-#: charts.py:61
+#: charts.py:123
 msgid "Components of the solution"
 msgstr "Çözümün bileşenleri"
 
-#: charts.py:62
+#: charts.py:124 charts.py:280
 msgid "Norm of the numerical solution"
 msgstr "Sayısal çözümün normu"
 
-#: charts.py:74
+#: charts.py:143 charts.py:281
 msgid "Phase plane"
 msgstr "Faz düzlemi"
 
-#: charts.py:51
+#: charts.py:106
 msgid "Local error bound"
 msgstr "Yerel hata sınırı"
 
-#: charts.py:69
+#: charts.py:133 hatanalizi.html:18 nonsisalgo1.html:18 sisalgo1.html:18
+#: taylor.html:32
 msgid "Local error"
 msgstr "Yerel hata"
 
-#: charts.py:80
+#: charts.py:148
 msgid "Trajectory in 3D"
 msgstr "3B yörünge"
 
-#: charts.py:101
-msgid "local error = δ"
-msgstr "yerel hata = δ"
-
-#: context_processors.py:30
+#: context_processors.py:36
 msgid "Gazi University, Ankara, September 2021"
 msgstr "Gazi Üniversitesi, Ankara, Eylül 2021"
 
-#: context_processors.py:36
+#: context_processors.py:42
 msgid "Selçuk University, Konya, July 2019"
 msgstr "Selçuk Üniversitesi, Konya, Temmuz 2019"
 
-#: context_processors.py:42
+#: context_processors.py:48
 msgid "Harran University, Şanlıurfa, May 11–13, 2017"
 msgstr "Harran Üniversitesi, Şanlıurfa, 11–13 Mayıs 2017"
 
-#: context_processors.py:50
+#: context_processors.py:56
 msgid ""
 "Master's student (2017), Necmettin Erbakan University, Institute of Science,"
 " Department of Mathematics, Konya"
@@ -243,7 +231,7 @@ msgstr ""
 "Yüksek lisans öğrencisi (2017), Necmettin Erbakan Üniversitesi, Fen "
 "Bilimleri Enstitüsü, Matematik Anabilim Dalı, Konya"
 
-#: context_processors.py:51
+#: context_processors.py:57
 msgid ""
 "Currently: PhD student, Necmettin Erbakan University, Institute of Science, "
 "Department of Applied Mathematics, Konya"
@@ -251,7 +239,7 @@ msgstr ""
 "Şu an: Doktora öğrencisi, Necmettin Erbakan Üniversitesi, Fen Bilimleri "
 "Enstitüsü, Uygulamalı Matematik Anabilim Dalı, Konya"
 
-#: context_processors.py:57
+#: context_processors.py:63
 msgid ""
 "Assistant Professor (2017), Necmettin Erbakan University, Faculty of "
 "Science, Department of Mathematics and Computer Science, Konya"
@@ -259,11 +247,11 @@ msgstr ""
 "Dr. Öğr. Üyesi (2017), Necmettin Erbakan Üniversitesi, Fen Fakültesi, "
 "Matematik-Bilgisayar Bölümü, Konya"
 
-#: context_processors.py:58
+#: context_processors.py:64
 msgid "Currently: Associate Professor, Necmettin Erbakan University, Konya"
 msgstr "Şu an: Doç. Dr., Necmettin Erbakan Üniversitesi, Konya"
 
-#: context_processors.py:64
+#: context_processors.py:70
 msgid ""
 "Assistant Professor (2017), Necmettin Erbakan University, Faculty of "
 "Engineering and Architecture, Department of Computer Engineering, Konya"
@@ -271,11 +259,11 @@ msgstr ""
 "Dr. Öğr. Üyesi (2017), Necmettin Erbakan Üniversitesi, Mühendislik ve "
 "Mimarlık Fakültesi, Bilgisayar Mühendisliği Bölümü, Konya"
 
-#: context_processors.py:65
+#: context_processors.py:71
 msgid "Currently: Assistant Professor, KTO Karatay University, Konya"
 msgstr "Şu an: Dr. Öğr. Üyesi, KTO Karatay Üniversitesi, Konya"
 
-#: forms.py:90
+#: forms.py:127
 msgid ""
 "Length of the interval [t₀, t₀ + a]; also the half-width of the search "
 "rectangle in t."
@@ -283,71 +271,71 @@ msgstr ""
 "[t₀, t₀ + a] aralığının uzunluğu; aynı zamanda arama dikdörtgeninin t "
 "yönündeki yarı genişliği."
 
-#: forms.py:91
+#: forms.py:128
 msgid "Half-width of the search rectangle around the solution."
 msgstr "Çözüm etrafındaki arama dikdörtgeninin yarı genişliği."
 
-#: forms.py:92
+#: forms.py:129
 msgid ""
 "Minimum allowed step size. The integration stops if the step falls below it."
 msgstr ""
 "İzin verilen en küçük adım genişliği. Adım bunun altına düşerse integrasyon "
 "durur."
 
-#: forms.py:52
+#: forms.py:54
 msgid "Must be greater than 0."
 msgstr "0'dan büyük olmalı."
 
-#: forms.py:122
+#: forms.py:161 forms.py:136
 msgid "Initial time."
 msgstr "Başlangıç zamanı."
 
-#: forms.py:123
+#: forms.py:162
 msgid "Length of the interval [t₀, t₀ + a]."
 msgstr "[t₀, t₀ + a] aralığının uzunluğu."
 
-#: forms.py:128
+#: forms.py:167 forms.py:144
 msgid "Desired local error level of every step."
 msgstr "Her adım için istenen yerel hata seviyesi."
 
-#: forms.py:131
+#: forms.py:170 forms.py:154
 msgid "Compare with the fixed step, RK45 and DOP853 (SciPy)"
 msgstr "Sabit adım, RK45 ve DOP853 ile karşılaştır (SciPy)"
 
-#: forms.py:54
+#: forms.py:56
 msgid "Must be at least %(min)s."
 msgstr "En az %(min)s olmalı."
 
-#: forms.py:97
+#: forms.py:134
 msgid "Right-hand side. Use t, x, + − * / ^ and sin, cos, exp, log, sqrt …"
 msgstr ""
 "Sağ taraf. t, x, + − * / ^ ve sin, cos, exp, log, sqrt … kullanabilirsiniz."
 
-#: forms.py:100
+#: forms.py:137
 msgid "Initial value x(t₀)."
 msgstr "Başlangıç değeri x(t₀)."
 
-#: forms.py:113
+#: forms.py:150
 msgid "Order of the Taylor method (k = 1 is Euler's method)."
 msgstr "Taylor yönteminin mertebesi (k = 1, Euler yöntemidir)."
 
-#: numerics.py:84
+#: numerics.py:51
 msgid "a must be greater than 0."
 msgstr "a, 0'dan büyük olmalı."
 
-#: numerics.py:86
+#: numerics.py:52
 msgid "b must be greater than 0."
 msgstr "b, 0'dan büyük olmalı."
 
-#: numerics.py:88
+#: services.py:54
 msgid "h* must not be negative."
 msgstr "h* negatif olamaz."
 
-#: numerics.py:90
+#: services.py:55
 msgid "The error tolerance must be greater than 0."
 msgstr "Hata toleransı 0'dan büyük olmalı."
 
-#: numerics.py:129
+#: numerics.py:43
 msgid ""
 "The function is not finite on the rectangle around the current point "
 "(division by zero, logarithm of a negative number, overflow ...)."
@@ -355,15 +343,15 @@ msgstr ""
 "Fonksiyon, mevcut noktanın etrafındaki dikdörtgende sonlu değil (sıfıra "
 "bölme, negatif sayının logaritması, taşma ...)."
 
-#: numerics.py:141
+#: numerics.py:45 numerics.py:94 numerics.py:256
 msgid "The function value is not finite at a computed point."
 msgstr "Fonksiyonun değeri hesaplanan bir noktada sonlu değil."
 
-#: numerics.py:147
+#: numerics.py:46 numerics.py:100
 msgid "The solution became infinite or undefined (the solution blows up)."
 msgstr "Çözüm sonsuz ya da tanımsız oldu (çözüm patlıyor)."
 
-#: numerics.py:152
+#: numerics.py:105
 msgid ""
 "More than %(n)d steps would be needed. Increase h*, reduce a, or increase "
 "the error tolerance."
@@ -371,35 +359,35 @@ msgstr ""
 "%(n)d adımdan fazlası gerekecek. h* değerini büyütün, a'yı küçültün ya da "
 "hata toleransını artırın."
 
-#: numerics.py:424
+#: numerics.py:228
 msgid "The local error could not be computed (the solution is not finite)."
 msgstr "Yerel hata hesaplanamadı (çözüm sonlu değil)."
 
-#: numerics.py:502
+#: numerics.py:47
 msgid "Matrix and initial vector sizes do not match."
 msgstr "Matris ile başlangıç vektörünün boyutları uyuşmuyor."
 
-#: numerics.py:623
+#: numerics.py:48
 msgid "Matrix, vector and phi sizes do not match."
 msgstr "Matris, vektör ve φ boyutları uyuşmuyor."
 
-#: numerics.py:642
+#: numerics.py:49
 msgid "phi (or its derivative) is not finite at the bounding point."
 msgstr "φ (ya da türevi) sınır noktasında sonlu değil."
 
-#: numerics.py:652
+#: numerics.py:50
 msgid "phi is not finite at a computed point."
 msgstr "φ hesaplanan bir noktada sonlu değil."
 
-#: presets.py:31
+#: presets.py:38
 msgid "Linear test problem  x' = t + x"
 msgstr "Lineer test problemi  x' = t + x"
 
-#: presets.py:32
+#: presets.py:39
 msgid "A linear test problem with a known exact solution: x(t) = 2eᵗ − t − 1."
 msgstr "Tam çözümü bilinen doğrusal bir sınama problemi: x(t) = 2eᵗ − t − 1."
 
-#: presets.py
+#: presets.py:207
 msgid ""
 "Capacitor voltage: x' = cos(t) − x (RC = 1 s). On this page it stops early "
 "on purpose (h < h*): the search radius shrinks like h², so the step size "
@@ -409,35 +397,35 @@ msgstr ""
 "erken durur (h < h*): arama yarıçapı h² mertebesinde küçüldüğü için adım "
 "genişliği çöker; t = a'ya ulaşmak için yaklaşık 10⁴ mertebesinde b gerekir."
 
-#: presets.py:37
+#: presets.py:45
 msgid "Logistic population growth"
 msgstr "Lojistik nüfus artışı"
 
-#: presets.py:38
+#: presets.py:46
 msgid "x' = x(1 − x): growth that saturates at the carrying capacity 1."
 msgstr "x' = x(1 − x): taşıma kapasitesi 1'de doyuma ulaşan büyüme."
 
-#: presets.py:43
+#: presets.py:52
 msgid "Newton's law of cooling"
 msgstr "Newton'un soğuma yasası"
 
-#: presets.py:44
+#: presets.py:53
 msgid "A 90 °C object in a 20 °C room: x' = −0.3 (x − 20)."
 msgstr "20 °C'lik bir odada 90 °C'lik bir cisim: x' = −0.3 (x − 20)."
 
-#: presets.py:49
+#: presets.py:59
 msgid "Radioactive decay"
 msgstr "Radyoaktif bozunma"
 
-#: presets.py:50
+#: presets.py:60
 msgid "x' = −0.5 x with 100 units at t = 0."
 msgstr "t = 0'da 100 birim ile x' = −0.5 x."
 
-#: presets.py:55
+#: presets.py:65
 msgid "Riccati equation"
 msgstr "Riccati denklemi"
 
-#: presets.py:56
+#: presets.py:66
 msgid ""
 "x' = t² + x², a classic non-linear test problem without an elementary "
 "solution."
@@ -445,55 +433,55 @@ msgstr ""
 "x' = t² + x², elementer fonksiyonlarla çözümü olmayan klasik bir lineer "
 "olmayan test problemi."
 
-#: presets.py:61
+#: presets.py:72
 msgid "RC circuit with sinusoidal source"
 msgstr "Sinüzoidal kaynaklı RC devresi"
 
-#: presets.py:62
+#: presets.py:73
 msgid "Capacitor voltage: x' = cos(t) − x (RC = 1 s)."
 msgstr "Kondansatör gerilimi: x' = cos(t) − x (RC = 1 s)."
 
-#: presets.py:71
+#: presets.py:83
 msgid "Harmonic oscillator"
 msgstr "Harmonik osilatör"
 
-#: presets.py:77
+#: presets.py:91
 msgid "Mass–spring–damper"
 msgstr "Kütle–yay–sönümleyici"
 
-#: presets.py:83
+#: presets.py:99
 msgid "Series RLC circuit"
 msgstr "Seri RLC devresi"
 
-#: presets.py:91
+#: presets.py:109
 msgid "Radioactive decay chain A → B → C"
 msgstr "Radyoaktif bozunma zinciri A → B → C"
 
-#: presets.py:100
+#: presets.py:120
 msgid "Third-order equation"
 msgstr "Üçüncü mertebe denklem"
 
-#: presets.py:111
+#: presets.py:133
 msgid "Two coupled masses"
 msgstr "Bağlı iki kütle"
 
-#: presets.py:125
+#: presets.py:148
 msgid "Damped pendulum"
 msgstr "Sönümlü sarkaç"
 
-#: presets.py:131
+#: presets.py:155
 msgid "Lotka–Volterra predator–prey"
 msgstr "Lotka–Volterra av–avcı modeli"
 
-#: presets.py:137
+#: presets.py:162
 msgid "Van der Pol oscillator"
 msgstr "Van der Pol osilatörü"
 
-#: presets.py:145
+#: presets.py:171
 msgid "SIR epidemic model"
 msgstr "SIR salgın modeli"
 
-#: presets.py:156
+#: presets.py:183
 msgid "SEIR epidemic model"
 msgstr "SEIR salgın modeli"
 
@@ -545,7 +533,7 @@ msgstr "İfadede izin verilmeyen karakter: %(char)s"
 msgid "Only numbers are allowed."
 msgstr "Yalnızca sayılar kullanılabilir."
 
-#: safeexpr.py:136
+#: safeexpr.py:136 safeexpr.py:103
 msgid "Unknown name: %(name)s"
 msgstr "Bilinmeyen ad: %(name)s"
 
@@ -569,11 +557,11 @@ msgstr "Sabit değer aralığın dışında."
 msgid "%(name)s(%(value)s) is not defined."
 msgstr "%(name)s(%(value)s) tanımlı değil."
 
-#: services.py:126
+#: services.py:521
 msgid "Error analysis (Euler)"
 msgstr "Hata analizi (Euler)"
 
-#: services.py:156
+#: services.py:783
 msgid ""
 "The strategy chooses every step before taking it, from a bound: no step may "
 "exceed δ. RK45 and DOP853 (atol = δ) choose the step after trying it, from "
@@ -585,23 +573,11 @@ msgstr ""
 "onlar için δ bir sınır değil, bir hedeftir. Stratejinin değerlendirmelerinin"
 " çoğu, 50 × 50 noktalık ızgaradaki sınır hesabından gelir."
 
-#: services.py:217
-msgid ""
-"The strategy chooses every step before taking it, from a bound: no step may "
-"exceed δ_L. RK45 and DOP853 choose the step after trying it, from an error "
-"estimate: for them δ_L is a target, not a bound (atol = δ_L/√N, so that the "
-"target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L)."
-msgstr ""
-"Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ_L'yi "
-"aşamaz. RK45 ve DOP853 adımı denedikten sonra bir hata tahminiyle seçer: "
-"onlar için δ_L bir sınır değil, bir hedeftir (atol = δ_L/√N alınır; böylece "
-"hedef, yerel hatanın aynı Öklid normudur: ‖LE‖ ≤ δ_L)."
-
-#: services.py:97
+#: services.py:348
 msgid "The integration stopped because the step size became smaller than h*."
 msgstr "Adım genişliği h* değerinin altına düştüğü için integrasyon durdu."
 
-#: services.py
+#: services.py:350
 msgid ""
 "In this strategy the search radius shrinks like h², so the step size can "
 "collapse quadratically. A larger b lets the integration go further."
@@ -610,50 +586,51 @@ msgstr ""
 "genişliği karesel hızla çökebilir. Daha büyük b ile integrasyon daha ileri "
 "gider."
 
-#: services.py:121
+#: services.py:516
 msgid "Linear system strategy (Euler)"
 msgstr "Lineer sistem stratejisi (Euler)"
 
-#: services.py:123
+#: services.py:518
 msgid "Non-linear system strategy (Euler)"
 msgstr "Lineer olmayan sistem stratejisi (Euler)"
 
-#: services.py:67
+#: services.py:793 services.py:259
 msgid "Steps"
 msgstr "Adım sayısı"
 
-#: services.py:68
+#: services.py:260
 msgid "Reached t"
 msgstr "Ulaşılan t"
 
-#: services.py:84
+#: services.py:276
 msgid "Computation time"
 msgstr "Hesaplama süresi"
 
-#: services.py:99
+#: services.py:354
 msgid "No step was taken."
 msgstr "Hiç adım atılmadı."
 
-#: services.py:125
+#: services.py:520
 msgid "Taylor, k = %(k)d"
 msgstr "Taylor, k = %(k)d"
 
-#: services.py:164
+#: services.py:793
 msgid "Method"
 msgstr "Yöntem"
 
-#: services.py:164
+#: services.py:793
 msgid "Evaluations"
 msgstr "Değerlendirme"
 
-#: services.py:165
+#: services.py:793
 msgid "Max. LE / δ"
 msgstr "En büyük YH / δ"
 
-#: services.py:165
+#: services.py:793 tests.py:1589
 msgid "Steps > δ"
 msgstr "δ'yı aşan"
 
+#: services.py:819
 msgid ""
 "Evaluations: of f and its derivatives. LE: local error; Max. LE / δ: the "
 "largest local error of a step, divided by δ. Steps > δ: steps whose local "
@@ -663,84 +640,76 @@ msgstr ""
 "büyük YH / δ: bir adımdaki en büyük yerel hatanın δ'ya oranı. δ'yı aşan: "
 "yerel hatası δ'dan büyük olan adım sayısı."
 
-#: services.py:165
+#: services.py:793
 msgid "Time"
 msgstr "Süre"
 
-#: services.py:72
+#: services.py:264
 msgid "Smallest step"
 msgstr "En küçük adım"
 
-#: services.py:73
+#: services.py:265
 msgid "Largest step"
 msgstr "En büyük adım"
 
-#: services.py:76
+#: services.py:268
 msgid "Final value x"
 msgstr "Son değer x"
 
-#: services.py:81
+#: services.py:273
 msgid "Final value X"
 msgstr "Son değer X"
 
-#: services.py:78
+#: services.py:270
 msgid "Largest local error bound"
 msgstr "En büyük yerel hata sınırı"
 
-#: services.py:83
+#: services.py:275
 msgid "Largest local error"
 msgstr "En büyük yerel hata"
 
-#: views.py:114
+#: views.py:181
 msgid "Page {page} of {pages} · {rows} steps"
 msgstr "Sayfa {page} / {pages} · {rows} adım"
 
-#: views.py:115
+#: views.py:182
 msgid ""
 "Connection problem. Please check your internet connection and try again."
 msgstr "Bağlantı sorunu. İnternet bağlantınızı kontrol edip tekrar deneyin."
 
-#: views.py:116
+#: views.py:183
 msgid "The server could not complete the request. Please try again."
 msgstr "Sunucu isteği tamamlayamadı. Lütfen tekrar deneyin."
 
-#: views.py:189
+#: views.py:268
 msgid "Unknown problem."
 msgstr "Bilinmeyen problem."
 
-#: views.py:192
+#: views.py:271
 msgid "Unknown field."
 msgstr "Bilinmeyen alan."
 
-#: views.py:82
+#: views.py:90
 msgid ""
 "The computation failed for these inputs. Please check them and try again."
 msgstr ""
 "Bu girdilerle hesaplama yapılamadı. Lütfen kontrol edip tekrar deneyin."
 
-#: views.py:122
+#: views.py:196
 msgid "Online Taylor method solver"
 msgstr "Çevrimiçi Taylor yöntemi çözücüsü"
 
-#: views.py:122
+#: views.py:196
 msgid "Online Euler method solver"
 msgstr "Online Euler yöntemi çözücü"
 
-#: views.py:123
+#: views.py:197
 msgid "Free and online, with interactive charts and ready-made examples."
 msgstr "Ücretsiz ve online; etkileşimli grafikler ve hazır örneklerle."
 
 #: _auth_aside.html:7
 msgid "Your free account"
 msgstr "Ücretsiz hesabınız"
-
-#: _auth_aside.html:9
-msgid "Download every table of steps as an Excel file."
-msgstr "Her adım tablosunu Excel dosyası olarak indirin."
-
-#: _auth_aside.html:10
-msgid "Save the interactive charts as high-resolution images."
-msgstr "Etkileşimli grafikleri yüksek çözünürlüklü resim olarak kaydedin."
 
 #: _auth_aside.html:11
 msgid "Free of charge."
@@ -754,27 +723,29 @@ msgstr "Kapat"
 msgid "Pages"
 msgstr "Sayfalar"
 
-#: _sidebar.html:35
+#: base.html:68 _sidebar.html:35
 msgid "Language"
 msgstr "Dil"
 
-#: _sidebar.html:44
+#: base.html:88 _sidebar.html:44
 msgid "Admin"
 msgstr "Yönetim paneli"
 
-#: _sidebar.html:47
+#: base.html:91 _sidebar.html:47
 msgid "Log out"
 msgstr "Çıkış yap"
 
+#: base.html:96 login.html:4 login.html:13 login.html:30 register.html:39
 #: _sidebar.html:51
 msgid "Log in"
 msgstr "Giriş yap"
 
-#: _sidebar.html:52
+#: base.html:97 login.html:33 register.html:4 register.html:13
+#: register.html:36 _sidebar.html:52
 msgid "Register"
 msgstr "Kayıt ol"
 
-#: about.html:4
+#: about.html:4 about.html:8
 msgid "About the project"
 msgstr "Proje hakkında"
 
@@ -852,14 +823,15 @@ msgstr ""
 "Bu sitenin sayısal çekirdeği, bir Python paketi olarak: Taylor yöntemleri "
 "dahil aynı stratejiler."
 
-#: about.html:81
+#: about.html:111
 msgid "Team"
 msgstr "Ekip"
 
-#: about.html:104
+#: about.html:134 index.html:153
 msgid "Publications behind the methods"
 msgstr "Sitedeki yöntemlerin dayandığı yayınlar"
 
+#: about.html:135 index.html:154
 msgid ""
 "The step size strategies on this site are based mainly on the following work"
 " by Gülnur Çelik Kızılkan and co-authors."
@@ -867,14 +839,11 @@ msgstr ""
 "Bu sitedeki adım uzunluğu stratejileri, ağırlıklı olarak Gülnur Çelik "
 "Kızılkan ve çalışma arkadaşlarının aşağıdaki çalışmalarına dayanır."
 
-msgid "Publications"
-msgstr "Yayınlar"
-
-#: about.html:115
+#: about.html:146
 msgid "Conferences"
 msgstr "Konferanslar"
 
-#: about.html:116
+#: about.html:147
 msgid ""
 "International Conference on Mathematics and Mathematics Education (ICMME)"
 msgstr "Uluslararası Matematik ve Matematik Eğitimi Konferansı (ICMME)"
@@ -896,27 +865,27 @@ msgstr ""
 " teoremine ve hata analizine dayalı değişken adım genişliği stratejileriyle "
 "Euler yöntemi. Etkileşimli grafikler, hazır örnekler, Excel çıktısı."
 
-#: base.html:46
+#: base.html:47
 msgid "Skip to content"
 msgstr "İçeriğe geç"
 
-#: base.html:49
+#: base.html:50
 msgid "Main menu"
 msgstr "Ana menü"
 
-#: base.html:52
+#: base.html:53
 msgid "Menu"
 msgstr "Menü"
 
-#: base.html:61
+#: base.html:62 solver.html:38
 msgid "Solvers"
 msgstr "Çözücüler"
 
-#: base.html:78
+#: base.html:79 base.html:79
 msgid "Switch light / dark theme"
 msgstr "Açık / koyu tema"
 
-#: base.html:125
+#: base.html:126
 msgid ""
 "Master's thesis project: variable step size strategies for the numerical "
 "solution of ODEs."
@@ -924,7 +893,7 @@ msgstr ""
 "Yüksek lisans tez projesi: adi diferansiyel denklemlerin sayısal çözümü için"
 " değişken adım genişliği stratejileri."
 
-#: base.html:128
+#: base.html:129
 msgid "Built with"
 msgstr "Kullanılan araçlar:"
 
@@ -941,23 +910,24 @@ msgstr ""
 "stratejileriyle adi diferansiyel denklemleri ve sistemleri çözün; her adımı "
 "görün."
 
-#: index.html:11
+#: index.html:12
 msgid ""
 "The strategies here choose the step size in advance, so that the local error"
 " of every step stays below a tolerance δ you set. Each result is compared "
 "with RK45, DOP853 and the same method at a fixed step; when the exact "
-"solution is known, it is drawn as a dotted line on top of the numerical one, "
-"with the global error below it. A local error below δ does not make the "
+"solution is known, it is drawn as a dotted line on top of the numerical one,"
+" with the global error below it. A local error below δ does not make the "
 "global error small, and the charts show how far apart the two are."
 msgstr ""
 "Buradaki stratejiler adım uzunluğunu, her adımın yerel hatası sizin "
 "seçtiğiniz δ toleransının altında kalacak şekilde önceden belirler. Her "
 "sonuç RK45, DOP853 ve aynı yöntemin sabit adımlı haliyle karşılaştırılır; "
 "kesin çözüm biliniyorsa sayısal çözümün üzerinde noktalı çizgiyle çizilir, "
-"altında da global hata gösterilir. Yerel hatanın δ'dan küçük olması"
-" global hatanın küçük olacağı anlamına gelmez; grafikler ikisinin ne kadar "
+"altında da global hata gösterilir. Yerel hatanın δ'dan küçük olması global "
+"hatanın küçük olacağı anlamına gelmez; grafikler ikisinin ne kadar "
 "ayrıştığını gösterir."
 
+#: index.html:13
 #, python-format
 msgid ""
 "Repeat any result with the stepsize-strategies %(pypi)sPython package</a>, "
@@ -968,19 +938,19 @@ msgstr ""
 "%(colab)sGoogle Colab</a>'da deneyin ve %(report)sPDF rapor</a> olarak "
 "kaydedin."
 
-#: index.html:14
+#: index.html:16
 msgid "Start solving"
 msgstr "Çözmeye başla"
 
-#: index.html:15
+#: index.html:17
 msgid "Read the theory"
 msgstr "Teoriyi oku"
 
-#: index.html:24
+#: index.html:31
 msgid "Strategies at a glance"
 msgstr "Bir bakışta stratejiler"
 
-#: index.html:25
+#: index.html:32
 msgid ""
 "Six step size strategies, each with its step size formula, a solver and its "
 "theory."
@@ -988,23 +958,23 @@ msgstr ""
 "Altı adım genişliği stratejisi; her biri adım formülü, çözücüsü ve "
 "teorisiyle."
 
-#: index.html:43
+#: index.html:50 _layout.html:26
 msgid "Open the solver"
 msgstr "Çözücüyü aç"
 
-#: index.html:55
+#: index.html:62
 msgid "Not sure which one?"
 msgstr "Hangisini seçeceğinizden emin değil misiniz?"
 
-#: index.html:56
+#: index.html:63
 msgid "Start from what you know about your problem."
 msgstr "Probleminiz hakkında bildiklerinizden başlayın."
 
-#: index.html:62
+#: index.html:69
 msgid "Existence and uniqueness are known"
 msgstr "Varlık ve teklik biliniyor"
 
-#: index.html:63
+#: index.html:70
 msgid ""
 "The step keeps the next point in Picard's rectangle, or the local error of "
 "every Euler step below δ."
@@ -1012,11 +982,11 @@ msgstr ""
 "Adım, bir sonraki noktayı Picard dikdörtgeninde ya da her Euler adımının "
 "yerel hatasını δ'nın altında tutar."
 
-#: index.html:72
+#: index.html:79
 msgid "Existence is not known"
 msgstr "Varlık bilinmiyor"
 
-#: index.html:73
+#: index.html:80
 msgid ""
 "The Picard bound is combined with an error estimate that shrinks the search "
 "rectangle in every step."
@@ -1024,11 +994,11 @@ msgstr ""
 "Picard sınırı, arama dikdörtgenini her adımda küçülten bir hata tahminiyle "
 "birleştirilir."
 
-#: index.html:82
+#: index.html:89
 msgid "Fewer, larger steps"
 msgstr "Daha az, daha büyük adım"
 
-#: index.html:83
+#: index.html:90
 msgid ""
 "Taylor methods of order 2 to 4 reach the same δ with far fewer steps than "
 "Euler's method."
@@ -1036,15 +1006,15 @@ msgstr ""
 "2'den 4'e kadar mertebeden Taylor yöntemleri aynı δ'ya Euler yönteminden çok"
 " daha az adımla ulaşır."
 
-#: index.html:92
+#: index.html:99
 msgid "A system of equations"
 msgstr "Bir denklem sistemi"
 
-#: index.html:93
+#: index.html:100
 msgid "X′ = AX or X′ = AX + φ(t, X), with 2 to 4 unknowns."
 msgstr "X′ = AX ya da X′ = AX + φ(t, X); 2 ile 4 bilinmeyenli."
 
-#: index.html:101
+#: index.html:108
 msgid ""
 "Every solver with a tolerance δ can also solve the same problem with RK45 "
 "and DOP853 and show how far each step stays below δ."
@@ -1052,15 +1022,15 @@ msgstr ""
 "δ toleransı olan her çözücü aynı problemi RK45 ve DOP853 ile de çözebilir ve"
 " her adımın δ'nın ne kadar altında kaldığını gösterir."
 
-#: index.html:102
+#: index.html:109
 msgid "How do they differ?"
 msgstr "Farkları ne?"
 
-#: index.html:108
+#: index.html:115
 msgid "Euler's method with a variable step size"
 msgstr "Değişken adım genişlikli Euler yöntemi"
 
-#: index.html:111
+#: index.html:118
 msgid ""
 "Euler's method approximates the solution of $x' = f(t,x)$ step by step: "
 "$x_{i+1} = x_i + h_i f(t_i, x_i)$. With a fixed step $h$, a step small "
@@ -1073,7 +1043,7 @@ msgstr ""
 "iş yaptırır; büyük bir adım ise çözümün hızla değiştiği yerlerde doğruluğu "
 "kaybeder."
 
-#: index.html:114
+#: index.html:121
 msgid ""
 "A step size strategy chooses $h_i$ anew in every step from bounds of the "
 "problem: so that the next point stays where Picard's theorem guarantees a "
@@ -1088,15 +1058,15 @@ msgstr ""
 "denklemlerinizde ve klasik mühendislik modellerinde deneyebilir, adım "
 "genişliğinin nasıl uyum sağladığını izleyebilirsiniz."
 
-#: index.html:124
+#: index.html:131
 msgid "How it works"
 msgstr "Nasıl çalışır?"
 
-#: index.html:127
+#: index.html:134
 msgid "Pick a strategy and an example"
 msgstr "Bir strateji ve örnek seçin"
 
-#: index.html:128
+#: index.html:135
 msgid ""
 "Every solver page has ready-made engineering examples, or type your own "
 "function — a live preview shows how it is read."
@@ -1104,21 +1074,21 @@ msgstr ""
 "Her çözücü sayfasında hazır mühendislik örnekleri var; isterseniz kendi "
 "fonksiyonunuzu yazın — canlı önizleme nasıl okunduğunu gösterir."
 
-#: index.html:132
+#: index.html:139 solver.html:204 _layout.html:53
 msgid "Solve"
 msgstr "Çöz"
 
-#: index.html:133
+#: index.html:140
 msgid ""
 "Euler's method runs with a step size chosen by the strategy at every step."
 msgstr ""
 "Euler yöntemi, her adımda stratejinin seçtiği adım genişliğiyle çalışır."
 
-#: index.html:137
+#: index.html:144
 msgid "Explore the result"
 msgstr "Sonucu inceleyin"
 
-#: index.html:138
+#: index.html:145
 msgid ""
 "Zoom into interactive charts, check the step sizes and local errors, and "
 "download the full table as Excel."
@@ -1150,14 +1120,6 @@ msgstr "Şifre"
 msgid "No account yet?"
 msgstr "Hesabınız yok mu?"
 
-#: register.html:4
-msgid ""
-"Create a free account to download results as Excel files and charts as "
-"images."
-msgstr ""
-"Sonuçları Excel dosyası, grafikleri resim olarak indirmek için ücretsiz "
-"hesap açın."
-
 #: register.html:14
 msgid "All fields are required."
 msgstr "Tüm alanların doldurulması zorunludur."
@@ -1166,31 +1128,32 @@ msgstr "Tüm alanların doldurulması zorunludur."
 msgid "Already registered?"
 msgstr "Zaten kayıtlı mısınız?"
 
-#: solver.html:35
+#: solver.html:61
 msgid "Input"
 msgstr "Girdi"
 
-#: solver.html:37
+#: solver.html:63
 msgid "Load an example"
 msgstr "Örnek yükle"
 
-#: solver.html:38
+#: solver.html:64
 msgid "Load an example…"
 msgstr "Örnek yükle…"
 
-#: solver.html:52
+#: solver.html:78 solver.html:80 solver.html:82 solver.html:247 rkdp.html:30
+#: _layout.html:31
 msgid "Problem"
 msgstr "Problem"
 
-#: solver.html:106
+#: solver.html:132
 msgid "Variables"
 msgstr "Değişkenler"
 
-#: solver.html:106
+#: solver.html:132
 msgid "functions"
 msgstr "fonksiyonlar"
 
-#: solver.html:135
+#: solver.html:170
 msgid ""
 "Solves the same problem with the fixed-step version of the method and with "
 "SciPy's adaptive Runge–Kutta methods, and shows the realised local error of "
@@ -1200,34 +1163,26 @@ msgstr ""
 "Runge–Kutta yöntemleriyle de çözer; hepsinin her adımının gerçekleşen yerel "
 "hatasını gösterir."
 
-#: solver.html:136
+#: solver.html:171
 msgid "How do they choose the step?"
 msgstr "Adımı nasıl seçiyorlar?"
 
-#: solver.html:139
+#: solver.html:198
 msgid ""
 "Decimal comma or point both work (0,5 = 0.5); pi and 1e-3 are accepted."
 msgstr ""
 "Ondalık için virgül de nokta da kullanılabilir (0,5 = 0.5); pi ve 1e-3 gibi "
 "yazımlar da kabul edilir."
 
-#: solver.html:149
-msgid "Excel file"
-msgstr "Excel dosyası"
-
-#: solver.html:154
-msgid "to download results as Excel and charts as images."
-msgstr "yaparak sonuçları Excel, grafikleri resim olarak indirebilirsiniz."
-
-#: solver.html:164
+#: solver.html:217
 msgid "Results"
 msgstr "Sonuçlar"
 
-#: solver.html:168
+#: solver.html:232
 msgid "No result yet"
 msgstr "Henüz sonuç yok"
 
-#: solver.html:169
+#: solver.html:233
 msgid ""
 "Choose an example from the list or enter your own values, then press Solve. "
 "Charts, a summary and the full table of steps will appear here."
@@ -1235,35 +1190,35 @@ msgstr ""
 "Listeden bir örnek seçin ya da kendi değerlerinizi girip Çöz'e basın. "
 "Grafikler, özet ve adımların tam tablosu burada görünecek."
 
-#: solver.html:176
+#: solver.html:264
 msgid "Comparison"
 msgstr "Karşılaştırma"
 
-#: solver.html:186
+#: solver.html:275
 msgid "Charts"
 msgstr "Grafikler"
 
-#: solver.html:191
+#: solver.html:280
 msgid "Table"
 msgstr "Tablo"
 
-#: solver.html:208
+#: solver.html:297
 msgid "Previous"
 msgstr "Önceki"
 
-#: solver.html:209
+#: solver.html:298
 msgid "Next"
 msgstr "Sonraki"
 
-#: _layout.html:32
+#: rkdp.html:31 _layout.html:32
 msgid "Step rule"
 msgstr "Adım kuralı"
 
-#: _layout.html:33
+#: rkdp.html:32 _layout.html:33
 msgid "Requirement"
 msgstr "Koşul"
 
-#: _layout.html:34
+#: rkdp.html:33 rkdp.html:73 _layout.html:34
 msgid "Source"
 msgstr "Kaynak"
 
@@ -1284,23 +1239,28 @@ msgstr ""
 " yerel hatayı δ'nın altında tutar. Formül, açıklama ve ücretsiz online "
 "çözücü."
 
-#: hatanalizi.html:11
+#: hatanalizi.html:11 nonsisalgo1.html:11 picard.html:11 pihata.html:11
+#: sisalgo1.html:11 taylor.html:11
 msgid "Cauchy problem"
 msgstr "Cauchy problemi"
 
-#: hatanalizi.html:25
+#: hatanalizi.html:25 nonsisalgo1.html:25 picard.html:18 pihata.html:18
+#: rkdp.html:58 sisalgo1.html:25 taylor.html:39
 msgid "Main formula"
 msgstr "Ana formül"
 
-#: hatanalizi.html:30
+#: hatanalizi.html:30 nonsisalgo1.html:30 picard.html:22 pihata.html:22
+#: sisalgo1.html:30 taylor.html:44
 msgid "Symbols"
 msgstr "Semboller"
 
-#: hatanalizi.html:32
+#: hatanalizi.html:32 nonsisalgo1.html:32 picard.html:24 pihata.html:24
+#: sisalgo1.html:32 taylor.html:46
 msgid "Symbol"
 msgstr "Sembol"
 
-#: hatanalizi.html:32
+#: hatanalizi.html:32 nonsisalgo1.html:32 picard.html:24 pihata.html:24
+#: sisalgo1.html:32 taylor.html:46
 msgid "Meaning"
 msgstr "Anlamı"
 
@@ -1331,7 +1291,7 @@ msgstr ""
 "Çözümünün varlığı bilinmeyen Cauchy problemleri için Picard teoremi ile hata"
 " analizini birleştiren adım genişliği stratejisi. Formül ve online çözücü."
 
-#: rkdp.html:8
+#: rkdp.html:8 rkdp.html:23
 msgid "Step Size Selection with an Error Estimate: RK45 and DOP853"
 msgstr "Hata Tahminiyle Adım Seçimi: RK45 ve DOP853"
 
@@ -1523,15 +1483,15 @@ msgstr "k. mertebeden Taylor yöntemi"
 msgid "Notes"
 msgstr "Notlar"
 
-#: taylor.html:64
+#: taylor.html:65
 msgid "Background"
 msgstr "Arka plan"
 
-#: templates/site/solver.html
+#: solver.html:311
 msgid "Python code"
 msgstr "Python kodu"
 
-#: templates/site/solver.html
+#: solver.html:313
 #, python-format
 msgid ""
 "The same computation with the %(link)s Python package. It gives exactly the "
@@ -1540,39 +1500,39 @@ msgstr ""
 "Aynı hesap, %(link)s Python paketiyle. Yukarıdaki sonuçların birebir "
 "aynısını verir."
 
-#: templates/site/solver.html templates/site/about.html
+#: about.html:99 solver.html:329
 msgid "Copy"
 msgstr "Kopyala"
 
-#: templates/site/solver.html templates/site/about.html
+#: about.html:98 solver.html:28 solver.html:328
 msgid "Copied"
 msgstr "Kopyalandı"
 
-#: templates/site/solver.html
+#: solver.html:225
 msgid "Report (PDF)"
 msgstr "Rapor (PDF)"
 
-#: templates/site/solver.html
+#: solver.html:245
 msgid "Created on"
 msgstr "Oluşturulma tarihi:"
 
-#: templates/site/solver.html
+#: solver.html:249
 msgid "Parameters"
 msgstr "Parametreler"
 
-#: templates/site/solver.html
+#: solver.html:250
 msgid "Step size formula"
 msgstr "Adım genişliği formülü"
 
-#: templates/site/solver.html
+#: solver.html:252
 msgid "Summary"
 msgstr "Özet"
 
-#: templates/site/solver.html templates/site/about.html
+#: about.html:85 solver.html:336
 msgid "How to cite"
 msgstr "Nasıl atıf yapılır?"
 
-#: views.py
+#: views.py:184
 msgid ""
 "The first {first} and the last {last} of {rows} steps. The full table is on "
 "the page and in the Excel file."
@@ -1580,11 +1540,11 @@ msgstr ""
 "{rows} adımın ilk {first} ve son {last} adımı. Tablonun tamamı sayfada ve "
 "Excel dosyasında."
 
-#: views.py
+#: views.py:185
 msgid "All {rows} steps."
 msgstr "{rows} adımın tamamı."
 
-#: templates/site/about.html
+#: about.html:87
 msgid ""
 "If you use this site or the package in your work, please cite the article. "
 "For the software itself, cite the package as well."
@@ -1592,18 +1552,19 @@ msgstr ""
 "Bu siteyi ya da paketi çalışmanızda kullanırsanız lütfen makaleye atıf "
 "yapın. Yazılımın kendisi için pakete de atıf yapabilirsiniz."
 
-#: context_processors.py
+#: context_processors.py:86
 msgid "Journal article (Konuralp Journal of Mathematics, 2019)"
 msgstr "Dergi makalesi (Konuralp Journal of Mathematics, 2019)"
 
-#: context_processors.py
+#: context_processors.py:105
 msgid "Python package stepsize-strategies (software)"
 msgstr "Python paketi stepsize-strategies (yazılım)"
 
-#: templates/site/solver.html
+#: solver.html:305
 msgid "Table of steps"
 msgstr "Adım tablosu"
 
+#: _auth_aside.html:9
 msgid ""
 "Everything works without an account: charts, tables, Excel, CSV, PNG and SVG"
 " files and the PDF report."
@@ -1611,70 +1572,91 @@ msgstr ""
 "Her şey hesapsız çalışır: grafikler, tablolar, Excel, CSV, PNG ve SVG "
 "dosyaları ve PDF rapor."
 
+#: _auth_aside.html:10
 msgid "An account is optional. It helps us see who uses the site."
 msgstr ""
 "Hesap isteğe bağlıdır. Siteyi kimlerin kullandığını görmemize yardımcı olur."
 
+#: register.html:4
 msgid "Create an optional free account at Step Size Strategies."
 msgstr "Step Size Strategies'te isteğe bağlı ücretsiz bir hesap oluşturun."
 
+#: solver.html:220
 msgid "The table of steps as a CSV file (for Python, MATLAB, R …)"
 msgstr "Adım tablosu CSV dosyası olarak (Python, MATLAB, R … için)"
 
+#: views.py:189
 msgid "Download as PNG (for slides and documents)"
 msgstr "PNG olarak indir (sunum ve belgeler için)"
 
+#: views.py:190
 msgid "Download as SVG (vector, for papers and theses)"
 msgstr "SVG olarak indir (vektörel, makale ve tezler için)"
 
+#: models.py:12
 msgid "day"
 msgstr "gün"
 
+#: models.py:13
 msgid "event"
 msgstr "olay"
 
+#: models.py:14
 msgid "page"
 msgstr "sayfa"
 
+#: models.py:15
 msgid "language"
 msgstr "dil"
 
+#: models.py:16
 msgid "count"
 msgstr "sayı"
 
+#: models.py:21
 msgid "usage count"
 msgstr "kullanım sayısı"
 
+#: models.py:22
 msgid "usage counts"
 msgstr "kullanım sayıları"
 
+#: solver.html:15
 msgid "Back to the solver"
 msgstr "Çözücüye dön"
 
+#: solver.html:17
 msgid "Print / Save as PDF"
 msgstr "Yazdır / PDF olarak kaydet"
 
+#: solver.html:20
 msgid "Preparing the report…"
 msgstr "Rapor hazırlanıyor…"
 
+#: solver.html:23
 msgid "In the print window, choose “Save as PDF” as the printer."
 msgstr "Yazdırma penceresinde yazıcı olarak “PDF olarak kaydet”i seçin."
 
+#: solver.html:27
 msgid ""
 "To save the report, open this page in your browser (⋮ → Open in browser)."
 msgstr "Raporu kaydetmek için sayfayı tarayıcıda açın (⋮ → Tarayıcıda aç)."
 
+#: solver.html:29
 msgid "Copy the link"
 msgstr "Bağlantıyı kopyala"
 
+#: solver.html:224
 msgid "Opens a printable report of this result; you can save it as PDF there."
 msgstr ""
 "Bu sonucun yazdırılabilir raporunu açar; oradan PDF olarak "
 "kaydedebilirsiniz."
 
+#: solver.html:242
 msgid "Example"
 msgstr "Örnek"
 
+#: presets.py:84
 msgid ""
 "u'' + u = 0 written as a first-order system: x₁ = u (position), x₂ = u′ "
 "(velocity)."
@@ -1682,6 +1664,7 @@ msgstr ""
 "u'' + u = 0 denkleminin birinci mertebe sistem hâli: x₁ = u (konum), x₂ = u′"
 " (hız)."
 
+#: presets.py:92
 msgid ""
 "m = 1 kg, c = 0.5 N·s/m, k = 4 N/m:  u'' + 0.5u' + 4u = 0; x₁ = u "
 "(position), x₂ = u′ (velocity)."
@@ -1689,9 +1672,11 @@ msgstr ""
 "m = 1 kg, c = 0.5 N·s/m, k = 4 N/m:  u'' + 0.5u' + 4u = 0; x₁ = u (konum), "
 "x₂ = u′ (hız)."
 
+#: presets.py:100
 msgid "L = 0.5 H, R = 1 Ω, C = 0.2 F; x₁ = q (charge), x₂ = i (current)."
 msgstr "L = 0.5 H, R = 1 Ω, C = 0.2 F; x₁ = q (yük), x₂ = i (akım)."
 
+#: presets.py:110
 msgid ""
 "k₁ = 1, k₂ = 0.5; x₁, x₂, x₃ are the amounts of A, B and C. Starts with only"
 " A."
@@ -1699,10 +1684,12 @@ msgstr ""
 "k₁ = 1, k₂ = 0.5; x₁, x₂, x₃ sırasıyla A, B ve C miktarları. Başlangıçta "
 "yalnızca A var."
 
+#: presets.py:121
 msgid ""
 "u''' + 3u'' + 3u' + u = 0 (critically damped); x₁ = u, x₂ = u′, x₃ = u″."
 msgstr "u''' + 3u'' + 3u' + u = 0 (kritik sönümlü); x₁ = u, x₂ = u′, x₃ = u″."
 
+#: presets.py:134
 msgid ""
 "Two equal masses between three springs; x₁, x₂: positions of the masses, x₃,"
 " x₄: their velocities."
@@ -1710,6 +1697,7 @@ msgstr ""
 "Üç yay arasında iki eşit kütle; x₁, x₂: kütlelerin konumları, x₃, x₄: "
 "hızları."
 
+#: presets.py:149
 msgid ""
 "θ'' + 0.2θ' + sin θ = 0, starting at θ = 1 rad; x₁ = x = θ (angle), x₂ = y ="
 " θ′ (angular velocity)."
@@ -1717,9 +1705,11 @@ msgstr ""
 "θ'' + 0.2θ' + sin θ = 0, θ = 1 rad'dan başlar; x₁ = x = θ (açı), x₂ = y = θ′"
 " (açısal hız)."
 
+#: presets.py:156
 msgid "x₁ = x: prey, x₂ = y: predator.  x' = x − 0.5xy,  y' = −0.5y + 0.25xy."
 msgstr "x₁ = x: av, x₂ = y: avcı.  x' = x − 0.5xy,  y' = −0.5y + 0.25xy."
 
+#: presets.py:163
 msgid ""
 "u'' − (1 − u²)u' + u = 0 (μ = 1), a self-sustained oscillation from "
 "electronics; x₁ = x = u, x₂ = y = u′."
@@ -1727,6 +1717,7 @@ msgstr ""
 "u'' − (1 − u²)u' + u = 0 (μ = 1), elektronikten bilinen kendi kendini "
 "sürdüren bir salınım; x₁ = x = u, x₂ = y = u′."
 
+#: presets.py:172
 msgid ""
 "Fractions of susceptible x₁ = x, infected x₂ = y and recovered x₃ = z; β = "
 "0.5, γ = 0.1 per day."
@@ -1734,6 +1725,7 @@ msgstr ""
 "Duyarlı x₁ = x, enfekte x₂ = y ve iyileşen x₃ = z oranları; günlük β = 0.5, "
 "γ = 0.1."
 
+#: presets.py:184
 msgid ""
 "Susceptible x₁ = x, exposed x₂ = y, infected x₃ = z, recovered x₄ = w; β = "
 "0.5, σ = 0.2, γ = 0.1 per day."
@@ -1741,81 +1733,103 @@ msgstr ""
 "Duyarlı x₁ = x, maruz kalan x₂ = y, enfekte x₃ = z, iyileşen x₄ = w; günlük "
 "β = 0.5, σ = 0.2, γ = 0.1."
 
+#: presets.py:85 presets.py:93
 msgid "position"
 msgstr "konum"
 
+#: presets.py:85 presets.py:93
 msgid "velocity"
 msgstr "hız"
 
+#: presets.py:101
 msgid "charge q"
 msgstr "yük q"
 
+#: presets.py:101
 msgid "current i"
 msgstr "akım i"
 
+#: presets.py:111
 msgid "amount of A"
 msgstr "A miktarı"
 
+#: presets.py:111
 msgid "amount of B"
 msgstr "B miktarı"
 
+#: presets.py:111
 msgid "amount of C"
 msgstr "C miktarı"
 
+#: presets.py:122 presets.py:164
 msgid "u"
 msgstr "u"
 
+#: presets.py:122 presets.py:164
 msgid "u′"
 msgstr "u′"
 
+#: presets.py:122
 msgid "u″"
 msgstr "u″"
 
+#: presets.py:135
 msgid "position of mass 1"
 msgstr "1. kütlenin konumu"
 
+#: presets.py:135
 msgid "position of mass 2"
 msgstr "2. kütlenin konumu"
 
+#: presets.py:135
 msgid "velocity of mass 1"
 msgstr "1. kütlenin hızı"
 
+#: presets.py:135
 msgid "velocity of mass 2"
 msgstr "2. kütlenin hızı"
 
+#: presets.py:150
 msgid "angle θ"
 msgstr "açı θ"
 
+#: presets.py:150
 msgid "angular velocity θ′"
 msgstr "açısal hız θ′"
 
+#: presets.py:157
 msgid "prey"
 msgstr "av"
 
+#: presets.py:157
 msgid "predator"
 msgstr "avcı"
 
+#: presets.py:173 presets.py:185
 msgid "susceptible"
 msgstr "duyarlı"
 
+#: presets.py:185
 msgid "exposed"
 msgstr "maruz kalan"
 
+#: presets.py:173 presets.py:185
 msgid "infected"
 msgstr "enfekte"
 
+#: presets.py:173 presets.py:185
 msgid "recovered"
 msgstr "iyileşen"
 
+#: solver.html:135
 msgid "Names in the charts and the table"
 msgstr "Grafik ve tablodaki adlar"
 
-msgid "Try in Google Colab"
-msgstr "Google Colab'da dene"
-
+#: about.html:75 index.html:20
 msgid "Try the package in Google Colab (nothing to install)"
 msgstr "Paketi Google Colab'da dene (kurulum gerekmez)"
 
+#: views.py:186
 msgid ""
 "Opens the cell of this example in the examples notebook. Run it to get the "
 "numbers above."
@@ -1823,15 +1837,19 @@ msgstr ""
 "Bu örneğin hücresini hazır örnekler defterinde açar. Çalıştırınca yukarıdaki"
 " sayıları verir."
 
+#: views.py:187
 msgid "Copies the code and opens an empty notebook in Colab."
 msgstr "Kodu kopyalar ve Colab'da boş bir defter açar."
 
+#: tests.py:1288 views.py:188
 msgid "Code copied. In Colab paste it into the second cell and run."
 msgstr "Kod kopyalandı. Colab'da ikinci hücreye yapıştırıp çalıştır."
 
+#: solver.html:160 solver.html:319
 msgid "Try in Colab"
 msgstr "Colab'da dene"
 
+#: solver.html:322
 msgid ""
 "A notebook with the code of the problem entered on the left. In Colab: File "
 "→ Upload notebook."
@@ -1839,9 +1857,11 @@ msgstr ""
 "Soldaki problemin koduyla hazır bir defter. Colab'da: Dosya → Not defteri "
 "yükle."
 
+#: solver.html:323
 msgid "Download .ipynb"
 msgstr ".ipynb indir"
 
+#: colab.py:143
 msgid ""
 "Code generated by stepsizestrategies.pythonanywhere.com for the problem you "
 "entered."
@@ -1849,6 +1869,7 @@ msgstr ""
 "stepsizestrategies.pythonanywhere.com sitesinde girdiğin problem için "
 "üretilen kod."
 
+#: solver.html:24
 msgid ""
 "If an address shows in the header or footer, turn off “Headers and footers” "
 "in the print window."
@@ -1856,37 +1877,41 @@ msgstr ""
 "Üst ve alt bilgide adres görünürse yazdırma penceresinde “Üstbilgi ve "
 "altbilgi” seçeneğini kapat."
 
+#: services.py:556
 #, python-format
 msgid "Taylor k = %(k)d"
 msgstr "Taylor k = %(k)d"
 
+#: services.py:556
 #, python-format
 msgid "Taylor (k = %(k)d)"
 msgstr "Taylor (k = %(k)d)"
 
+#: services.py:586
 #, python-format
 msgid "Fixed step – same guarantee (h = %(h)s)"
 msgstr "Sabit adım – aynı garanti (h = %(h)s)"
 
+#: services.py:589
 #, python-format
 msgid "Fixed step – same step count (h = %(h)s)"
 msgstr "Sabit adım – aynı adım sayısı (h = %(h)s)"
 
-#, python-format
-msgid "Fixed step – your h (h = %(h)s)"
-msgstr "Sabit adım – senin h (h = %(h)s)"
-
+#: services.py:641
 #, python-format
 msgid "(%(percent)s%% fewer)"
 msgstr "(%%%(percent)s daha az)"
 
+#: services.py:643
 #, python-format
 msgid "(%(percent)s%% more)"
 msgstr "(%%%(percent)s daha fazla)"
 
+#: services.py:645
 msgid "(the same number)"
 msgstr "(aynı sayıda)"
 
+#: services.py:646
 #, python-format
 msgid ""
 "Fixed-step %(method)s would give the same guarantee with h = %(h)s in "
@@ -1895,6 +1920,7 @@ msgstr ""
 "Aynı garantiyi sabit adımlı %(method)s h = %(h)s ile %(fixed)d adımda "
 "sağlardı; strateji %(steps)d adım attı %(tail)s."
 
+#: services.py:635
 #, python-format
 msgid ""
 "With the strategy's smallest step (h = %(h)s), fixed-step %(method)s takes "
@@ -1905,11 +1931,13 @@ msgstr ""
 "adım atar ve bunların %(above)d tanesinde yerel hata δ'yı aşar; strateji "
 "%(steps)d adım attı."
 
+#: services.py:656
 msgid ""
 "With the same number of steps, the local error of the fixed step did not "
 "exceed δ either."
 msgstr "Aynı adım sayısıyla sabit adımda da δ aşılmadı."
 
+#: services.py:658
 msgid ""
 "The safe fixed step was taken from the strategy's own smallest step; without"
 " the strategy, which fixed step guarantees δ cannot be known in advance."
@@ -1917,9 +1945,11 @@ msgstr ""
 "Güvenli sabit adım, stratejinin kendi en küçük adımından hesaplandı; "
 "strateji olmadan hangi sabit adımın δ'yı garanti ettiği önceden bilinemez."
 
+#: charts.py:214
 msgid "Local error above δ"
 msgstr "δ'yı aşan yerel hata"
 
+#: services.py:651
 #, python-format
 msgid ""
 "With the same number of steps, the local error of the fixed step exceeded δ "
@@ -1932,6 +1962,7 @@ msgstr[0] ""
 msgstr[1] ""
 "Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."
 
+#: solver.html:159
 msgid ""
 "This site computes orders 1–4. For orders 5–8, use the stepsize-strategies "
 "Python package."
@@ -1939,16 +1970,20 @@ msgstr ""
 "Bu sitede 1–4. mertebeler hesaplanır. 5–8. mertebeler için stepsize-"
 "strategies Python paketini kullanın."
 
+#: forms.py:111
 msgid "Your fixed step h (optional)"
 msgstr "Kendi sabit adımın h (isteğe bağlı)"
 
+#: forms.py:112
 msgid "Adds the fixed step you choose to the comparison."
 msgstr "Seçtiğin sabit adımı karşılaştırmaya ekler."
 
+#: forms.py:206
 #, python-format
 msgid "The step h must not be longer than the interval (a = %(a)s)."
 msgstr "Adım h, aralığın uzunluğundan (a = %(a)s) büyük olamaz."
 
+#: forms.py:208
 #, python-format
 msgid ""
 "This h needs %(steps)s steps; at most %(max)s are allowed. Choose a larger "
@@ -1957,18 +1992,23 @@ msgstr ""
 "Bu h %(steps)s adım gerektiriyor; en fazla %(max)s adıma izin verilir. Daha "
 "büyük bir h seç."
 
+#: forms.py:87
 msgid "Fixed step (same guarantee)"
 msgstr "Sabit adım (aynı garanti)"
 
+#: forms.py:88
 msgid "Fixed step (same number of steps)"
 msgstr "Sabit adım (aynı adım sayısı)"
 
+#: forms.py:89
 msgid "Fixed step (my own h)"
 msgstr "Sabit adım (kendi h'm)"
 
+#: solver.html:175
 msgid "Methods to compare with the strategy"
 msgstr "Stratejiyle karşılaştırılacak yöntemler"
 
+#: solver.html:183
 msgid ""
 "The strategy is always shown. “My own h” can be ticked once you enter a step"
 " below."
@@ -1976,6 +2016,7 @@ msgstr ""
 "Strateji her zaman gösterilir. “Kendi h'm” kutusu, aşağıya bir adım yazınca "
 "işaretlenebilir."
 
+#: services.py:701
 #, python-format
 msgid ""
 "It reached t = %(t)s of %(end)s in %(steps)d step; the largest local error "
@@ -1990,18 +2031,21 @@ msgstr[1] ""
 "%(steps)d adımda t = %(t)s / %(end)s değerine ulaştı; en büyük yerel hata "
 "δ'nın %%%(percent)s kadarıydı."
 
+#: services.py:706
 #, python-format
 msgid "It reached t = %(t)s of %(end)s in %(steps)d step."
 msgid_plural "It reached t = %(t)s of %(end)s in %(steps)d steps."
 msgstr[0] "%(steps)d adımda t = %(t)s / %(end)s değerine ulaştı."
 msgstr[1] "%(steps)d adımda t = %(t)s / %(end)s değerine ulaştı."
 
+#: services.py:710
 #, python-format
 msgid "The strategy reached the end (t = %(t)s) in %(steps)d step."
 msgid_plural "The strategy reached the end (t = %(t)s) in %(steps)d steps."
 msgstr[0] "Strateji %(steps)d adımda sona (t = %(t)s) ulaştı."
 msgstr[1] "Strateji %(steps)d adımda sona (t = %(t)s) ulaştı."
 
+#: services.py:713
 #, python-format
 msgid ""
 "The strategy reached the end in %(steps)d step; the local error did not "
@@ -2016,6 +2060,7 @@ msgstr[1] ""
 "Strateji %(steps)d adımda sona ulaştı; hiçbir adımda yerel hata δ'yı aşmadı "
 "(en büyük: δ'nın %%%(percent)s kadarı)."
 
+#: services.py:717
 #, python-format
 msgid ""
 "The strategy reached the end in %(steps)d steps; the local error exceeded δ "
@@ -2024,14 +2069,17 @@ msgstr ""
 "Strateji %(steps)d adımda sona ulaştı; %(count)d adımda yerel hata δ'yı aştı"
 " (en büyük: δ'nın %%%(percent)s kadarı)."
 
+#: services.py:732
 #, python-format
 msgid "With your h = %(h)s, δ was exceeded in %(count)d of %(steps)d steps."
 msgstr "Senin h = %(h)s ile %(steps)d adımın %(count)d tanesinde δ aşıldı."
 
+#: services.py:734
 #, python-format
 msgid "With your h = %(h)s, δ was never exceeded in the %(steps)d steps."
 msgstr "Senin h = %(h)s ile %(steps)d adımda δ hiç aşılmadı."
 
+#: services.py:738
 #, python-format
 msgid ""
 "With the same number of equal steps (%(steps)d), δ was exceeded in %(count)d"
@@ -2042,10 +2090,12 @@ msgid_plural ""
 msgstr[0] "Aynı sayıda eşit adımla (%(steps)d) %(count)d adımda δ aşıldı."
 msgstr[1] "Aynı sayıda eşit adımla (%(steps)d) %(count)d adımda δ aşıldı."
 
+#: services.py:742
 #, python-format
 msgid "With the same number of equal steps (%(steps)d), δ was not exceeded."
 msgstr "Aynı sayıda eşit adımla (%(steps)d) δ aşılmadı."
 
+#: services.py:744
 #, python-format
 msgid ""
 "Giving the same guarantee with a fixed step takes %(steps)d steps; that h "
@@ -2054,11 +2104,13 @@ msgstr ""
 "Aynı garantiyi sabit adımla sağlamak %(steps)d adım gerektirir; bu h ancak "
 "strateji çalıştıktan sonra bilinebilir."
 
+#: services.py:748
 #, python-format
 msgid ""
 "For %(name)s, δ is a target, not a bound; it exceeded it in %(count)d steps."
 msgstr "%(name)s için δ bir sınır değil hedeftir; %(count)d adımda aştı."
 
+#: services.py:750
 #, python-format
 msgid ""
 "For %(first)s and %(second)s, δ is a target, not a bound; they exceeded it "
@@ -2067,15 +2119,11 @@ msgstr ""
 "%(first)s ve %(second)s için δ bir sınır değil hedeftir; sırasıyla "
 "%(count1)d ve %(count2)d adımda aştı."
 
+#: charts.py:55 services.py:423 services.py:450
 msgid "Exact solution"
 msgstr "Kesin çözüm"
 
-msgid "Final error |x(T) − x_exact(T)|"
-msgstr "Son hata |x(T) − x_kesin(T)|"
-
-msgid "Final error ‖X(T) − X_exact(T)‖∞"
-msgstr "Son hata ‖X(T) − X_kesin(T)‖∞"
-
+#: services.py:499
 #, python-format
 msgid ""
 "Final error against the exact solution: strategy %(strategy)s. The local "
@@ -2084,6 +2132,7 @@ msgstr ""
 "Kesin çözüme göre son hata: strateji %(strategy)s. Yerel hata garantisi, son"
 " hatanın da δ'dan küçük olacağı anlamına gelmez."
 
+#: services.py:501
 #, python-format
 msgid ""
 "Final error against the exact solution: strategy %(strategy)s, your h "
@@ -2093,30 +2142,39 @@ msgstr ""
 "Kesin çözüme göre son hata: strateji %(strategy)s, senin h %(user)s. Yerel "
 "hata garantisi, son hatanın da δ'dan küçük olacağı anlamına gelmez."
 
+#: services.py:408
 msgid "Separable"
 msgstr "Ayrılabilir"
 
+#: services.py:409
 msgid "First-order linear"
 msgstr "Birinci mertebeden lineer"
 
+#: services.py:410
 msgid "Bernoulli"
 msgstr "Bernoulli"
 
+#: services.py:411
 msgid "Homogeneous"
 msgstr "Homojen"
 
+#: services.py:412
 msgid "Riccati"
 msgstr "Riccati"
 
+#: services.py:413
 msgid "Almost linear"
 msgstr "Neredeyse lineer"
 
+#: services.py:414
 msgid "Exact differential"
 msgstr "Tam diferansiyel"
 
+#: services.py:424
 msgid "Closed-form (implicit) solution"
 msgstr "Kapalı (örtük) çözüm"
 
+#: services.py:451
 msgid ""
 "No closed-form solution was found. Most real problems are like this, which "
 "is why numerical methods and a reliable step choice are needed."
@@ -2124,19 +2182,72 @@ msgstr ""
 "Bu denklemin kapalı biçimde çözümü bulunamadı. Gerçek problemlerin çoğu "
 "böyledir; bu yüzden sayısal yöntemler ve güvenilir adım seçimi gerekir."
 
-#: charts.py:226
+#: charts.py:248
 msgid "Global error |xᵢ − x(tᵢ)|"
 msgstr "Global hata |xᵢ − x(tᵢ)|"
 
-#: charts.py:226
+#: charts.py:248
 msgid "Global error ‖Xᵢ − X(tᵢ)‖∞"
 msgstr "Global hata ‖Xᵢ − X(tᵢ)‖∞"
 
-#: services.py:0
+#: services.py:916
 msgid "No exact solution was found; the comparison is not shown."
 msgstr "Kesin çözüm bulunamadı; karşılaştırma gösterilmiyor."
 
-#: charts.py:0
+#: charts.py:83
 msgid ""
 "The strategy bounds the local error by δ; the global error can accumulate."
 msgstr "Strateji yerel hatayı δ ile sınırlar; global hata birikebilir."
+
+#: solver.html:221
+msgid "CSV file (.csv)"
+msgstr "CSV dosyası (.csv)"
+
+#: solver.html:207
+msgid "Excel file (.xlsx)"
+msgstr "Excel dosyası (.xlsx)"
+
+#: services.py:804
+msgid "Final error"
+msgstr "Son hata"
+
+#: services.py:801
+msgid "Final error: |x(T) − x_exact(T)|."
+msgstr "Son hata: |x(T) − x_kesin(T)|."
+
+#: services.py:800
+msgid "Final error: ‖X(T) − X_exact(T)‖∞."
+msgstr "Son hata: ‖X(T) − X_kesin(T)‖∞."
+
+#: services.py:592
+msgid "Fixed step – your h"
+msgstr "Sabit adım – sizin h"
+
+#: catalog.py:189
+msgid ""
+"The local error of every step stays below δ, and the solution stays in "
+"Picard's rectangle."
+msgstr ""
+"Her adımın yerel hatası δ'nın altında kalır ve çözüm Picard dikdörtgeninin "
+"içinde kalır."
+
+#: catalog.py:187 catalog.py:190 catalog.py:191
+msgid "The local error of every step stays below δ."
+msgstr "Her adımın yerel hatası δ'nın altında kalır."
+
+#: services.py:878
+msgid ""
+"The strategy chooses every step before taking it, from a bound: no step may "
+"exceed δ. RK45 and DOP853 choose the step after trying it, from an error "
+"estimate: for them δ is a target, not a bound (atol = δ/√N, so that the "
+"target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ)."
+msgstr ""
+"Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ'yı aşamaz. "
+"RK45 ve DOP853 adımı denedikten sonra bir hata tahminiyle seçer: onlar için "
+"δ bir sınır değil, bir hedeftir (atol = δ/√N alınır; böylece hedef, yerel "
+"hatanın aynı Öklid normudur: ‖LE‖ ≤ δ)."
+
+#: services.py:798
+#, python-format
+msgid "Your h = %(h)s."
+msgstr "Sizin h = %(h)s."
