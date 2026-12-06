@@ -399,10 +399,15 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .report-view .compare-table table, .report-view .compare-table thead th { font-size: 0.78rem; }
 .report-view .compare-table th, .report-view .compare-table td { white-space: nowrap; padding: 0.22rem 0.4rem; }
 .report-view .compare-table th[scope="row"] { min-width: 0; }
+/* the seventh column (final error against the exact solution, only for ready-made examples with one) has a long heading: it wraps */
+.report-view .compare-table.has-final th[scope="row"] { white-space: normal; max-width: 12.5rem; }
+.report-view .compare-table thead th:nth-child(7) { white-space: normal; min-width: 5.5rem; }
 @media print {
   .compare-table table, .compare-table thead th { font-size: 0.78rem; }
   .compare-table th, .compare-table td { white-space: nowrap; padding: 0.22rem 0.4rem; }
   .compare-table th[scope="row"] { min-width: 0; }
+  .compare-table.has-final th[scope="row"] { white-space: normal; max-width: 12.5rem; }
+  .compare-table thead th:nth-child(7) { white-space: normal; min-width: 5.5rem; }
 }
 
 /* Two pages: tighter display formulas and a smaller code box in the printed report. */
@@ -430,6 +435,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 /* The comparison table: a heading never breaks in two ("Steps > δ" on one line, also in Turkish); on a narrow
    screen the table scrolls inside its box. */
 .compare-table thead th { white-space: nowrap; }
+.compare-table thead th:nth-child(7) { white-space: normal; }
 
 /* The report on a narrow screen. The page itself never scrolls sideways: a wide display formula or the table of
    steps scrolls inside its own box (the safety net on the page only catches what slips through). Printing fits

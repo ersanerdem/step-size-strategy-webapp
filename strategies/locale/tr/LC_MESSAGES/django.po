@@ -2060,3 +2060,29 @@ msgid ""
 msgstr ""
 "%(first)s ve %(second)s için δ bir sınır değil hedeftir; sırasıyla "
 "%(count1)d ve %(count2)d adımda aştı."
+
+msgid "Exact solution"
+msgstr "Gerçek çözüm"
+
+msgid "Final error |x(T) − x_exact(T)|"
+msgstr "Son hata |x(T) − x_gerçek(T)|"
+
+msgid "Final error ‖X(T) − X_exact(T)‖"
+msgstr "Son hata ‖X(T) − X_gerçek(T)‖"
+
+#, python-format
+msgid ""
+"Final error against the exact solution: strategy %(strategy)s. The local "
+"error guarantee does not mean the final error is below δ too."
+msgstr ""
+"Gerçek çözüme göre son hata: strateji %(strategy)s. Yerel hata garantisi, "
+"son hatanın da δ'dan küçük olacağı anlamına gelmez."
+
+#, python-format
+msgid ""
+"Final error against the exact solution: strategy %(strategy)s, your h "
+"%(user)s. The local error guarantee does not mean the final error is below δ"
+" too."
+msgstr ""
+"Gerçek çözüme göre son hata: strateji %(strategy)s, senin h %(user)s. Yerel "
+"hata garantisi, son hatanın da δ'dan küçük olacağı anlamına gelmez."

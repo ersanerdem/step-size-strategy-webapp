@@ -10,6 +10,7 @@ from unittest import mock
 from urllib.parse import urlencode
 
 import numpy as np
+import sympy as sp
 from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.test import SimpleTestCase as _SimpleTestCase
@@ -25,6 +26,7 @@ import stepsize_strategies as sss
 
 from . import colab, numerics, services
 from .catalog import PROBLEMS
+from .forms import ProblemForm
 from .presets import presets_for
 from .safeexpr import ExpressionError, parse_function, parse_number
 
@@ -1042,7 +1044,7 @@ class MethodSelectionTests(TestCase):
         self.assertNotIn("same guarantee", table["summary"])
         self.assertNotIn("safe fixed step", table["summary"])  # there is no safe fixed step in the table
         shown = {t["series"] for c in payload["charts"] for t in c["traces"] if t.get("flag") != "exceed"}
-        self.assertEqual(shown, {"strategy", "dop853", "fixed_steps"})
+        self.assertEqual(shown, {"strategy", "dop853", "fixed_steps", "exact"})  # the example has a closed-form solution
         self.assertIn("same_steps = ", payload["python"])
         self.assertNotIn("same_guarantee", payload["python"])
         self.assertNotIn("h_safe", payload["python"])
@@ -1054,7 +1056,7 @@ class MethodSelectionTests(TestCase):
         self.assertEqual(table["summary"], "")
         self.assertEqual(table["series"], ["strategy"])
         self.assertEqual(table["methods"], [])
-        self.assertEqual({t["series"] for c in payload["charts"] for t in c["traces"]}, {"strategy"})
+        self.assertEqual({t["series"] for c in payload["charts"] for t in c["traces"]}, {"strategy", "exact"})
         self.assertNotIn("Fixed-step comparison", payload["python"])
         self.assertEqual(payload["python"], self.client.post(reverse(self.problem.slug), self.values(cmp=""), **AJAX).json()["python"])
 
@@ -1105,11 +1107,13 @@ class ReportComparisonLayoutTests(TestCase):
 
     def test_headings_are_short_and_the_note_explains_them(self):
         table = self.client.post(reverse("hatanalizicl"), self.values, **AJAX).json()["comparison"]
-        self.assertEqual(table["columns"], ["Method", "Steps", "Evaluations", "Max. LE / δ", "Steps > δ", "Time"])
+        self.assertEqual(table["columns"], ["Method", "Steps", "Evaluations", "Max. LE / δ", "Steps > δ", "Time",
+                                            "Final error |x(T) − x_exact(T)|"])  # the logistic example has an exact solution
         self.assertIn("Max. LE / δ: the largest local error of a step, divided by δ.", table["note"])
         self.assertIn("Steps > δ: steps whose local error is above δ.", table["note"])
         tr = self.client.post("/tr/hatanalizicl/", self.values, **AJAX).json()["comparison"]
-        self.assertEqual(tr["columns"], ["Yöntem", "Adım sayısı", "Değerlendirme", "En büyük YH / δ", "δ'yı aşan", "Süre"])
+        self.assertEqual(tr["columns"], ["Yöntem", "Adım sayısı", "Değerlendirme", "En büyük YH / δ", "δ'yı aşan", "Süre",
+                                         "Son hata |x(T) − x_gerçek(T)|"])
         self.assertIn("δ'yı aşan: yerel hatası δ'dan büyük olan adım sayısı.", tr["note"])
 
     def test_parameter_line_has_a_label(self):
@@ -1391,6 +1395,8 @@ class PaletteTests(TestCase):
         self.assertEqual((s["rk45"]["marker"], s["dop853"]["marker"]), ("circle", "square"))
         self.assertEqual((s["rk45"]["light"], s["rk45"]["dark"]), ("#000000", "#F0F0F0"))  # black would vanish on the dark card
         self.assertEqual(s["strategy"]["light"], "#0072B2")
+        self.assertEqual((s["exact"]["dash"], s["exact"]["width"], s["exact"]["dark"]), ("solid", 1, "#BBBBBB"))
+        self.assertGreaterEqual(self.contrast(s["exact"]["light"], "#ffffff"), 3.0)  # #999999 would give only 2.85:1
         self.assertEqual({k: palette.PALETTE["delta"][k] for k in ("light", "dark", "label")},
                          {"light": "#555555", "dark": "#AAAAAA", "label": "δ"})
 
@@ -1664,7 +1670,8 @@ class LessonBoxTests(TestCase):
 
     def test_decay_reached_the_end_and_names_the_peak(self):
         lesson, payload = self.lesson("hatanalizicl", "decay")
-        self.assertEqual(len(lesson), 1)
+        self.assertEqual(len(lesson), 2)  # the second: the final error against the exact solution (decay has one)
+        lesson = lesson[:1]
         self.assertRegex(lesson[0], r"^The strategy reached the end in \d+ steps; the local error did not exceed δ in any step "
                                     r"\(largest: \d+\.\d+% of δ\)\.$")
         steps = int(next(i["value"] for i in payload["summary"] if i["label"] == "Steps"))
@@ -1752,6 +1759,146 @@ class LessonBoxTests(TestCase):
     def test_system_has_a_lesson_too(self):
         lesson, _payload = self.lesson("sisalgocl1", "oscillator")
         self.assertRegex(lesson[0], r"^The strategy reached the end in \d+ steps; the local error did not exceed δ")
+
+
+class ExactSolutionTests(TestCase):
+    """The closed-form solution of ready-made examples: checked against SciPy, drawn, measured, and named in the lesson."""
+
+    WITH_EXACT = {"paper", "logistic", "cooling", "decay", "rc", "oscillator", "spring", "rlc", "chain", "third", "twomass"}
+    WITHOUT = {"riccati", "pendulum", "lotka", "vanderpol", "sir", "seir"}
+
+    def tearDown(self):
+        translation.activate("en")
+
+    @staticmethod
+    def examples():
+        seen = {}
+        for problem in PROBLEMS:
+            if problem.is_calc:
+                continue
+            for preset in presets_for(problem):
+                seen.setdefault((problem.family, problem.n, preset["id"]), (problem, preset))
+        return seen.values()
+
+    def test_which_examples_have_one(self):
+        ids = {(p["id"], bool(p.get("exact"))) for _p, p in self.examples()}
+        self.assertEqual({i for i, has in ids if has}, self.WITH_EXACT)
+        self.assertEqual({i for i, has in ids if not has}, self.WITHOUT)
+
+    def test_every_exact_solution_matches_solve_ivp(self):
+        from scipy.integrate import solve_ivp
+        for problem, preset in self.examples():
+            if not preset.get("exact"):
+                continue
+            form = ProblemForm(preset["values"], problem=problem)
+            self.assertTrue(form.is_valid(), form.errors)
+            data = form.cleaned_data
+            fn = services.exact_function(problem, data, preset["exact"])
+            t0, t1 = data["t0"], data["t0"] + data["a"]
+            if problem.family == "scalar":
+                f = sp.lambdify((services._T, services._X), data["f"], modules="numpy")
+                rhs, y0 = (lambda t, y: [f(t, y[0])]), [data["x0"]]
+            else:
+                n = problem.n
+                A = np.array([[data[f"a{i}{j}"] for j in range(1, n + 1)] for i in range(1, n + 1)], dtype=float)
+                rhs, y0 = (lambda t, y: A @ y), [data[f"x{i}1"] for i in range(1, n + 1)]
+            grid = np.linspace(t0, t1, 41)
+            ref = solve_ivp(rhs, (t0, t1), y0, t_eval=grid, rtol=1e-12, atol=1e-12, method="DOP853")
+            self.assertTrue(ref.success)
+            np.testing.assert_allclose(fn(grid), ref.y, rtol=1e-8, atol=1e-9, err_msg=preset["id"])
+
+    def post(self, problem, preset, prefix="", **extra):
+        values = {**preset["values"], **extra}
+        payload = self.client.post(prefix + reverse(problem.slug), values, **AJAX).json()
+        self.assertTrue(payload["ok"], payload)
+        return payload
+
+    def problem(self, slug):
+        return next(p for p in PROBLEMS if p.slug == slug)
+
+    def preset(self, problem, pid):
+        return next(x for x in presets_for(problem) if x["id"] == pid)
+
+    def test_line_column_and_sentence_for_decay(self):
+        problem = self.problem("hatanalizicl")
+        payload = self.post(problem, self.preset(problem, "decay"), cmp="on", msel="1", m_s="on", m_u="on", m_r="on", hu="0.05")
+        solution = next(c for c in payload["charts"] if c["id"] == "solution")
+        exact = [t for t in solution["traces"] if t.get("series") == "exact"]
+        self.assertEqual(len(exact), 1)
+        self.assertEqual(exact[0]["name"], "Exact solution")
+        self.assertEqual(solution["traces"][0]["series"], "exact")  # drawn first: below the strategy curve
+        self.assertEqual(solution["traces"][-1]["series"], "strategy")
+        self.assertAlmostEqual(exact[0]["y"][0], 100.0)
+        self.assertAlmostEqual(exact[0]["y"][-1], 100 * math.exp(-5), places=6)
+        table = payload["comparison"]
+        self.assertEqual(table["columns"][-1], "Final error |x(T) − x_exact(T)|")
+        self.assertEqual(len(table["columns"]), 7)
+        self.assertTrue(all(len(r) == 7 for r in table["rows"]))
+        strategy = float(table["rows"][0][-1])
+        self.assertGreater(strategy, 0.01)  # the lesson: every local error is below δ = 0.01, the final error is not
+        sentence = payload["lesson"][-1]
+        self.assertRegex(sentence, r"^Final error against the exact solution: strategy [\d.e+-]+, your h [\d.e+-]+\. "
+                                   r"The local error guarantee does not mean the final error is below δ too\.$")
+        self.assertIn(f"strategy {float(table['rows'][0][-1]):.3g}", sentence)
+
+    def test_turkish(self):
+        problem = self.problem("hatanalizicl")
+        payload = self.post(problem, self.preset(problem, "decay"), prefix="/tr")
+        self.assertEqual(payload["lesson"][-1][:34], "Gerçek çözüme göre son hata: strat")
+        self.assertRegex(payload["lesson"][-1], r"^Gerçek çözüme göre son hata: strateji \d,\d+e-\d+\. Yerel hata garantisi, "
+                                                r"son hatanın da δ'dan küçük olacağı anlamına gelmez\.$|strateji [\d,e+-]+\. Yerel")
+        names = [t["name"] for c in payload["charts"] for t in c["traces"]]
+        self.assertIn("Gerçek çözüm", names)
+        translation.activate("en")
+        data = {**self.preset(problem, "decay")["values"], "cmp": "on", "msel": "1", "m_s": "on"}
+        table = self.client.post("/tr" + reverse(problem.slug), data, **AJAX).json()["comparison"]
+        self.assertEqual(table["columns"][-1], "Son hata |x(T) − x_gerçek(T)|")
+
+    def test_no_exact_no_column_no_line_no_sentence(self):
+        problem = self.problem("hatanalizicl")
+        payload = self.post(problem, self.preset(problem, "riccati"), cmp="on", msel="1", m_s="on")
+        self.assertEqual(len(payload["comparison"]["columns"]), 6)
+        self.assertNotIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]])
+        self.assertFalse(any("exact solution" in s for s in payload["lesson"]))
+
+    def test_a_changed_example_is_the_users_own_problem(self):
+        problem = self.problem("hatanalizicl")
+        preset = self.preset(problem, "decay")
+        payload = self.post(problem, preset, x0="90")
+        self.assertNotIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]])
+        self.assertFalse(any("exact solution" in s for s in payload["lesson"]))
+
+    def test_rc_taylor_and_picard(self):
+        taylor = self.problem("taylorcl")
+        payload = self.post(taylor, self.preset(taylor, "rc"))
+        self.assertIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]])
+        self.assertTrue(payload["lesson"][-1].startswith("Final error against the exact solution: strategy "))
+        picard = self.problem("picardcl")  # no δ: the line yes, the sentence no
+        payload = self.post(picard, self.preset(picard, "rc"))
+        self.assertIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]])
+        self.assertFalse(any("exact solution" in s for s in payload["lesson"]))
+        pi = self.problem("pihatacl")
+        payload = self.post(pi, self.preset(pi, "paper"))
+        self.assertFalse(any("exact solution" in s for s in payload["lesson"]))
+
+    def test_linear_system_uses_the_norm(self):
+        problem = self.problem("sisalgocl1")
+        payload = self.post(problem, self.preset(problem, "oscillator"), cmp="on", msel="1", m_s="on", m_r="on")
+        table = payload["comparison"]
+        self.assertEqual(table["columns"][-1], "Final error ‖X(T) − X_exact(T)‖")
+        norm = next(c for c in payload["charts"] if c["id"] == "norm")
+        exact = next(t for t in norm["traces"] if t.get("series") == "exact")
+        self.assertAlmostEqual(exact["y"][0], 1.0)  # |(cos 0, -sin 0)|
+        self.assertAlmostEqual(exact["y"][-1], 1.0, places=6)  # the oscillator keeps its norm
+        phase = next(c for c in payload["charts"] if c["id"] == "phase")
+        self.assertIn("exact", [t.get("series") for t in phase["traces"]])
+        self.assertTrue(payload["lesson"][-1].startswith("Final error against the exact solution"))
+
+    def test_nonlinear_examples_show_nothing(self):
+        problem = self.problem("nonsisalgocl1")
+        payload = self.post(problem, self.preset(problem, "lotka"), cmp="on", msel="1", m_s="on")
+        self.assertEqual(len(payload["comparison"]["columns"]), 6)
+        self.assertNotIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]])
 
 
 class CodeHasNoSiteLimitsTests(TestCase):

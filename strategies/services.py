@@ -8,6 +8,7 @@ import time
 import numpy as np
 import stepsize_strategies as sss
 import sympy as sp
+from scipy.linalg import expm
 from django.utils.formats import get_format, number_format
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
@@ -15,6 +16,7 @@ from django.utils.translation import ngettext
 from . import charts, numerics, palette
 from .catalog import Problem
 from .forms import DEFAULT_METHODS, MAX_USER_STEPS
+from .safeexpr import parse_function
 from .numerics import ComputationError, ScalarResult, SystemResult
 
 _T = numerics.TIME_SYMBOL
@@ -308,13 +310,14 @@ def _stop_notice(problem: Problem, result) -> str | None:
     return None
 
 
-def result_payload(problem: Problem, result, data: dict, elapsed: float, meanings: list[str] | None = None) -> dict:
+def result_payload(problem: Problem, result, data: dict, elapsed: float, meanings: list[str] | None = None,
+                   exact: tuple | None = None) -> dict:
     """Everything the page needs to show a result, as JSON-ready data."""
     keys = [key for key, _plain, _latex in problem.columns]
     if problem.family == "scalar":
-        chart_list = charts.scalar_charts(result)
+        chart_list = charts.scalar_charts(result, exact)
     else:
-        chart_list = charts.system_charts(result, with_local_error=problem.family == "linear", meanings=meanings)
+        chart_list = charts.system_charts(result, with_local_error=problem.family == "linear", meanings=meanings, exact=exact)
     notice = _stop_notice(problem, result)
     return {
         "ok": True,
@@ -324,6 +327,64 @@ def result_payload(problem: Problem, result, data: dict, elapsed: float, meaning
         "rows": [[row[key] for key in keys] for row in result.rows],
         "charts": chart_list,
     }
+
+
+# --------------------------------------------------------------------------- exact solution (ready-made examples)
+
+EXACT_POINTS = 400  # the exact curve is drawn on a grid of this many points
+
+
+def exact_function(problem: Problem, data: dict, spec):
+    """The closed-form solution of a ready-made example as ``F(t)``: times ``(N,)`` -> states ``(n, N)``; ``None``
+    when the example has none (``spec`` empty) or the problem is the user's own. ``spec``: an expression in t for a
+    scalar example (parsed with the site's own parser), ``"expm"`` for a linear system: X(t) = e^{A (t - t0)} X(t0)."""
+    if not spec:
+        return None
+    if problem.family == "scalar":
+        expr = parse_function(spec, {"t": _T})
+        g = sp.lambdify(_T, expr, modules="numpy")
+        return lambda t: np.broadcast_to(np.asarray(g(np.asarray(t, dtype=float)), dtype=float), np.shape(t))[None, :]
+    if problem.family == "linear" and spec == "expm":
+        n = problem.n
+        A = np.array([[data[f"a{i}{j}"] for j in range(1, n + 1)] for i in range(1, n + 1)], dtype=float)
+        x0 = np.array([data[f"x{i}1"] for i in range(1, n + 1)], dtype=float)
+        t0 = data["t0"]
+        return lambda t: np.stack([expm(A * (float(v) - t0)) @ x0 for v in np.atleast_1d(t)], axis=1)
+    return None
+
+
+def exact_curve(fn, t0: float, t_end: float) -> tuple[list[float], list[list[float]]] | None:
+    """``(t, comps)`` of the exact solution on ``[t0, t_end]``, for the charts."""
+    if fn is None or not t_end > t0:
+        return None
+    grid = np.linspace(t0, t_end, EXACT_POINTS)
+    values = fn(grid)
+    return grid.tolist(), [[float(v) for v in row] for row in values]
+
+
+def _final_error(fn, t_end: float, state) -> float:
+    """``|x(T) - x_exact(T)|`` (the Euclidean norm for a system); ``state``: the final value(s) of a run."""
+    reference = fn(np.array([t_end]))[:, 0]
+    return float(np.linalg.norm(np.atleast_1d(np.asarray(state, dtype=float)) - reference))
+
+
+def _run_final_error(fn, run: dict) -> float:
+    state = [run["x"][-1]] if "x" in run else [c[-1] for c in run["comps"]]
+    return _final_error(fn, run["t"][-1], state)
+
+
+def _loc3(value: float) -> str:
+    return format(value, ".3g").replace(".", get_format("DECIMAL_SEPARATOR"))
+
+
+def exact_sentence(strategy_error: float, user_error: float | None) -> str:
+    """The lesson's sentence on the final error against the exact solution (and that a local guarantee is not a global one)."""
+    values = {"strategy": _loc3(strategy_error), "user": _loc3(user_error) if user_error is not None else ""}
+    if user_error is None:
+        return _("Final error against the exact solution: strategy %(strategy)s. The local error guarantee does not mean "
+                 "the final error is below δ too.") % values
+    return _("Final error against the exact solution: strategy %(strategy)s, your h %(user)s. The local error guarantee does "
+             "not mean the final error is below δ too.") % values
 
 
 # --------------------------------------------------------------------------- comparison with SciPy
@@ -576,7 +637,7 @@ def comparison_sentences(runs: list[dict]) -> list[str]:
     return sentences
 
 
-def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: float) -> tuple[list[dict], dict]:
+def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: float, exact_fn=None) -> tuple[list[dict], dict]:
     """The same problem solved with the fixed-step counterpart of the method (the step that gives the same
     guarantee, and as many steps as the strategy took) and with SciPy's RK45 and DOP853 (``atol = delta``),
     and the realised local error of every step of all of them. Returns ``(charts, table)``."""
@@ -604,21 +665,28 @@ def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: floa
     note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ. RK45 and DOP853 "
              "(atol = δ) choose the step after trying it, from an error estimate: for them δ is a target, not a bound. "
              "Most evaluations of the strategy come from its bounds on a 50 × 50 grid.")
-    return charts.comparison_charts(runs), _comparison_table(problem, data, runs, note, skipped)
+    curve = exact_curve(exact_fn, data["t0"], result.t[-1])
+    return charts.comparison_charts(runs, curve), _comparison_table(problem, data, runs, note, skipped, exact_fn)
 
 
-def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str, skipped: list[str]) -> dict:
+def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str, skipped: list[str], exact_fn=None) -> dict:
     """The comparison table. ``slots``: the series slot of every row (its colour); ``highlight``: cells
     ``[row, column]`` to stress, the steps above δ of the fixed step with the same number of steps."""
     columns = [_("Method"), _("Steps"), _("Evaluations"), _("Max. LE / δ"), _("Steps > δ"), _("Time")]
     highlight = [[row, 4] for row, item in enumerate(runs) if item.get("slot") == SLOT_FIXED_STEPS]
+    final = None
+    if exact_fn is not None:  # a ready-made example with a closed-form solution: the error at the end of every run
+        final = [_run_final_error(exact_fn, item) for item in runs]
+        columns.append(_("Final error ‖X(T) − X_exact(T)‖") if problem.family != "scalar"
+                       else _("Final error |x(T) − x_exact(T)|"))
     return {
         "columns": columns,
         "rows": [
             [item["name"], str(len(item["h"])), f"{item['evals']:,}".replace(",", " "),
              _fmt(max(item["ratio"])) if item["ratio"] else "–",
              str(sum(1 for v in item["ratio"] if v > 1.0)), f"{item['seconds'] * 1000:.0f} ms"]
-            for item in runs
+            + ([_fmt(final[row])] if final else [])
+            for row, item in enumerate(runs)
         ],
         "slots": [item["slot"] for item in runs],
         "series": [palette.series_for_slot(item["slot"]) for item in runs],  # the colour key of every row
@@ -629,7 +697,8 @@ def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str,
                   "step, divided by δ. Steps > δ: steps whose local error is above δ.") + " " + note,
         "notes": skipped + [item["name"] + ": " + item["message"] for item in runs if item["message"]],
         # taken out again by run(): the lesson box of the page is made from it
-        "lesson_inputs": {"ratio": runs[0]["ratio"], "sentences": comparison_sentences(runs)},
+        "lesson_inputs": {"ratio": runs[0]["ratio"], "sentences": comparison_sentences(runs),
+                          "user_error": next((final[i] for i, r in enumerate(runs) if final and r.get("slot") == SLOT_FIXED_USER), None)},
     }
 
 
@@ -651,7 +720,7 @@ def _system_functions(problem: Problem, data: dict):
 
 
 def system_comparison(problem: Problem, result: SystemResult, data: dict, elapsed: float,
-                      meanings: list[str] | None = None) -> tuple[list[dict], dict]:
+                      meanings: list[str] | None = None, exact_fn=None) -> tuple[list[dict], dict]:
     """A system strategy next to RK45 and DOP853. SciPy measures the error estimate in the RMS norm
     of the components, so ``atol = delta / sqrt(n)`` targets ``||LE||_2 <= delta``, the norm used here."""
     n = problem.n
@@ -683,29 +752,36 @@ def system_comparison(problem: Problem, result: SystemResult, data: dict, elapse
     note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 "
              "choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound "
              "(atol = δ_L/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L).")
-    return charts.system_comparison_charts(runs, meanings), _comparison_table(problem, data, runs, note, skipped)
+    curve = exact_curve(exact_fn, data["t0"], result.t[-1])
+    return charts.system_comparison_charts(runs, meanings, curve), _comparison_table(problem, data, runs, note, skipped, exact_fn)
 
 
 def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
-        meanings: list[str] | None = None) -> tuple[object, dict]:
+        meanings: list[str] | None = None, exact=None) -> tuple[object, dict]:
     """Solve and build the payload; returns ``(result, payload)``. ``meanings``: what the components of a
-    ready-made system example stand for (prey, predator, ...), shown in the charts and the table."""
+    ready-made system example stand for (prey, predator, ...), shown in the charts and the table. ``exact``: the
+    closed-form solution of a ready-made example (see ``exact_function``), drawn and measured against."""
     start = time.perf_counter()
     result = solve(problem, data, legacy=legacy, max_steps=max_steps)
     elapsed = time.perf_counter() - start
-    payload = result_payload(problem, result, data, elapsed, meanings)
+    exact_fn = exact_function(problem, data, exact) if result.rows else None
+    payload = result_payload(problem, result, data, elapsed, meanings, exact_curve(exact_fn, data["t0"], result.t[-1]))
     compare = bool(data.get("cmp")) and supports_comparison(problem) and bool(result.rows)
     payload["python"] = python_code(problem, data, legacy=legacy, compare=compare)
     payload["report"] = report_data(problem, data)
-    ratio, extra = None, []
+    ratio, extra, user_error = None, [], None
     if compare:
         if problem.family == "scalar":
-            payload["charts"], payload["comparison"] = comparison(problem, result, data, elapsed)
+            payload["charts"], payload["comparison"] = comparison(problem, result, data, elapsed, exact_fn)
         else:
-            payload["charts"], payload["comparison"] = system_comparison(problem, result, data, elapsed, meanings)
+            payload["charts"], payload["comparison"] = system_comparison(problem, result, data, elapsed, meanings, exact_fn)
         inputs = payload["comparison"].pop("lesson_inputs")
-        ratio, extra = inputs["ratio"], inputs["sentences"]
+        ratio, extra, user_error = inputs["ratio"], inputs["sentences"], inputs["user_error"]
     elif result.rows and supports_comparison(problem):
         ratio = strategy_ratios(problem, data, result)
-    payload["lesson"] = lesson_sentences(problem, data, result, ratio) + extra if result.rows else []
+    lesson = lesson_sentences(problem, data, result, ratio) + extra if result.rows else []
+    if exact_fn is not None and supports_comparison(problem):  # only a strategy with δ has a local guarantee to set against it
+        final = [result.x[-1]] if problem.family == "scalar" else [c[-1] for c in result.comps]
+        lesson.append(exact_sentence(_final_error(exact_fn, result.t[-1], final), user_error))
+    payload["lesson"] = lesson
     return result, payload

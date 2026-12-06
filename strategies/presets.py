@@ -12,6 +12,12 @@ from django.utils.translation import gettext_lazy as _
 from .catalog import Problem
 
 
+# The closed-form solution of a ready-made example, to show next to the numerical one (only examples that have one;
+# never a user's own problem). A scalar example: x(t) as text for the site's expression parser, with t0 = 0. A linear
+# system: ``EXPM``, X(t) = e^{A (t - t0)} X(t0). ``tests.ExactSolutionTests`` checks every one against SciPy's solve_ivp.
+EXPM = "expm"
+
+
 def _system(matrix: list[list[str]], x0: list[str], phi: list[str] | None = None, **params: str) -> dict:
     """``params`` holds t0, a, b, hp, d (the interval length ``a`` is a keyword here)."""
     values = dict(params)
@@ -28,24 +34,28 @@ def _system(matrix: list[list[str]], x0: list[str], phi: list[str] | None = None
 SCALAR = [
     {
         "id": "paper",
+        "exact": "2*exp(t)-t-1",
         "title": _("Linear test problem  x' = t + x"),
         "description": _("A linear test problem with a known exact solution: x(t) = 2eᵗ − t − 1."),
         "values": {"f": "t+x", "t0": "0", "x0": "1", "a": "1", "b": "1", "hp": "0.00001", "d": "0.001"},
     },
     {
         "id": "logistic",
+        "exact": "1/(1+9*exp(-t))",
         "title": _("Logistic population growth"),
         "description": _("x' = x(1 − x): growth that saturates at the carrying capacity 1."),
         "values": {"f": "x*(1-x)", "t0": "0", "x0": "0.1", "a": "8", "b": "1", "hp": "0.00001", "d": "0.001"},
     },
     {
         "id": "cooling",
+        "exact": "20+70*exp(-0.3*t)",
         "title": _("Newton's law of cooling"),
         "description": _("A 90 °C object in a 20 °C room: x' = −0.3 (x − 20)."),
         "values": {"f": "-0.3*(x-20)", "t0": "0", "x0": "90", "a": "15", "b": "10", "hp": "0.00001", "d": "0.01"},
     },
     {
         "id": "decay",
+        "exact": "100*exp(-0.5*t)",
         "title": _("Radioactive decay"),
         "description": _("x' = −0.5 x with 100 units at t = 0."),
         "values": {"f": "-0.5*x", "t0": "0", "x0": "100", "a": "10", "b": "10", "hp": "0.00001", "d": "0.01"},
@@ -58,6 +68,7 @@ SCALAR = [
     },
     {
         "id": "rc",
+        "exact": "(cos(t)+sin(t)-exp(-t))/2",
         "title": _("RC circuit with sinusoidal source"),
         "description": _("Capacitor voltage: x' = cos(t) − x (RC = 1 s)."),
         "values": {"f": "cos(t)-x", "t0": "0", "x0": "0", "a": "10", "b": "1", "hp": "0.00001", "d": "0.001"},
@@ -68,6 +79,7 @@ LINEAR = {
     2: [
         {
             "id": "oscillator",
+            "exact": EXPM,
             "title": _("Harmonic oscillator"),
             "description": _("u'' + u = 0 written as a first-order system: x₁ = u (position), x₂ = u′ (velocity)."),
             "components": [_("position"), _("velocity")],
@@ -75,6 +87,7 @@ LINEAR = {
         },
         {
             "id": "spring",
+            "exact": EXPM,
             "title": _("Mass–spring–damper"),
             "description": _("m = 1 kg, c = 0.5 N·s/m, k = 4 N/m:  u'' + 0.5u' + 4u = 0; x₁ = u (position), x₂ = u′ (velocity)."),
             "components": [_("position"), _("velocity")],
@@ -82,6 +95,7 @@ LINEAR = {
         },
         {
             "id": "rlc",
+            "exact": EXPM,
             "title": _("Series RLC circuit"),
             "description": _("L = 0.5 H, R = 1 Ω, C = 0.2 F; x₁ = q (charge), x₂ = i (current)."),
             "components": [_("charge q"), _("current i")],
@@ -91,6 +105,7 @@ LINEAR = {
     3: [
         {
             "id": "chain",
+            "exact": EXPM,
             "title": _("Radioactive decay chain A → B → C"),
             "description": _("k₁ = 1, k₂ = 0.5; x₁, x₂, x₃ are the amounts of A, B and C. Starts with only A."),
             "components": [_("amount of A"), _("amount of B"), _("amount of C")],
@@ -101,6 +116,7 @@ LINEAR = {
         },
         {
             "id": "third",
+            "exact": EXPM,
             "title": _("Third-order equation"),
             "description": _("u''' + 3u'' + 3u' + u = 0 (critically damped); x₁ = u, x₂ = u′, x₃ = u″."),
             "components": [_("u"), _("u′"), _("u″")],
@@ -113,6 +129,7 @@ LINEAR = {
     4: [
         {
             "id": "twomass",
+            "exact": EXPM,
             "title": _("Two coupled masses"),
             "description": _("Two equal masses between three springs; x₁, x₂: positions of the masses, x₃, x₄: their velocities."),
             "components": [_("position of mass 1"), _("position of mass 2"), _("velocity of mass 1"), _("velocity of mass 2")],
@@ -210,7 +227,7 @@ def presets_json(problem: Problem) -> list[dict]:
     """JSON-ready presets (lazy translations evaluated in the current language)."""
     return [
         {"id": p["id"], "title": str(p["title"]), "description": str(p["description"]), "values": p["values"],
-         "components": [str(c) for c in p.get("components", [])]}
+         "components": [str(c) for c in p.get("components", [])], "exact": p.get("exact")}
         for p in presets_for(problem)
     ]
 

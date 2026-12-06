@@ -75,6 +75,7 @@ class ProblemView(View):
                 legacy=getattr(settings, "STEPSIZE_LEGACY_NUMERICS", False),
                 max_steps=getattr(settings, "STEPSIZE_MAX_STEPS", 5000),
                 meanings=(example or {}).get("components") or None,
+                exact=(example or {}).get("exact"),
             )
             # named at the top of every printed report (report page and Ctrl+P on the solver page)
             payload["example"] = {"title": example["title"], "description": example["description"]} if example else None

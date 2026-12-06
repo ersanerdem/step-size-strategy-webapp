@@ -602,6 +602,7 @@
     var notes = table.notes || [];
     els.compareNotes.textContent = notes.join(" ");
     els.compareNotes.classList.toggle("d-none", notes.length === 0);
+    els.compare.classList.toggle("has-final", table.columns.length > 6); /* the extra column: method names may wrap in the report */
     els.compare.classList.remove("d-none");
     syncMethodBoxes(table.methods);
   }

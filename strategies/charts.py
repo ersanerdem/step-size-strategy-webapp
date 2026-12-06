@@ -42,7 +42,19 @@ def _strategy_on_top(traces: list[dict]) -> list[dict]:
     """The strategy is drawn last, so that its curve lies over every other. The legend keeps the order given
     here (``legendrank``)."""
     ranked = [{**trace, "legendrank": 1000 + i} for i, trace in enumerate(traces)]
-    return [t for t in ranked if t.get("series") != "strategy"] + [t for t in ranked if t.get("series") == "strategy"]
+    for trace in ranked:
+        if trace.get("series") == "exact":
+            trace["legendrank"] = 1900  # after every method
+    under = [t for t in ranked if t.get("series") == "exact"]  # the exact curve is drawn first: below all others
+    return under + [t for t in ranked if t.get("series") not in ("strategy", "exact")] + [t for t in ranked if t.get("series") == "strategy"]
+
+
+def exact_trace(t, y) -> dict:
+    """The closed-form solution of a ready-made example: a thin plain line in the palette's grey, drawn below every
+    other curve and last in the legend."""
+    trace = _line(t, y, _("Exact solution"), mode="lines", series="exact")
+    trace["thin"] = True
+    return trace
 
 
 def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: str, *, log_y: bool = False,
@@ -59,10 +71,14 @@ def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: s
     return chart
 
 
-def scalar_charts(result: ScalarResult) -> list[dict]:
+def scalar_charts(result: ScalarResult, exact: tuple | None = None) -> list[dict]:
+    """``exact``: ``(t, comps)`` of the closed-form solution of a ready-made example, or ``None``."""
     steps = list(range(len(result.h)))
+    solution = [_line(result.t, result.x, "xᵢ")]
+    if exact:
+        solution.append(exact_trace(exact[0], exact[1][0]))
     charts = [
-        _chart("solution", _("Numerical solution"), [_line(result.t, result.x, "xᵢ")], "t", "x(t)"),
+        _chart("solution", _("Numerical solution"), solution, "t", "x(t)"),
         _chart("stepsize", _("Step size"), [_line(steps, result.h, "hᵢ", mode="markers")], "i", "hᵢ"),
     ]
     if result.bound:  # Taylor methods: the guaranteed bound of the local error of every step
@@ -74,14 +90,17 @@ def scalar_charts(result: ScalarResult) -> list[dict]:
     return charts
 
 
-def system_charts(result: SystemResult, *, with_local_error: bool, meanings: list[str] | None = None) -> list[dict]:
+def system_charts(result: SystemResult, *, with_local_error: bool, meanings: list[str] | None = None,
+                  exact: tuple | None = None) -> list[dict]:
     steps = list(range(len(result.h)))
     names = [component_label(j, meanings) for j in range(result.n)]
     components = [_line(result.t, result.comps[j], names[j], mode="lines", series=palette.COMPONENT_SERIES[j])
                   for j in range(result.n)]
     charts = [
         _chart("components", _("Components of the solution"), components, "t", "xⱼ(t)"),
-        _chart("norm", _("Norm of the numerical solution"), [_line(result.t, result.norm, "‖X‖", mode="lines")], "t", "‖X(t)‖"),
+        _chart("norm", _("Norm of the numerical solution"),
+               [_line(result.t, result.norm, "‖X‖", mode="lines")] + ([exact_trace(exact[0], _norms(exact[1]))] if exact else []),
+               "t", "‖X(t)‖"),
         _chart("stepsize", _("Step size"), [_line(steps, result.h, "hᵢ", mode="markers")], "i", "hᵢ"),
     ]
     if with_local_error and result.local_error:
@@ -92,9 +111,10 @@ def system_charts(result: SystemResult, *, with_local_error: bool, meanings: lis
                 [_line(steps, result.local_error, "‖LEᵢ‖", mode="markers")], "i", "‖LEᵢ‖", log_y=positive,
             )
         )
-    charts.append(
-        _chart("phase", _("Phase plane"), [_line(result.comps[0], result.comps[1], "(x₁, x₂)", mode="lines")], names[0], names[1])
-    )
+    phase = [_line(result.comps[0], result.comps[1], "(x₁, x₂)", mode="lines")]
+    if exact:
+        phase.append(exact_trace(exact[1][0], exact[1][1]))
+    charts.append(_chart("phase", _("Phase plane"), phase, names[0], names[1]))
     if result.n >= 3:
         charts.append(
             {
@@ -190,7 +210,7 @@ def _norms(dense_x: list[list[float]]) -> list[float]:
     return [float(v) for v in np.linalg.norm(np.array(dense_x, dtype=float), axis=0)] if dense_x else []
 
 
-def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None) -> list[dict]:
+def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None, exact: tuple | None = None) -> list[dict]:
     """A system strategy next to the fixed-step runs, RK45 and DOP853: norm, phase plane, step size and
     local error. RK45 and DOP853 are continuous curves with their step points marked."""
     norm, phase = [], []
@@ -198,6 +218,9 @@ def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None
         dense = r.get("dense_x") or []
         norm += _solution_traces(r, r["t"], r["norm"], r.get("dense_t"), _norms(dense))
         phase += _solution_traces(r, r["comps"][0], r["comps"][1], dense[0] if dense else None, dense[1] if dense else None)
+    if exact:
+        norm.append(exact_trace(exact[0], _norms(exact[1])))
+        phase.append(exact_trace(exact[1][0], exact[1][1]))
     steps = [_step_line(r) for r in runs]
     return [
         _chart("norm", _("Norm of the numerical solution"), norm, "t", "‖X(t)‖"),
@@ -207,7 +230,7 @@ def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None
     ]
 
 
-def comparison_charts(runs: list[dict]) -> list[dict]:
+def comparison_charts(runs: list[dict], exact: tuple | None = None) -> list[dict]:
     """A strategy next to the fixed-step runs, RK45 and DOP853. ``runs``: dicts with name, t, x, h, slot and
     ratio (realised local error / δ of every step); the strategy comes first. The solution is drawn
     for all runs: RK45 and DOP853 as continuous curves with their step points marked."""
@@ -215,6 +238,8 @@ def comparison_charts(runs: list[dict]) -> list[dict]:
     for r in runs:
         dense = r.get("dense_x") or []
         solution += _solution_traces(r, r["t"], r["x"], r.get("dense_t"), dense[0] if dense else None)
+    if exact:
+        solution.append(exact_trace(exact[0], exact[1][0]))
     steps = [_step_line(r) for r in runs]
     return [
         _chart("solution", _("Numerical solution"), solution, "t", "x(t)"),
