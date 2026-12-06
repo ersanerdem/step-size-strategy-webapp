@@ -50,7 +50,7 @@ def _strategy_on_top(traces: list[dict]) -> list[dict]:
 
 
 def exact_trace(t, y) -> dict:
-    """The closed-form solution of a ready-made example: a thin plain line in the palette's grey, drawn below every
+    """The closed-form solution: a thick, semi-transparent band (width and colour in the palette), drawn below every
     other curve and last in the legend."""
     trace = _line(t, y, _("Exact solution"), mode="lines", series="exact")
     trace["thin"] = True
@@ -71,8 +71,8 @@ def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: s
     return chart
 
 
-def scalar_charts(result: ScalarResult, exact: tuple | None = None) -> list[dict]:
-    """``exact``: ``(t, comps)`` of the closed-form solution of a ready-made example, or ``None``."""
+def scalar_charts(result: ScalarResult, exact: tuple | None = None, global_error: list[float] | None = None) -> list[dict]:
+    """``exact``: ``(t, comps)`` of the closed-form solution, or ``None``; ``global_error``: ``|xᵢ − x(tᵢ)|`` of the run."""
     steps = list(range(len(result.h)))
     solution = [_line(result.t, result.x, "xᵢ")]
     if exact:
@@ -87,11 +87,14 @@ def scalar_charts(result: ScalarResult, exact: tuple | None = None) -> list[dict
             _chart("localerror", _("Local error bound"), [_line(steps, result.bound, "Bᵢ", mode="markers")],
                    "i", "Bᵢ", log_y=positive)
         )
+    if global_error is not None:
+        run = {"name": "xᵢ", "t": result.t, "gerr": global_error, "series": "strategy"}
+        charts = _after(charts, global_error_chart([run]), after=("localerror", "stepsize"))
     return charts
 
 
 def system_charts(result: SystemResult, *, with_local_error: bool, meanings: list[str] | None = None,
-                  exact: tuple | None = None) -> list[dict]:
+                  exact: tuple | None = None, global_error: list[float] | None = None) -> list[dict]:
     steps = list(range(len(result.h)))
     names = [component_label(j, meanings) for j in range(result.n)]
     components = [_line(result.t, result.comps[j], names[j], mode="lines", series=palette.COMPONENT_SERIES[j])
@@ -111,6 +114,9 @@ def system_charts(result: SystemResult, *, with_local_error: bool, meanings: lis
                 [_line(steps, result.local_error, "‖LEᵢ‖", mode="markers")], "i", "‖LEᵢ‖", log_y=positive,
             )
         )
+    if global_error is not None:
+        run = {"name": "‖X‖", "t": result.t, "gerr": global_error, "series": "strategy"}
+        charts = _after(charts, global_error_chart([run], system=True), after=("localerror", "stepsize"))
     phase = [_line(result.comps[0], result.comps[1], "(x₁, x₂)", mode="lines")]
     if exact:
         phase.append(exact_trace(exact[1][0], exact[1][1]))
@@ -206,6 +212,30 @@ def _ratio_chart(runs: list[dict]) -> dict:
                   hline={"y": 1, "label": palette.PALETTE["delta"]["label"]})
 
 
+def global_error_chart(runs: list[dict], *, system: bool = False) -> dict:
+    """The global error at the step points, ``|xᵢ − x(tᵢ)|`` (the Euclidean norm for a system), of every run in its
+    own colour and line style, on a log axis. ``runs``: dicts with name, t, slot (or ``series``) and ``gerr``.
+    An exact value (0) cannot be shown on a log axis and is left out."""
+    traces, positive = [], False
+    for run in runs:
+        values = [v if v > 0 else None for v in run["gerr"]]
+        positive = positive or any(v is not None for v in values)
+        stride = max(1, len(values) // MAX_DRAWN_POINTS)
+        series = run.get("series") or _series(run)
+        traces.append(_line(_thin(run["t"], stride), _thin(values, stride), run["name"], mode="lines+markers", series=series))
+    title = _("Global error ‖Xᵢ − X(tᵢ)‖") if system else _("Global error |xᵢ − x(tᵢ)|")
+    return _chart("globalerror", title, traces, "tᵢ", "‖Xᵢ − X(tᵢ)‖" if system else "|xᵢ − x(tᵢ)|", log_y=positive)
+
+
+def _after(chart_list: list[dict], chart: dict | None, *, after: tuple[str, ...]) -> list[dict]:
+    """Put ``chart`` right below the chart named first in ``after`` that exists (below the last chart when none does)."""
+    if chart is None:
+        return chart_list
+    ids = [c["id"] for c in chart_list]
+    index = next((ids.index(name) for name in after if name in ids), len(chart_list) - 1)
+    return chart_list[:index + 1] + [chart] + chart_list[index + 1:]
+
+
 def _norms(dense_x: list[list[float]]) -> list[float]:
     return [float(v) for v in np.linalg.norm(np.array(dense_x, dtype=float), axis=0)] if dense_x else []
 
@@ -222,12 +252,15 @@ def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None
         norm.append(exact_trace(exact[0], _norms(exact[1])))
         phase.append(exact_trace(exact[1][0], exact[1][1]))
     steps = [_step_line(r) for r in runs]
-    return [
+    chart_list = [
         _chart("norm", _("Norm of the numerical solution"), norm, "t", "‖X(t)‖"),
         _chart("phase", _("Phase plane"), phase, component_label(0, meanings), component_label(1, meanings)),
         _chart("stepsize", _("Step size"), steps, "tᵢ", "hᵢ", log_y=all(h > 0 for r in runs for h in r["h"])),
         _ratio_chart(runs),
     ]
+    if all("gerr" in r for r in runs):  # the exact solution is known
+        chart_list.append(global_error_chart(runs, system=True))
+    return chart_list
 
 
 def comparison_charts(runs: list[dict], exact: tuple | None = None) -> list[dict]:
@@ -241,9 +274,12 @@ def comparison_charts(runs: list[dict], exact: tuple | None = None) -> list[dict
     if exact:
         solution.append(exact_trace(exact[0], exact[1][0]))
     steps = [_step_line(r) for r in runs]
-    return [
+    chart_list = [
         _chart("solution", _("Numerical solution"), solution, "t", "x(t)"),
         _chart("stepsize", _("Step size"), steps, "tᵢ", "hᵢ",
                log_y=all(h > 0 for r in runs for h in r["h"])),  # the steps differ by orders of magnitude
         _ratio_chart(runs),
     ]
+    if all("gerr" in r for r in runs):  # the exact solution is known
+        chart_list.append(global_error_chart(runs))
+    return chart_list

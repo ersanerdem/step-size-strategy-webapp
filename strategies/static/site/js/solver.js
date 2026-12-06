@@ -239,7 +239,11 @@
   }
 
   function chartHeight(chart, base, width, sideLegend) {
-    if (sideLegend) { return base; }
+    if (sideLegend) {
+      /* a legend column taller than the plot would be cut off (the last entry, "Exact solution", vanished from the
+         report): the chart is as tall as the column needs */
+      return base + 30 * Math.max(0, legendTraces(chart).length - 4); /* the plot fits four entries; 30 px for each more */
+    }
     return legendTraces(chart).length > 1 ? base + LEGEND_ROW * (legendRows(chart, width) - 1) : base;
   }
 

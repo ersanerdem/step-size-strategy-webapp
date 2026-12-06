@@ -312,13 +312,16 @@ def _stop_notice(problem: Problem, result) -> str | None:
 
 
 def result_payload(problem: Problem, result, data: dict, elapsed: float, meanings: list[str] | None = None,
-                   exact: tuple | None = None) -> dict:
+                   exact: tuple | None = None, exact_fn=None) -> dict:
     """Everything the page needs to show a result, as JSON-ready data."""
     keys = [key for key, _plain, _latex in problem.columns]
     if problem.family == "scalar":
-        chart_list = charts.scalar_charts(result, exact)
+        gerr = global_errors(exact_fn, result.t, [result.x])
+        chart_list = charts.scalar_charts(result, exact, gerr)
     else:
-        chart_list = charts.system_charts(result, with_local_error=problem.family == "linear", meanings=meanings, exact=exact)
+        gerr = global_errors(exact_fn, result.t, result.comps)
+        chart_list = charts.system_charts(result, with_local_error=problem.family == "linear", meanings=meanings,
+                                          exact=exact, global_error=gerr)
     notice = _stop_notice(problem, result)
     return {
         "ok": True,
@@ -410,6 +413,15 @@ def exact_curve(fn, t0: float, t_end: float) -> tuple[list[float], list[list[flo
     grid = np.linspace(t0, t_end, EXACT_POINTS)
     values = fn(grid)
     return grid.tolist(), [[float(v) for v in row] for row in values]
+
+
+def global_errors(fn, t, comps) -> list[float] | None:
+    """``|x(tᵢ) - x_exact(tᵢ)|`` at every step point (the Euclidean norm for a system); ``comps``: one list of values
+    per component. ``None`` when there is no exact solution."""
+    if fn is None or len(t) == 0:
+        return None
+    reference = np.asarray(fn(np.asarray(t, dtype=float)), dtype=float)
+    return [float(v) for v in np.linalg.norm(np.asarray(comps, dtype=float) - reference, axis=0)]
 
 
 def _final_error(fn, t_end: float, state) -> float:
@@ -711,6 +723,9 @@ def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: floa
         })
     for item in runs:
         item["ratio"] = [float(v) for v in numerics.realised_local_errors(f, item["t"], item["x"]) / delta]
+        gerr = global_errors(exact_fn, item["t"], [item["x"]])
+        if gerr is not None:
+            item["gerr"] = gerr
 
     note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ. RK45 and DOP853 "
              "(atol = δ) choose the step after trying it, from an error estimate: for them δ is a target, not a bound. "
@@ -799,6 +814,9 @@ def system_comparison(problem: Problem, result: SystemResult, data: dict, elapse
         X = np.array(item["comps"], dtype=float)
         item["norm"] = [float(v) for v in np.linalg.norm(X, axis=0)]
         item["ratio"] = [float(v) for v in numerics.realised_local_errors_system(vectorised, item["t"], X) / delta]
+        gerr = global_errors(exact_fn, item["t"], X)
+        if gerr is not None:
+            item["gerr"] = gerr
     note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 "
              "choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound "
              "(atol = δ_L/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L).")
@@ -815,7 +833,8 @@ def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
     result = solve(problem, data, legacy=legacy, max_steps=max_steps)
     elapsed = time.perf_counter() - start
     exact_fn, exact_box, found = exact_for(problem, data, exact) if result.rows else (None, None, None)
-    payload = result_payload(problem, result, data, elapsed, meanings, exact_curve(exact_fn, data["t0"], result.t[-1]))
+    payload = result_payload(problem, result, data, elapsed, meanings, exact_curve(exact_fn, data["t0"], result.t[-1]),
+                             exact_fn)
     compare = bool(data.get("cmp")) and supports_comparison(problem) and bool(result.rows)
     payload["python"] = python_code(problem, data, legacy=legacy, compare=compare)
     payload["report"] = report_data(problem, data)
