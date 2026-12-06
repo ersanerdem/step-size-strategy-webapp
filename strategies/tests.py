@@ -2100,6 +2100,79 @@ class ExactBandTests(TestCase):
         self.assertFalse({"y_exact", "global_error"} & set(header))
 
 
+class SymbolicSetupTests(TestCase):
+    """Time limit from the settings, the cache key, the start-up work, the examples and the benchmark command."""
+
+    def setUp(self):
+        from . import symbolic
+        self.symbolic = symbolic
+        symbolic._cache.clear()
+        self.addCleanup(symbolic._cache.clear)
+
+    def test_the_limit_comes_from_settings_and_the_environment(self):
+        from django.apps import apps
+        with override_settings(SYMBOLIC_TIMEOUT=7.5), mock.patch.object(self.symbolic, "TIMEOUT", 3.0):
+            apps.get_app_config("strategies").ready()
+            self.assertEqual(self.symbolic.TIMEOUT, 7.5)
+        self.assertEqual(settings.SYMBOLIC_TIMEOUT, 3.0)  # the default
+        source = (Path(settings.BASE_DIR) / "stepsizestrategies" / "settings.py").read_text(encoding="utf-8")
+        self.assertIn('SYMBOLIC_TIMEOUT = float(env("SYMBOLIC_TIMEOUT", "3"))', source)
+
+    def test_the_cache_key_does_not_depend_on_the_spelling(self):
+        n = self.symbolic.normalise
+        self.assertEqual(n("t*x"), n("x * t"))
+        self.assertEqual(n("2*x*(1-x)"), n("2*x*(1 - x)"))
+        self.assertEqual(n("x**2 - t"), n("x^2 - t"))
+        self.assertEqual(n("0.5*x"), n("x/2"))
+        self.assertNotEqual(n("t*x"), n("t*x + 1"))
+
+    def test_a_second_ask_never_reaches_sympy_not_even_for_not_found(self):
+        calls = []
+        real = self.symbolic._run_process
+        def counting(*args):
+            calls.append(args)
+            return real(*args)
+        with mock.patch.object(self.symbolic, "_run_process", counting):
+            first = self.symbolic.solve("t**2+x**2", 0, 0, 1)
+            again = self.symbolic.solve("x**2 + t**2", 0, 0, 1)  # the same equation, spelled differently
+            other = self.symbolic.solve("t**2+x**2", 0, 1, 1)  # another initial condition
+        self.assertEqual(first.status, "none")
+        self.assertIs(first, again)
+        self.assertEqual(len(calls), 2)
+        self.assertIsNot(first, other)
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_ready_made_examples_never_reach_sympy(self):
+        from .presets import scalar_example_equations
+        equations = scalar_example_equations()
+        self.assertTrue(equations)
+        self.symbolic.warm_up(equations)  # what start-up does
+        for slug in ("hatanalizicl", "taylorcl", "picardcl"):
+            problem = next(p for p in PROBLEMS if p.slug == slug)
+            for preset in presets_for(problem):
+                if not preset.get("exact"):
+                    continue
+                with mock.patch.object(self.symbolic, "solve", side_effect=AssertionError("dsolve")),                         mock.patch.object(self.symbolic, "_hints", side_effect=AssertionError("classify_ode")),                         mock.patch("sympy.classify_ode", side_effect=AssertionError("classify_ode")):
+                    payload = self.client.post(reverse(slug), preset["values"], **AJAX).json()
+                self.assertTrue(payload["ok"], (slug, preset["id"], payload))
+                self.assertIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]], (slug, preset["id"]))
+
+    def test_warm_up_never_raises(self):
+        with mock.patch.object(self.symbolic, "_compute", side_effect=RuntimeError("x")):
+            self.symbolic.warm_up(["t*x"])
+
+    def test_the_benchmark_command_prints_a_row_per_problem(self):
+        from django.core.management import call_command
+        out = io.StringIO()
+        with mock.patch.object(self.symbolic, "_run_process", return_value=self.symbolic.Symbolic(reason="not_found")):
+            call_command("symbolic_bench", "--timeout", "2", stdout=out)
+        text = out.getvalue()
+        self.assertIn("time limit: 2 s", text)
+        self.assertIn("t^2 + x^2 (Riccati)", text)
+        self.assertEqual(text.count("none (not_found)"), len(__import__("strategies.management.commands.symbolic_bench", fromlist=["CASES"]).CASES))
+        self.assertNotIn("NOT cached", text)
+
+
 class SymbolicTimeLimitTests(TestCase):
     """The real time limit (not patched): a Riccati equation must come back at once as "not found"."""
 
