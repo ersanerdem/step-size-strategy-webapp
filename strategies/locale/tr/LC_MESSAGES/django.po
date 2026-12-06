@@ -2086,3 +2086,34 @@ msgid ""
 msgstr ""
 "Gerçek çözüme göre son hata: strateji %(strategy)s, senin h %(user)s. Yerel "
 "hata garantisi, son hatanın da δ'dan küçük olacağı anlamına gelmez."
+
+msgid "Separable"
+msgstr "Ayrılabilir"
+
+msgid "First-order linear"
+msgstr "Birinci mertebeden lineer"
+
+msgid "Bernoulli"
+msgstr "Bernoulli"
+
+msgid "Homogeneous"
+msgstr "Homojen"
+
+msgid "Riccati"
+msgstr "Riccati"
+
+msgid "Almost linear"
+msgstr "Neredeyse lineer"
+
+msgid "Exact differential"
+msgstr "Tam diferansiyel"
+
+msgid "Closed-form (implicit) solution"
+msgstr "Kapalı (örtük) çözüm"
+
+msgid ""
+"No closed-form solution was found. Most real problems are like this, which "
+"is why numerical methods and a reliable step choice are needed."
+msgstr ""
+"Bu denklemin kapalı biçimde çözümü bulunamadı. Gerçek problemlerin çoğu "
+"böyledir; bu yüzden sayısal yöntemler ve güvenilir adım seçimi gerekir."

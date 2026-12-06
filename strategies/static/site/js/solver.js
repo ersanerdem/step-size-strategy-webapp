@@ -20,6 +20,11 @@
     results: document.getElementById("results"),
     notice: document.getElementById("result-notice"),
     lesson: document.getElementById("result-lesson"),
+    exact: document.getElementById("result-exact"),
+    exactTitle: document.getElementById("result-exact-title"),
+    exactType: document.getElementById("result-exact-type"),
+    exactFormula: document.getElementById("result-exact-formula"),
+    exactMessage: document.getElementById("result-exact-message"),
     summary: document.getElementById("result-summary"),
     charts: document.getElementById("charts"),
     tableHead: document.querySelector("#result-table thead"),
@@ -508,6 +513,22 @@
     });
   }
 
+  /* The exact-solution box: the type of the equation and the formula, or why there is none. */
+  function renderExact(box) {
+    if (!els.exact) { return; }
+    els.exact.classList.toggle("d-none", !box);
+    if (!box) { return; }
+    els.exactTitle.textContent = box.title;
+    var typeText = [box.type, box.label].filter(Boolean).join(" · ");
+    els.exactType.textContent = typeText;
+    els.exactType.classList.toggle("d-none", !typeText);
+    els.exactFormula.textContent = box.latex ? "\\[ " + box.latex + " \\]" : "";
+    els.exactFormula.classList.toggle("d-none", !box.latex);
+    els.exactMessage.textContent = box.message || "";
+    els.exactMessage.classList.toggle("d-none", !box.message);
+    if (box.latex) { typeset([els.exactFormula]); }
+  }
+
   function showTab(name) {
     var trigger = name === "table" ? els.tabTable : els.tabCharts;
     if (trigger && window.bootstrap && window.bootstrap.Tab) {
@@ -531,6 +552,7 @@
       els.notice.classList.add("d-none");
     }
     renderSummary(result.summary);
+    renderExact(result.exact_box);
 
     state.columns = result.columns || [];
     state.rows = result.rows || [];

@@ -233,6 +233,11 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .summary-item .value { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 /* the lesson of a result: what the numbers say, in up to three short sentences */
 .lesson-box { border-left: 4px solid var(--brand); background: var(--brand-soft); color: var(--ink); border-radius: 0.5rem; padding: 0.7rem 0.9rem; font-size: 1rem; line-height: 1.5; }
+/* the exact solution of the equation: its type and formula, or why there is none */
+.exact-box { border: 1px solid var(--bs-border-color); border-radius: 0.6rem; padding: 0.6rem 0.9rem; }
+.exact-box .exact-type { font-size: 0.85rem; color: var(--bs-secondary-color); }
+.exact-box .exact-formula { overflow-x: auto; }
+.exact-box .exact-message { font-size: 0.92rem; }
 .chart { width: 100%; height: 360px; }
 .compare-option { background: var(--surface-muted); border-radius: 0.6rem; padding: 0.6rem 0.75rem; }
 .compare-user-step { max-width: 16rem; }
@@ -328,6 +333,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   #pane-charts { display: block !important; opacity: 1 !important; }
   .chart { height: auto; }
   .lesson-box { background: transparent !important; border: 0; border-left: 3px solid #1f2a37; border-radius: 0; padding: 0.1rem 0.7rem; font-size: 0.92rem; break-inside: avoid; }
+  .exact-box { border-color: #cfd6de; break-inside: avoid; }
   .chart-block, .summary-grid, .compare-table, .report-cite, .code-box, .report-steps tr { break-inside: avoid; }
   .chart-block + .chart-block { border-top: 0; }
   /* summary: no boxes, three columns, so six values make a 3x2 block and none is cut off or left alone below */

@@ -9,11 +9,12 @@ import numpy as np
 import stepsize_strategies as sss
 import sympy as sp
 from scipy.linalg import expm
+from django.conf import settings
 from django.utils.formats import get_format, number_format
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from . import charts, numerics, palette
+from . import charts, numerics, palette, symbolic
 from .catalog import Problem
 from .forms import DEFAULT_METHODS, MAX_USER_STEPS
 from .safeexpr import parse_function
@@ -338,10 +339,10 @@ def exact_function(problem: Problem, data: dict, spec):
     """The closed-form solution of a ready-made example as ``F(t)``: times ``(N,)`` -> states ``(n, N)``; ``None``
     when the example has none (``spec`` empty) or the problem is the user's own. ``spec``: an expression in t for a
     scalar example (parsed with the site's own parser), ``"expm"`` for a linear system: X(t) = e^{A (t - t0)} X(t0)."""
-    if not spec:
+    if spec is None or spec == "":
         return None
     if problem.family == "scalar":
-        expr = parse_function(spec, {"t": _T})
+        expr = spec if isinstance(spec, sp.Basic) else parse_function(spec, {"t": _T})
         g = sp.lambdify(_T, expr, modules="numpy")
         return lambda t: np.broadcast_to(np.asarray(g(np.asarray(t, dtype=float)), dtype=float), np.shape(t))[None, :]
     if problem.family == "linear" and spec == "expm":
@@ -351,6 +352,55 @@ def exact_function(problem: Problem, data: dict, spec):
         t0 = data["t0"]
         return lambda t: np.stack([expm(A * (float(v) - t0)) @ x0 for v in np.atleast_1d(t)], axis=1)
     return None
+
+
+_TYPE_NAMES = {  # the type of an equation, as named in the box of the exact solution
+    "separable": lambda: _("Separable"),
+    "linear": lambda: _("First-order linear"),
+    "bernoulli": lambda: _("Bernoulli"),
+    "homogeneous": lambda: _("Homogeneous"),
+    "riccati": lambda: _("Riccati"),
+    "almost_linear": lambda: _("Almost linear"),
+    "exact": lambda: _("Exact differential"),
+}
+
+
+def _type_name(key: str | None) -> str | None:
+    return _TYPE_NAMES[key]() if key in _TYPE_NAMES else None
+
+
+def _solution_box(type_key: str | None, latex: str, *, implicit: bool = False) -> dict:
+    return {"title": _("Exact solution"), "type": _type_name(type_key), "latex": latex,
+            "label": _("Closed-form (implicit) solution") if implicit else None, "message": None}
+
+
+def exact_for(problem: Problem, data: dict, spec) -> tuple[object, dict | None, symbolic.Symbolic | None]:
+    """``(F, box, symbolic result)`` of the exact solution of a result. ``F``: as in ``exact_function`` (``None``
+    when there is none to draw); ``box``: what the page shows in the exact-solution box (``None``: no box).
+
+    A ready-made example that came unchanged has its solution written by hand (``spec``); that comes first. Any
+    other scalar equation is tried with SymPy (``symbolic.solve``: a separate process with a time limit). Systems
+    have no symbolic attempt: a linear example has ``expm``, the others nothing."""
+    if problem.family != "scalar":
+        return exact_function(problem, data, spec), None, None
+    f_text = str(data["f"])
+    if spec:
+        expr = parse_function(spec, {"t": _T})
+        latex = sp.latex(sp.Eq(sp.Function("x")(_T), expr))
+        return exact_function(problem, data, expr), _solution_box(symbolic.classify(f_text), latex), None
+    if not getattr(settings, "STEPSIZE_SYMBOLIC", True):
+        return None, None, None
+    found = symbolic.solve(f_text, data["t0"], data["x0"], data["a"])
+    if found.status == "explicit":
+        return (exact_function(problem, data, found.expr), _solution_box(found.type_key, found.latex), found)
+    if found.status == "implicit":
+        return None, _solution_box(found.type_key, found.latex, implicit=True), found
+    if found.reason == "busy":
+        return None, None, found
+    box = {"title": _("Exact solution"), "type": None, "latex": None, "label": None,
+           "message": _("No closed-form solution was found. Most real problems are like this, which is why numerical "
+                        "methods and a reliable step choice are needed.")}
+    return None, box, found
 
 
 def exact_curve(fn, t0: float, t_end: float) -> tuple[list[float], list[list[float]]] | None:
@@ -764,7 +814,7 @@ def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
     start = time.perf_counter()
     result = solve(problem, data, legacy=legacy, max_steps=max_steps)
     elapsed = time.perf_counter() - start
-    exact_fn = exact_function(problem, data, exact) if result.rows else None
+    exact_fn, exact_box, found = exact_for(problem, data, exact) if result.rows else (None, None, None)
     payload = result_payload(problem, result, data, elapsed, meanings, exact_curve(exact_fn, data["t0"], result.t[-1]))
     compare = bool(data.get("cmp")) and supports_comparison(problem) and bool(result.rows)
     payload["python"] = python_code(problem, data, legacy=legacy, compare=compare)
@@ -784,4 +834,6 @@ def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
         final = [result.x[-1]] if problem.family == "scalar" else [c[-1] for c in result.comps]
         lesson.append(exact_sentence(_final_error(exact_fn, result.t[-1], final), user_error))
     payload["lesson"] = lesson
+    payload["exact_box"] = exact_box
+    result.exact_integral = found.integral_latex if found else None  # kept for later use, not shown
     return result, payload

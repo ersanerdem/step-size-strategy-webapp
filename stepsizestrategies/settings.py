@@ -7,6 +7,7 @@ Configuration comes from environment variables:
     DJANGO_ALLOWED_HOSTS      comma separated, e.g. "stepsizestrategies.pythonanywhere.com"
     DJANGO_SECURE_SSL         "1" to force HTTPS and secure cookies (default: on when DEBUG is off)
     STEPSIZE_MAX_STEPS        upper limit of Euler steps per request (default 5000)
+    STEPSIZE_SYMBOLIC         "0" to switch off the symbolic exact solution (SymPy in a separate process, default on)
     STEPSIZE_LEGACY_NUMERICS  "1" to reproduce the numbers of the original site exactly
 """
 
@@ -142,6 +143,7 @@ GOATCOUNTER_CODE = env("GOATCOUNTER_CODE").lower()
 STEPSIZE_MAX_STEPS = int(env("STEPSIZE_MAX_STEPS", "5000"))
 # True  -> reproduce the numbers of the original 2018 site exactly
 # False -> mathematically corrected versions (see strategies/numerics.py)
+STEPSIZE_SYMBOLIC = env_bool("STEPSIZE_SYMBOLIC", default=True)
 STEPSIZE_LEGACY_NUMERICS = env_bool("STEPSIZE_LEGACY_NUMERICS", default=False)
 
 LOGGING = {

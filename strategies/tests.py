@@ -1,6 +1,7 @@
 """Tests. Run with:  python manage.py test"""
 
 import contextlib
+import time
 import io
 import json
 import math
@@ -46,10 +47,12 @@ class _DefaultLanguage:
         translation.activate(settings.LANGUAGE_CODE)
 
 
+@override_settings(STEPSIZE_SYMBOLIC=False)  # SymPy's dsolve in a process per request: only SymbolicSolutionTests switch it on
 class SimpleTestCase(_DefaultLanguage, _SimpleTestCase):
     pass
 
 
+@override_settings(STEPSIZE_SYMBOLIC=False)
 class TestCase(_DefaultLanguage, _TestCase):
     pass
 
@@ -1899,6 +1902,174 @@ class ExactSolutionTests(TestCase):
         payload = self.post(problem, self.preset(problem, "lotka"), cmp="on", msel="1", m_s="on")
         self.assertEqual(len(payload["comparison"]["columns"]), 6)
         self.assertNotIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]])
+
+
+class SymbolicSolutionTests(TestCase):
+    """A closed-form solution of a scalar equation found with SymPy (in a process of its own, with a time limit)."""
+
+    BASE = {"t0": "0", "x0": "1", "a": "1", "b": "1", "hp": "0.00001", "d": "0.001"}
+
+    def setUp(self):
+        from . import symbolic
+        self.symbolic = symbolic
+        symbolic._cache.clear()
+        patch = mock.patch.object(symbolic, "TIMEOUT", 120)  # a real dsolve on a slow or busy machine: the limit itself is tested below
+        patch.start()
+        self.addCleanup(patch.stop)
+        grace = mock.patch.object(symbolic, "INTEGRAL_GRACE", 30)
+        grace.start()
+        self.addCleanup(grace.stop)
+
+    def tearDown(self):
+        self.symbolic._cache.clear()
+
+    def post(self, f, prefix="", slug="hatanalizicl", **extra):
+        values = {**self.BASE, "f": f, **extra}
+        translation.activate("en")  # a request to /tr/ leaves Turkish active
+        payload = self.client.post(prefix + reverse(slug), values, **AJAX).json()
+        self.assertTrue(payload["ok"], payload)
+        return payload
+
+    @staticmethod
+    def series(payload):
+        return [t.get("series") for c in payload["charts"] for t in c["traces"]]
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_logistic_with_r_2_is_explicit_and_drawn(self):
+        values = next(x for x in presets_for(next(p for p in PROBLEMS if p.slug == "hatanalizicl")) if x["id"] == "logistic")["values"]
+        payload = self.client.post(reverse("hatanalizicl"), {**values, "f": "2*x*(1-x)", "cmp": "on", "msel": "1", "m_s": "on"},
+                                   **AJAX).json()
+        box = payload["exact_box"]
+        self.assertEqual((box["title"], box["type"], box["label"], box["message"]), ("Exact solution", "Separable", None, None))
+        self.assertIn(r"e^{- 2 t}", box["latex"])
+        self.assertIn("exact", self.series(payload))
+        self.assertEqual(payload["comparison"]["columns"][-1], "Final error |x(T) − x_exact(T)|")
+        self.assertTrue(payload["lesson"][-1].startswith("Final error against the exact solution"))
+        self.assertLess(float(payload["comparison"]["rows"][0][-1]), 0.05)
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_separable_and_linear(self):
+        sep = self.post("t*x")
+        self.assertEqual((sep["exact_box"]["type"], sep["exact_box"]["latex"]), ("Separable", r"x{\left(t \right)} = e^{\frac{t^{2}}{2}}"))
+        lin = self.post("x+t")
+        self.assertEqual(lin["exact_box"]["type"], "First-order linear")  # "1st_exact" comes first in SymPy's list; the linear type is named
+        self.assertIn("exact", self.series(lin))
+        found = self.symbolic.solve("x+t", 0, 1, 1)
+        self.assertIn(r"\int", found.integral_latex)  # the form with the integral left unevaluated is kept (not shown)
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_an_implicit_solution_has_a_formula_and_a_label_only(self):
+        payload = self.post("(t+x)/(t-x)", t0="1", x0="0.5", a="0.1", b="0.1", cmp="on", msel="1", m_s="on")
+        box = payload["exact_box"]
+        self.assertEqual((box["type"], box["label"]), ("Homogeneous", "Closed-form (implicit) solution"))
+        self.assertIn("atan", box["latex"])
+        self.assertNotIn("exact", self.series(payload))
+        self.assertEqual(len(payload["comparison"]["columns"]), 6)  # no final-error column
+        self.assertFalse(any("exact solution" in s for s in payload["lesson"]))
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_riccati_has_no_closed_form_and_says_so(self):
+        payload = self.post("t**2+x**2", x0="0")
+        box = payload["exact_box"]
+        self.assertEqual(box["message"], "No closed-form solution was found. Most real problems are like this, which is why "
+                                         "numerical methods and a reliable step choice are needed.")
+        self.assertIsNone(box["latex"])
+        self.assertNotIn("exact", self.series(payload))
+        tr = self.post("t**2+x**2", prefix="/tr", x0="0")["exact_box"]
+        self.assertEqual(tr["message"], "Bu denklemin kapalı biçimde çözümü bulunamadı. Gerçek problemlerin çoğu böyledir; "
+                                        "bu yüzden sayısal yöntemler ve güvenilir adım seçimi gerekir.")
+        self.assertEqual(tr["title"], "Gerçek çözüm")
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_turkish_type_and_label(self):
+        self.assertEqual(self.post("t*x", prefix="/tr")["exact_box"]["type"], "Ayrılabilir")
+        self.assertEqual(self.post("x+t", prefix="/tr")["exact_box"]["type"], "Birinci mertebeden lineer")
+        imp = self.post("(t+x)/(t-x)", prefix="/tr", t0="1", x0="0.5", a="0.1", b="0.1")["exact_box"]
+        self.assertEqual((imp["type"], imp["label"]), ("Homojen", "Kapalı (örtük) çözüm"))
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_a_ready_made_example_keeps_its_own_formula_and_never_runs_sympy(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        decay = next(x for x in presets_for(problem) if x["id"] == "decay")["values"]
+        with mock.patch.object(self.symbolic, "solve", side_effect=AssertionError("dsolve must not run")):
+            payload = self.client.post(reverse("hatanalizicl"), decay, **AJAX).json()
+        box = payload["exact_box"]
+        self.assertEqual(box["type"], "Separable")
+        self.assertIn("100 e^{- 0.5 t}", box["latex"])
+        self.assertIn("exact", self.series(payload))
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_systems_get_no_symbolic_attempt(self):
+        problem = next(p for p in PROBLEMS if p.slug == "nonsisalgocl1")
+        with mock.patch.object(self.symbolic, "solve", side_effect=AssertionError("systems have none")):
+            payload = self.client.post(reverse(problem.slug), sample_data(problem), **AJAX).json()
+        self.assertIsNone(payload["exact_box"])
+        linear = next(p for p in PROBLEMS if p.slug == "sisalgocl1")
+        oscillator = next(x for x in presets_for(linear) if x["id"] == "oscillator")["values"]
+        with mock.patch.object(self.symbolic, "solve", side_effect=AssertionError("systems have none")):
+            payload = self.client.post(reverse(linear.slug), oscillator, **AJAX).json()
+        self.assertIsNone(payload["exact_box"])  # expm still draws the line
+        self.assertIn("exact", self.series(payload))
+
+    def test_off_switch(self):
+        with mock.patch.object(self.symbolic, "solve", side_effect=AssertionError("switched off")):
+            payload = self.post("t*x")  # STEPSIZE_SYMBOLIC is False in the tests unless a test turns it on
+        self.assertIsNone(payload["exact_box"])
+
+    def test_not_implemented_and_other_errors_end_as_not_found(self):
+        class Pipe:
+            def __init__(self):
+                self.sent = []
+
+            def send(self, message):
+                self.sent.append(message)
+
+            def close(self):
+                pass
+
+        for error in (NotImplementedError("no"), ValueError("bad"), TypeError("odd"), RecursionError("deep")):
+            pipe = Pipe()
+            with mock.patch.object(self.symbolic, "_compute", side_effect=error):
+                self.symbolic._worker(pipe, "t*x", 0, 1, 1)
+            kinds = [m[0] for m in pipe.sent]
+            self.assertEqual(kinds[:2], ["ready", "result"], error)
+            self.assertEqual(pipe.sent[1][1][:2], ("none", "not_found"), error)
+
+    def test_a_time_limit_ends_the_process_and_gives_no_solution(self):
+        started = time.monotonic()
+        found = self.symbolic.solve("2*x*(1-x)", 0, 0.1, 3, timeout=0.05)  # far too short for dsolve
+        self.assertEqual((found.status, found.reason), ("none", "timeout"))
+        self.assertLess(time.monotonic() - started, 60)  # the loading of the process is not counted, dsolve was cut off
+        self.assertIs(self.symbolic.solve("2*x*(1-x)", 0, 0.1, 3), found)  # cached, also the failure
+
+    def test_the_result_is_cached_by_f_t0_x0_a(self):
+        calls = []
+        real = self.symbolic._run_process
+        def counting(*args):
+            calls.append(args)
+            return real(*args)
+        with mock.patch.object(self.symbolic, "_run_process", counting):
+            first = self.symbolic.solve("t*x", 0, 1, 1)
+            again = self.symbolic.solve("t*x", 0, 1, 1)
+            other = self.symbolic.solve("t*x", 0, 2, 1)
+        self.assertIs(first, again)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(other.status, "explicit")
+
+    def test_a_solution_that_fails_the_numerical_check_is_not_shown(self):
+        eq = self.symbolic._equation("t*x")
+        t = self.symbolic._T
+        self.assertTrue(self.symbolic._valid_explicit(eq, sp.exp(t**2 / 2), 0, 1, 1))
+        self.assertFalse(self.symbolic._valid_explicit(eq, sp.exp(t**2 / 2) + 0.01, 0, 1, 1))  # not a solution
+        self.assertFalse(self.symbolic._valid_explicit(eq, sp.exp(t**2 / 2) * sp.sqrt(t - 0.5), 0, 1, 1))  # not real on the interval
+        # x' = x^2, x(0) = 1: the solution 1/(1 - t) blows up at t = 1, inside [0, 1.5]
+        blow = self.symbolic._equation("x**2")
+        self.assertFalse(self.symbolic._valid_explicit(blow, 1 / (1 - t), 0, 1, 1.5))
+
+    def test_the_types(self):
+        for f, key in (("t*x", "separable"), ("x+t", "linear"), ("x+t*x**3", "bernoulli"), ("(t+x)/(t-x)", "homogeneous"),
+                       ("t**2+x**2", "riccati")):
+            self.assertEqual(self.symbolic.classify(f), key, f)
 
 
 class CodeHasNoSiteLimitsTests(TestCase):
