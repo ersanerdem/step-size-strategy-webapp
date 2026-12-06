@@ -208,7 +208,7 @@ class PageTests(TestCase):
         html = self.client.get(reverse("index")).content.decode()
         self.assertIn("with step size strategies that choose every step in advance, from a bound — and see every step.", html)
         self.assertIn("choose the step size in advance, so that the local error of every step stays below a tolerance δ you set.", html)
-        self.assertIn("compared with RK45, DOP853 and the same method at a fixed step; when the exact solution is known, it is drawn as a band y(t) ± δ around the numerical one, with the global error below it.", html)
+        self.assertIn("compared with RK45, DOP853 and the same method at a fixed step; when the exact solution is known, it is drawn as a dotted line on top of the numerical one, with the global error below it.", html)
         self.assertIn("A local error below δ does not make the global error small", html)
         self.assertIn('<a href="https://pypi.org/project/stepsize-strategies/" target="_blank" rel="noopener">Python package</a>', html)
         self.assertIn('stepsize_strategies_demo.ipynb" target="_blank" rel="noopener">Google Colab</a>', html)
@@ -217,7 +217,7 @@ class PageTests(TestCase):
         tr = self.client.get("/tr/").content.decode()
         self.assertIn("Adımların her birini önceden, bir sınırdan seçen adım genişliği stratejileriyle adi diferansiyel denklemleri ve sistemleri çözün; her adımı görün.", tr)
         self.assertIn("her adımın yerel hatası sizin seçtiğiniz δ toleransının altında kalacak şekilde önceden belirler.", tr)
-        self.assertIn("kesin çözüm biliniyorsa sayısal çözümün çevresinde y(t) ± δ bandı olarak çizilir, altında da global hata gösterilir.", tr)
+        self.assertIn("kesin çözüm biliniyorsa sayısal çözümün üzerinde noktalı çizgiyle çizilir, altında da global hata gösterilir.", tr)
         self.assertIn("Python paketiyle</a> tekrarlayın", tr)
         self.assertIn("PDF rapor</a> olarak kaydedin.", tr)
         self.assertIn("Ersan ERDEM", tr)
@@ -1396,64 +1396,62 @@ class PaletteTests(TestCase):
     def test_the_agreed_styles(self):
         from . import palette
         s = palette.SERIES
-        names = ("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853")
-        self.assertEqual([s[k]["dash"] for k in names], ["solid", "dash", "dashdot", "dot", "solid", "longdash"])
-        self.assertEqual([s[k]["width"] for k in names[:5]], [3, 2.5, 2.5, 2.5, 1.5])
-        self.assertEqual((s["rk45"]["marker"], s["dop853"]["marker"]), ("circle", "square"))
-        self.assertEqual((s["rk45"]["light"], s["rk45"]["dark"]), ("#000000", "#F0F0F0"))  # black would vanish on the dark card
-        self.assertEqual(s["strategy"]["light"], "#0072B2")
-        # the exact solution is a thin line in its own colour; its band y ± δ is the same colour with the palette's alpha
-        self.assertEqual((s["exact"]["dash"], s["exact"]["width"]), ("solid", 2))
-        self.assertEqual((s["exact"]["light"], s["exact"]["dark"]), ("#009E73", "#009E73"))
-        self.assertEqual(palette.PALETTE["band"], {"alpha": 0.25})
-        self.assertEqual({k: palette.PALETTE["delta"][k] for k in ("light", "dark", "label")},
-                         {"light": "#555555", "dark": "#AAAAAA", "label": "δ"})
+        light = {"strategy": "#0057B8", "fixed_guarantee": "#B84A00", "rk45": "#C8106E", "dop853": "#6A3DB8",
+                 "exact": "#00875A", "reference": "#1A1A1A"}
+        dark = {"strategy": "#5AA9FF", "fixed_guarantee": "#FF8C42", "rk45": "#FF5FA2", "dop853": "#B98CFF",
+                "exact": "#3EDB9B", "reference": "#F2F2F2"}
+        self.assertEqual({k: s[k]["light"] for k in light}, light)
+        self.assertEqual({k: s[k]["dark"] for k in dark}, dark)
+        self.assertEqual(s["strategy"]["dash"], "solid")
+        self.assertEqual(s["exact"]["dash"], "3px,5px")  # dotted
+        self.assertEqual(s["fixed_guarantee"]["dash"], "10px,6px")
+        self.assertEqual(s["dop853"]["dash"], "6px,4px")
+        self.assertEqual((s["rk45"]["marker"], s["dop853"]["marker"], s["strategy"]["marker"]), ("triangle-up", "diamond", "circle"))
+        self.assertIsNone(s["exact"]["marker"])
+        for name, style in s.items():
+            self.assertEqual(style["width"], 2 if name == "reference" else 3, name)
+        self.assertEqual(palette.PALETTE["chart"]["marker_size"], 7)
+        self.assertNotIn("band", palette.PALETTE)  # the solution chart has no ± δ band
+        self.assertEqual({k: palette.PALETTE["delta"][k] for k in ("light", "dark", "dash", "width", "label")},
+                         {"light": "#1A1A1A", "dark": "#F2F2F2", "dash": "dash", "width": 2, "label": "δ"})
+        grid = palette.PALETTE["chart"]["grid"]
+        self.assertEqual((grid["light"], grid["dark"], grid["width"]), ("#d0d0d0", "#3a4656", 1))
+        self.assertEqual(palette.PALETTE["chart"]["report"], {"font": "#1a1a1a", "grid": "#c8c8c8"})
 
-    def test_every_line_has_3_to_1_contrast_in_both_themes(self):
+    def test_every_line_has_4_5_to_1_contrast_in_both_themes(self):
         from . import palette
         surface = palette.PALETTE["surface"]
-        lines = {**palette.SERIES, "delta": palette.PALETTE["delta"], "alert": palette.PALETTE["alert"]}
+        lines = {**palette.SERIES, "delta": palette.PALETTE["delta"], "alert": palette.PALETTE["alert"],
+                 "font": palette.PALETTE["chart"]["font"]}
         for name, style in lines.items():
             for theme in ("light", "dark"):
-                self.assertGreaterEqual(self.contrast(style[theme], surface[theme]), 3.0, (name, theme, style[theme]))
+                self.assertGreaterEqual(self.contrast(style[theme], surface[theme]), 4.5, (name, theme, style[theme]))
+        self.assertGreaterEqual(self.contrast(palette.PALETTE["chart"]["report"]["font"], surface["light"]), 4.5)
 
-    def test_hues_of_the_series_of_a_chart_are_30_degrees_apart(self):
+    def test_series_of_a_chart_differ_in_hue_or_in_line_style_and_marker(self):
         from . import palette
-        groups = (("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "dop853", "exact"),  # the comparison (RK45 is black/white)
+        groups = (("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853", "exact"),  # the comparison
                   ("x1", "x2", "x3", "x4"))  # the components of a system
         for group in groups:
             for theme in ("light", "dark"):
-                hues = {n: self.hue(palette.SERIES[n][theme]) for n in group}
-                self.assertTrue(all(h is not None for h in hues.values()), hues)
                 for i, first in enumerate(group):
                     for second in group[i + 1:]:
-                        self.assertGreaterEqual(self.gap(hues[first], hues[second]), 30, (theme, first, second, hues))
-        for theme in ("light", "dark"):  # a colour keeps its hue between the themes
-            for name, style in palette.SERIES.items():
-                if self.hue(style["light"]) is not None:
-                    self.assertLess(self.gap(self.hue(style["light"]), self.hue(style["dark"])), 8, name)
-
-    def test_no_colour_near_the_sites_teal(self):
-        from . import palette
-        for brand in ("#138a72", "#2bb894"):
-            for name, style in palette.SERIES.items():
-                if name == "exact":
-                    continue  # Okabe-Ito bluish green (#009E73) by decision: the exact solution is the one series allowed near the teal
-                for theme in ("light", "dark"):
-                    h = self.hue(style[theme])
-                    if h is not None:
-                        self.assertGreaterEqual(self.gap(h, self.hue(brand)), 25, (style[theme], brand))
+                        a, b = palette.SERIES[first], palette.SERIES[second]
+                        same_hue = self.gap(self.hue(a[theme]), self.hue(b[theme])) < 30
+                        if same_hue:  # the same colour family: the line style or the marker must tell them apart
+                            self.assertNotEqual((a["dash"], a["marker"]), (b["dash"], b["marker"]), (theme, first, second))
+        for name, style in palette.SERIES.items():  # a colour keeps its hue between the themes (a grey has none)
+            if self.hue(style["light"]) is not None:
+                self.assertLess(self.gap(self.hue(style["light"]), self.hue(style["dark"])), 8, name)
 
     def test_the_page_gets_the_palette_from_its_config_and_writes_no_colour_itself(self):
         from . import palette
         page = self.client.get(reverse("hatanalizicl"))
         self.assertEqual(page.context["solver_config"]["palette"], palette.PALETTE)
-        self.assertContains(page, "#0072B2")  # in the JSON config, once
+        self.assertContains(page, "#0057B8")  # in the JSON config, once
         script = (Path(__file__).parent / "static/site/js/solver.js").read_text(encoding="utf-8")
-        for colour in ("#0072B2", "#0091E6", "#8E7B00", "#E6C700", "#CB4C92", "#E43E0C", "#9860D7", "#F0F0F0"):
-            self.assertNotIn(colour, script)  # the script only reads the palette
-        for old in ("#138a72", "#257de0", "#e0621f"):
-            self.assertNotIn(old, script)
+        import re
+        self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b", script), [])  # the script only reads the palette: no hex colour at all
 
     def test_every_trace_names_a_palette_series_and_the_strategy_comes_last(self):
         from . import palette
@@ -1465,7 +1463,10 @@ class PaletteTests(TestCase):
             for chart in payload["charts"]:
                 series = [t["series"] for t in chart["traces"] if "series" in t]
                 self.assertTrue(set(series) <= set(palette.SERIES), (slug, chart["id"]))
-                self.assertEqual(series[-1], "strategy", (slug, chart["id"]))  # drawn last: on top
+                body = [x for x in series if x != "exact"]
+                self.assertEqual(body[-1], "strategy", (slug, chart["id"]))  # drawn over every method
+                if "exact" in series:
+                    self.assertEqual(series[-1], "exact", (slug, chart["id"]))  # the dotted exact line on top of all
                 self.assertEqual(series.count("strategy"), 1)
             table = payload["comparison"]
             self.assertTrue(set(table["series"]) <= set(palette.SERIES))
@@ -1834,11 +1835,11 @@ class ExactSolutionTests(TestCase):
         problem = self.problem("hatanalizicl")
         payload = self.post(problem, self.preset(problem, "decay"), cmp="on", msel="1", m_s="on", m_u="on", m_r="on", hu="0.05")
         solution = next(c for c in payload["charts"] if c["id"] == "solution")
-        exact = [t for t in solution["traces"] if t.get("series") == "exact" and "flag" not in t]  # the line (not the band)
+        exact = [t for t in solution["traces"] if t.get("series") == "exact"]
         self.assertEqual(len(exact), 1)
         self.assertEqual(exact[0]["name"], "Exact solution")
-        self.assertEqual(solution["traces"][0]["series"], "exact")  # drawn first: below the strategy curve
-        self.assertEqual(solution["traces"][-1]["series"], "strategy")
+        self.assertEqual(solution["traces"][-1]["series"], "exact")  # drawn last: on top of the strategy curve
+        self.assertEqual(solution["traces"][-2]["series"], "strategy")
         self.assertAlmostEqual(exact[0]["y"][0], 100.0)
         self.assertAlmostEqual(exact[0]["y"][-1], 100 * math.exp(-5), places=6)
         table = payload["comparison"]
@@ -1945,7 +1946,7 @@ class ExactSolutionTests(TestCase):
 
 
 class ExactBandTests(TestCase):
-    """The exact solution as a band y(t) ± δ, the global error chart with δ, and the Excel columns."""
+    """The exact solution as a dotted line on top (no band), the global error chart with δ, and the Excel columns."""
 
     BASE = {"t0": "0", "x0": "1", "a": "1", "b": "1", "hp": "0.00001", "d": "0.001", "f": "t*x"}
 
@@ -1976,21 +1977,15 @@ class ExactBandTests(TestCase):
         return problem, next(x for x in presets_for(problem) if x["id"] == pid)
 
     @override_settings(STEPSIZE_SYMBOLIC=True)
-    def test_t_times_x_band_and_one_global_error_per_step(self):
+    def test_t_times_x_exact_line_and_one_global_error_per_step(self):
         payload = self.post()
         self.assertEqual(payload["exact_box"]["latex"], r"x{\left(t \right)} = e^{\frac{t^{2}}{2}}")
         solution = self.chart(payload, "solution")
-        lower, upper = (next(t for t in solution["traces"] if t.get("flag") == f) for f in ("band_lower", "band"))
-        line = next(t for t in solution["traces"] if t.get("series") == "exact" and "flag" not in t)
+        line = next(t for t in solution["traces"] if t.get("series") == "exact")
         self.assertEqual(len(line["x"]), 400)  # a dense grid, not only the step points
         self.assertAlmostEqual(line["y"][-1], math.exp(0.5), places=9)
-        for lo, hi, y in zip(lower["y"], upper["y"], line["y"]):
-            self.assertAlmostEqual(hi - y, 0.001, places=12)
-            self.assertAlmostEqual(y - lo, 0.001, places=12)
-        self.assertEqual((upper["name"], upper["fill"], upper["series"]), ("Exact solution ± δ", "tonexty", "exact"))
-        self.assertFalse(lower["showlegend"])
-        self.assertEqual(solution["traces"][-1]["series"], "strategy")  # the band lies below the numerical curve
-        self.assertLess(solution["traces"].index(upper), [t["series"] for t in solution["traces"]].index("strategy"))
+        self.assertFalse({t.get("flag") for t in solution["traces"]} & {"band", "band_lower"})  # no ± δ band
+        self.assertEqual([t["series"] for t in solution["traces"]][-2:], ["strategy", "exact"])  # the exact line on top
         error = self.chart(payload, "globalerror")
         self.assertEqual(error["hline"], {"y": 0.001, "label": "δ"})
         self.assertEqual(error["note"], "The strategy bounds the local error by δ; the global error can accumulate.")
@@ -2001,10 +1996,11 @@ class ExactBandTests(TestCase):
         self.assertNotIn("exact_note", payload)
 
     @override_settings(STEPSIZE_SYMBOLIC=True)
-    def test_the_band_is_in_the_comparison_too_and_fixed_step_is_a_second_series(self):
+    def test_the_comparison_has_the_exact_line_and_fixed_step_is_a_second_series(self):
         payload = self.post(cmp="on", msel="1", m_s="on", m_r="on")
         solution = self.chart(payload, "solution")
-        self.assertIn("band", [t.get("flag") for t in solution["traces"]])
+        self.assertNotIn("band", [t.get("flag") for t in solution["traces"]])
+        self.assertEqual(solution["traces"][-1]["series"], "exact")
         error = self.chart(payload, "globalerror")
         self.assertGreaterEqual(len({t["series"] for t in error["traces"]}), 3)  # strategy, fixed step, RK45
         self.assertEqual(error["hline"]["y"], 0.001)
@@ -2012,8 +2008,8 @@ class ExactBandTests(TestCase):
     @override_settings(STEPSIZE_SYMBOLIC=True)
     def test_turkish_legend_and_sentences(self):
         payload = self.post(prefix="/tr")
-        upper = next(t for t in self.chart(payload, "solution")["traces"] if t.get("flag") == "band")
-        self.assertEqual(upper["name"], "Kesin çözüm ± δ")
+        exact = next(t for t in self.chart(payload, "solution")["traces"] if t.get("series") == "exact")
+        self.assertEqual(exact["name"], "Kesin çözüm")
         self.assertEqual(self.chart(payload, "globalerror")["note"], "Strateji yerel hatayı δ ile sınırlar; global hata birikebilir.")
         none = self.post(prefix="/tr", f="t**2+x**2", x0="0")
         self.assertEqual(none["exact_note"], "Kesin çözüm bulunamadı; karşılaştırma gösterilmiyor.")
@@ -2033,21 +2029,15 @@ class ExactBandTests(TestCase):
         self.assertNotIn("globalerror", [c["id"] for c in payload["charts"]])
         self.assertIn("exact_note", payload)
 
-    def test_a_system_has_a_band_for_every_component_and_none_on_the_norm(self):
+    def test_a_system_has_no_band_and_the_exact_norm_is_a_line(self):
         problem, preset = self.preset("sisalgocl1", "spring")
         delta = float(preset["values"]["d"])
         payload = self.client.post(reverse(problem.slug), preset["values"], **AJAX).json()
         components = self.chart(payload, "components")
-        bands = [t for t in components["traces"] if t.get("flag") == "band"]
-        self.assertEqual([t["series"] for t in bands], ["x1", "x2"])  # each in the colour of its component
-        self.assertTrue(all(t["name"].startswith("Exact solution ± δ: ") for t in bands))
-        for t in components["traces"]:
-            if t.get("flag") == "band":
-                lower = next(u for u in components["traces"] if u.get("flag") == "band_lower" and u["series"] == t["series"])
-                self.assertAlmostEqual(t["y"][5] - lower["y"][5], 2 * delta, places=12)
+        self.assertEqual([t["series"] for t in components["traces"]], ["x1", "x2"])  # no band traces
         norm = self.chart(payload, "norm")
         self.assertFalse({t.get("flag") for t in norm["traces"]} & {"band", "band_lower"})
-        self.assertIn("exact", [t.get("series") for t in norm["traces"]])  # the exact norm is a line
+        self.assertEqual(norm["traces"][-1]["series"], "exact")  # the exact norm is a dotted line, on top
         error = self.chart(payload, "globalerror")
         self.assertEqual(error["title"], "Global error ‖Xᵢ − X(tᵢ)‖∞")
         self.assertEqual(error["hline"]["y"], delta)

@@ -135,34 +135,30 @@
      of every trace (strategy, rk45, fixed_guarantee ...). Okabe-Ito colours, so they stay apart for
      colour-blind readers, and none is near the teal of the site. Line style and marker follow the series too,
      so they can be told apart without colour. */
-  var PALETTE = config.palette || { series: {}, delta: {}, alert: {} };
+  var PALETTE = config.palette || { series: {}, delta: {}, alert: {}, chart: {}, surface: {} };
+  var CHART = PALETTE.chart || {};
 
   function seriesStyle(name, light) {
-    var style = PALETTE.series[name] || PALETTE.series.strategy || { light: "#777777", dark: "#777777", dash: "solid", width: 2.5, marker: "circle" };
+    var style = PALETTE.series[name] || PALETTE.series.strategy || {};
     var dark = !light && document.documentElement.getAttribute("data-bs-theme") === "dark";
     return {
       color: dark ? style.dark : style.light,
-      dash: style.dash || "solid", width: style.width || 2.5, marker: style.marker || "circle"
+      dash: style.dash || "solid", width: style.width || 3, marker: style.marker || "circle"
     };
-  }
-
-  /* The colour of a band y(t) ± δ: the colour of its series with the palette's alpha. */
-  function withAlpha(hex) {
-    var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-    if (!m) { return hex; }
-    return "rgba(" + parseInt(m[1], 16) + "," + parseInt(m[2], 16) + "," + parseInt(m[3], 16) + "," + ((PALETTE.band || {}).alpha || 0.25) + ")";
   }
 
   /* light = true: the light colours whatever the theme (downloaded images go into papers). */
   function chartColors(light) {
     var dark = !light && document.documentElement.getAttribute("data-bs-theme") === "dark";
+    var theme = dark ? "dark" : "light";
+    var report = light ? (CHART.report || {}) : {}; /* images (report, PNG/SVG) are always light, with their own text and grid colours */
+    var grid = (CHART.grid || {})[theme];
     return {
-      font: dark ? "#e6edf3" : "#1f2a37",
-      muted: dark ? "#9aa7b4" : "#5b6573",
-      surface: dark ? "#161d26" : "#ffffff",
-      grid: dark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)",
-      zero: dark ? "rgba(255,255,255,0.25)" : "rgba(15,23,42,0.25)",
-      alert: (dark ? PALETTE.alert.dark : PALETTE.alert.light) || "#d4271b" /* steps whose local error is above δ */
+      font: report.font || (CHART.font || {})[theme],
+      surface: PALETTE.surface[theme],
+      grid: report.grid || grid,
+      gridWidth: (CHART.grid || {}).width || 1,
+      alert: PALETTE.alert[theme] /* steps whose local error is above δ */
     };
   }
 
@@ -182,7 +178,7 @@
   function deltaStyle(light) {
     var d = PALETTE.delta || {};
     var dark = !light && document.documentElement.getAttribute("data-bs-theme") === "dark";
-    return { color: (dark ? d.dark : d.light) || "#777777", dash: d.dash || "dash", width: d.width || 1, label: d.label || "δ" };
+    return { color: dark ? d.dark : d.light, dash: d.dash || "dash", width: d.width || 2, label: d.label || "δ" };
   }
 
   function styledTraces(chart, light) {
@@ -202,19 +198,13 @@
         return copy;
       }
       var style = seriesStyle(trace.series, light);
-      if (trace.flag === "band_lower" || trace.flag === "band") { /* the band: no outline, a translucent fill */
-        copy.mode = "lines";
-        copy.line = { color: style.color, width: 0 };
-        if (trace.flag === "band") { copy.fillcolor = withAlpha(style.color); }
-        return copy;
-      }
       var onlyMarkers = (trace.mode || "") === "markers";
       var many = (trace.x || []).length > MAX_MARKED_POINTS;
       if (many) { copy.mode = "lines"; }
       if (trace.thin) { copy.mode = "lines"; } /* a curve without markers: a fixed step, SciPy's continuous curve */
       copy.line = { color: style.color, width: style.width, dash: style.dash };
       copy.marker = {
-        color: style.color, size: onlyMarkers ? 8 : 6, symbol: style.marker,
+        color: style.color, size: CHART.marker_size || 7, symbol: style.marker,
         line: { color: c.surface, width: 1 }
       };
       return copy;
@@ -272,7 +262,8 @@
       return {
         title: { text: (spec && spec.title) || "" },
         type: (spec && spec.type) || "linear",
-        gridcolor: c.grid, zerolinecolor: c.zero, automargin: true
+        gridcolor: c.grid, gridwidth: c.gridWidth, zerolinecolor: c.grid, zerolinewidth: c.gridWidth,
+        linecolor: c.font, tickfont: { color: c.font }, automargin: true
       };
     };
     var layout = {
@@ -348,8 +339,8 @@
     var width = Math.max(div ? div.clientWidth : 0, 640);
     var height = Math.max(div ? div.clientHeight : 0, 360);
     var layout = chartLayout(chart, true);
-    layout.paper_bgcolor = "#ffffff";
-    layout.plot_bgcolor = "#ffffff";
+    layout.paper_bgcolor = PALETTE.surface.light;
+    layout.plot_bgcolor = PALETTE.surface.light;
     layout.width = width;
     layout.height = height;
     window.Plotly.toImage({ data: styledTraces(chart, true), layout: layout },
@@ -408,8 +399,8 @@
       var height = chartHeight(chart, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH, sideLegendFor(chart, PRINT_CHART_WIDTH));
       img.height = height;
       var layout = chartLayout(chart, true, PRINT_CHART_WIDTH);
-      layout.paper_bgcolor = "#ffffff";
-      layout.plot_bgcolor = "#ffffff";
+      layout.paper_bgcolor = PALETTE.surface.light;
+      layout.plot_bgcolor = PALETTE.surface.light;
       layout.width = PRINT_CHART_WIDTH;
       layout.height = height;
       return window.Plotly.toImage({ data: styledTraces(chart, true), layout: layout },

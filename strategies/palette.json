@@ -1,20 +1,26 @@
 {
-  "_note": "The one place that defines the colour, line style and marker of every series in every chart (site, PDF report, comparison table), separately for the light and the dark theme. Python (strategies/palette.py) and the page script (solver.js, via the page's JSON config) both read this file. The exact solution is a thin line in its own colour; with a tolerance δ it also gets a band y(t) ± δ in the same colour (the alpha of the band is band.alpha; a system component uses the colour of the component), drawn below all curves; every has at least 3:1 contrast against its background (white; the dark card #161d26), the hues of the series of a chart are at least 30 degrees apart, and none is within 25 degrees of the site's teal (the tests check all three). Light colours are the Okabe-Ito hues darkened; the dark ones are brighter tones of the same hues.",
+  "_note": "The one place that defines the colour, line style and marker of every series in every chart (site, PDF report, comparison table), separately for the light and the dark theme. Python (strategies/palette.py) and the page script (solver.js, via the page's JSON config) both read this file; no colour is written anywhere else in the chart code. Every line is 3 px, markers are 7 px. The exact solution is a dotted line drawn on top of all other curves. Every colour has at least 4.5:1 contrast against its background (white; the dark card #161d26); series that share a hue (the fixed-step runs) differ in line style or marker (the tests check both).",
   "surface": {"light": "#ffffff", "dark": "#161d26"},
-  "series": {
-    "strategy":        {"light": "#0072B2", "dark": "#0091E6", "dash": "solid",   "width": 3,   "marker": "circle"},
-    "fixed_guarantee": {"light": "#8E7B00", "dark": "#E6C700", "dash": "dash",    "width": 2.5, "marker": "diamond"},
-    "fixed_steps":     {"light": "#CB4C92", "dark": "#CD5195", "dash": "dashdot", "width": 2.5, "marker": "triangle-up"},
-    "fixed_user":      {"light": "#E43E0C", "dark": "#E9400C", "dash": "dot",     "width": 2.5, "marker": "square"},
-    "rk45":            {"light": "#000000", "dark": "#F0F0F0", "dash": "solid",   "width": 1.5, "marker": "circle"},
-    "dop853":          {"light": "#9860D7", "dark": "#9A64D8", "dash": "longdash","width": 1.5, "marker": "square"},
-    "exact":           {"light": "#009E73", "dark": "#009E73", "dash": "solid",   "width": 2,   "marker": "circle"},
-    "x1":              {"light": "#0072B2", "dark": "#0091E6", "dash": "solid",   "width": 2.5, "marker": "circle"},
-    "x2":              {"light": "#E43E0C", "dark": "#E9400C", "dash": "dash",    "width": 2.5, "marker": "square"},
-    "x3":              {"light": "#CB4C92", "dark": "#CD5195", "dash": "dot",     "width": 2.5, "marker": "diamond"},
-    "x4":              {"light": "#8E7B00", "dark": "#E6C700", "dash": "dashdot", "width": 2.5, "marker": "triangle-up"}
+  "chart": {
+    "font": {"light": "#1a1a1a", "dark": "#f2f2f2"},
+    "grid": {"light": "#d0d0d0", "dark": "#3a4656", "width": 1},
+    "report": {"font": "#1a1a1a", "grid": "#c8c8c8"},
+    "marker_size": 7
   },
-  "band": {"alpha": 0.25},
-  "delta": {"light": "#555555", "dark": "#AAAAAA", "dash": "dash", "width": 1, "label": "δ"},
+  "series": {
+    "strategy":        {"light": "#0057B8", "dark": "#5AA9FF", "dash": "solid",     "width": 3, "marker": "circle"},
+    "fixed_guarantee": {"light": "#B84A00", "dark": "#FF8C42", "dash": "10px,6px",  "width": 3, "marker": "square"},
+    "fixed_steps":     {"light": "#B84A00", "dark": "#FF8C42", "dash": "10px,6px",  "width": 3, "marker": "square-open"},
+    "fixed_user":      {"light": "#B84A00", "dark": "#FF8C42", "dash": "10px,6px",  "width": 3, "marker": "cross"},
+    "rk45":            {"light": "#C8106E", "dark": "#FF5FA2", "dash": "dashdot",   "width": 3, "marker": "triangle-up"},
+    "dop853":          {"light": "#6A3DB8", "dark": "#B98CFF", "dash": "6px,4px",   "width": 3, "marker": "diamond"},
+    "exact":           {"light": "#00875A", "dark": "#3EDB9B", "dash": "3px,5px",   "width": 3, "marker": null},
+    "reference":       {"light": "#1A1A1A", "dark": "#F2F2F2", "dash": "solid",     "width": 2, "marker": null},
+    "x1":              {"light": "#0057B8", "dark": "#5AA9FF", "dash": "solid",     "width": 3, "marker": "circle"},
+    "x2":              {"light": "#B84A00", "dark": "#FF8C42", "dash": "10px,6px",  "width": 3, "marker": "square"},
+    "x3":              {"light": "#C8106E", "dark": "#FF5FA2", "dash": "dashdot",   "width": 3, "marker": "triangle-up"},
+    "x4":              {"light": "#6A3DB8", "dark": "#B98CFF", "dash": "6px,4px",   "width": 3, "marker": "diamond"}
+  },
+  "delta": {"light": "#1A1A1A", "dark": "#F2F2F2", "dash": "dash", "width": 2, "label": "δ"},
   "alert": {"light": "#d4271b", "dark": "#ff6b61"}
 }
