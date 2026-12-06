@@ -207,16 +207,17 @@ class PageTests(TestCase):
     def test_home_intro_text_with_its_three_links(self):
         html = self.client.get(reverse("index")).content.decode()
         self.assertIn("with step size strategies that choose every step in advance, from a bound — and see every step.", html)
-        self.assertIn("including a step size you choose — and with RK45 and DOP853.", html)
+        self.assertIn("including a step you choose, and with RK45 and DOP853. When a closed-form solution exists, it is shown with its type and drawn beside the numerical solutions, so you can see the error, not just read it.", html)
         self.assertIn('<a href="https://pypi.org/project/stepsize-strategies/" target="_blank" rel="noopener">Python package</a>', html)
         self.assertIn('stepsize_strategies_demo.ipynb" target="_blank" rel="noopener">Google Colab</a>', html)
         self.assertIn(f'<a href="{reverse("hatanalizicl")}?example=logistic">PDF report</a>', html)
         self.assertIn("Open in Colab", html)  # the badge stays
         tr = self.client.get("/tr/").content.decode()
-        self.assertIn("Adi diferansiyel denklemleri ve sistemleri, her adımı bir sınırdan önceden seçen", tr)
-        self.assertIn("Picard teoremine, hata analizine ve Taylor yöntemlerine (1–4. mertebe) dayanan stratejiler.", tr)
-        self.assertIn("Python paketiyle</a> tekrarla", tr)
-        self.assertIn("PDF rapor</a> olarak kaydet.", tr)
+        self.assertIn("Adımların her birini önceden, bir sınırdan seçen adım genişliği stratejileriyle adi diferansiyel denklemleri ve sistemleri çözün; her adımı görün.", tr)
+        self.assertIn("hatayı yalnızca okumazsınız, görürsünüz.", tr)
+        self.assertIn("Python paketiyle</a> tekrarlayın", tr)
+        self.assertIn("PDF rapor</a> olarak kaydedin.", tr)
+        self.assertIn("Ersan ERDEM", tr)
 
     def test_favicon_redirect(self):
         response = self.client.get("/favicon.ico")
@@ -1398,15 +1399,17 @@ class PaletteTests(TestCase):
         self.assertEqual((s["rk45"]["marker"], s["dop853"]["marker"]), ("circle", "square"))
         self.assertEqual((s["rk45"]["light"], s["rk45"]["dark"]), ("#000000", "#F0F0F0"))  # black would vanish on the dark card
         self.assertEqual(s["strategy"]["light"], "#0072B2")
-        self.assertEqual((s["exact"]["dash"], s["exact"]["width"], s["exact"]["dark"]), ("solid", 1, "#BBBBBB"))
-        self.assertGreaterEqual(self.contrast(s["exact"]["light"], "#ffffff"), 3.0)  # #999999 would give only 2.85:1
+        # the exact solution is a wide semi-transparent band below the curves, not a line
+        self.assertEqual((s["exact"]["dash"], s["exact"]["width"]), ("solid", 10))
+        self.assertEqual((s["exact"]["light"], s["exact"]["dark"]), ("rgba(120,120,120,0.35)", "rgba(200,200,200,0.35)"))
         self.assertEqual({k: palette.PALETTE["delta"][k] for k in ("light", "dark", "label")},
                          {"light": "#555555", "dark": "#AAAAAA", "label": "δ"})
 
     def test_every_line_has_3_to_1_contrast_in_both_themes(self):
         from . import palette
         surface = palette.PALETTE["surface"]
-        lines = {**palette.SERIES, "delta": palette.PALETTE["delta"], "alert": palette.PALETTE["alert"]}
+        lines = {**{k: v for k, v in palette.SERIES.items() if k != "exact"},  # "exact" is a translucent band
+                 "delta": palette.PALETTE["delta"], "alert": palette.PALETTE["alert"]}
         for name, style in lines.items():
             for theme in ("light", "dark"):
                 self.assertGreaterEqual(self.contrast(style[theme], surface[theme]), 3.0, (name, theme, style[theme]))
@@ -1424,13 +1427,15 @@ class PaletteTests(TestCase):
                         self.assertGreaterEqual(self.gap(hues[first], hues[second]), 30, (theme, first, second, hues))
         for theme in ("light", "dark"):  # a colour keeps its hue between the themes
             for name, style in palette.SERIES.items():
-                if self.hue(style["light"]) is not None:
+                if name != "exact" and self.hue(style["light"]) is not None:
                     self.assertLess(self.gap(self.hue(style["light"]), self.hue(style["dark"])), 8, name)
 
     def test_no_colour_near_the_sites_teal(self):
         from . import palette
         for brand in ("#138a72", "#2bb894"):
-            for style in palette.SERIES.values():
+            for name, style in palette.SERIES.items():
+                if name == "exact":
+                    continue
                 for theme in ("light", "dark"):
                     h = self.hue(style[theme])
                     if h is not None:
@@ -1883,6 +1888,38 @@ class ExactSolutionTests(TestCase):
         pi = self.problem("pihatacl")
         payload = self.post(pi, self.preset(pi, "paper"))
         self.assertFalse(any("exact solution" in s for s in payload["lesson"]))
+
+    def test_global_error_chart_below_the_local_error_chart(self):
+        problem = self.problem("hatanalizicl")
+        payload = self.post(problem, self.preset(problem, "decay"), cmp="on", msel="1", m_s="on", m_u="on", m_r="on", hu="0.05")
+        ids = [c["id"] for c in payload["charts"]]
+        self.assertEqual(ids[ids.index("localerror") + 1], "globalerror")  # directly below
+        chart = payload["charts"][ids.index("globalerror")]
+        self.assertEqual(chart["title"], "Global error |xᵢ − x(tᵢ)|")
+        self.assertEqual(chart["yaxis"]["type"], "log")
+        runs = {t["series"] for t in chart["traces"]}
+        self.assertEqual(runs, {t["series"] for t in next(c for c in payload["charts"] if c["id"] == "localerror")["traces"]
+                                if "series" in t})  # every method of the comparison, in its own palette series
+        self.assertEqual(chart["traces"][-1]["series"], "strategy")
+        self.assertTrue(any(v for v in chart["traces"][-1]["y"] if v))
+        self.assertIsNone(chart["traces"][-1]["y"][0])  # the error at t0 is 0: not on a log axis
+
+    def test_global_error_chart_of_a_single_run_and_of_a_system(self):
+        problem = self.problem("hatanalizicl")
+        ids = [c["id"] for c in self.post(problem, self.preset(problem, "decay"))["charts"]]
+        self.assertEqual(ids, ["solution", "stepsize", "globalerror"])
+        system = self.problem("sisalgocl1")
+        payload = self.post(system, self.preset(system, "oscillator"), cmp="on", msel="1", m_s="on", m_r="on")
+        chart = next(c for c in payload["charts"] if c["id"] == "globalerror")
+        self.assertEqual(chart["title"], "Global error ‖Xᵢ − X(tᵢ)‖")
+        single = [c["id"] for c in self.post(system, self.preset(system, "oscillator"))["charts"]]
+        self.assertEqual(single[single.index("localerror") + 1], "globalerror")
+
+    def test_no_global_error_chart_without_an_exact_solution(self):
+        problem = self.problem("hatanalizicl")
+        payload = self.client.post(reverse(problem.slug), {**sample_data(problem), "cmp": "on", "msel": "1", "m_s": "on", "m_r": "on"}, **AJAX).json()
+        self.assertTrue(payload["ok"], payload)
+        self.assertNotIn("globalerror", [c["id"] for c in payload["charts"]])
 
     def test_linear_system_uses_the_norm(self):
         problem = self.problem("sisalgocl1")
