@@ -200,6 +200,9 @@ class ProblemForm(forms.Form):
         """The step of the user's own: no longer than the interval, and not so small that it needs more than
         ``MAX_USER_STEPS`` steps (the check comes before any computation)."""
         data = super().clean()
+        for key, field in self.fields.items():  # what was typed, for the Python code (the parsed form is expanded: 6.0 - 0.3*x)
+            if getattr(field, "is_expression", False) and data.get(key) is not None:
+                data[f"{key}_text"] = _clean_text(self.data.get(self.add_prefix(key)))
         h, a = data.get("hu"), data.get("a")
         if h is not None and a is not None:
             if h > a:

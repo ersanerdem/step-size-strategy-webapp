@@ -740,7 +740,7 @@
     var line = document.getElementById("report-story-line");
     if (line) {
       line.classList.toggle("d-none", !example);
-      line.textContent = example ? example.title + " — " + firstSentence(example.story) : "";
+      line.textContent = example ? example.title : "";  /* the story is in the Model section: not said twice */
     }
     document.getElementById("report-example-title").textContent = example ? example.title : "";
     document.getElementById("report-example-story").textContent = example ? example.story : "";
@@ -751,14 +751,16 @@
       body.textContent = "";
       (example ? example.variables : []).forEach(function (v) {
         var tr = document.createElement("tr");
-        [v.symbol, v.meaning, v.unit].forEach(function (text) {
+        [v.symbol, v.meaning, v.unit].forEach(function (text, i) {
           var td = document.createElement("td");
-          td.textContent = text;
+          /* a symbol like "T_a = 20" is typeset (T with a subscript a), not shown with its underscore */
+          td.textContent = i === 0 && /_/.test(text) ? "\\(" + text.replace(/_(\w)/g, "_{$1}") + "\\)" : text;
           tr.appendChild(td);
         });
         body.appendChild(tr);
       });
       table.classList.toggle("d-none", !example);
+      if (example) { typeset([table]); }
     }
   }
 

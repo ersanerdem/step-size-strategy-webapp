@@ -88,33 +88,54 @@ def exact_curve_traces(exact: tuple, delta: float | None = None, *, component: i
     return [exact_trace(exact[0], exact[1][component])]
 
 
+LIMIT_ORDER = ("a", "b", "delta", "T")  # the terms that can limit a step (palette series ``limit_<key>``)
+
+
+def _limit_names() -> dict[str, str]:
+    return {"a": "a", "b": "b", "delta": palette.PALETTE["delta"]["label"], "T": _("T (last step)")}
+
+
+def step_chart(steps: list[int], h: list[float], limits: list[str] | None) -> dict:
+    """The step sizes ``hᵢ``. With ``limits`` (the key of the term that limited every step) the points are marked by
+    that term, in the palette's ``limit_*`` styles; without, they are the strategy's own markers."""
+    if not limits:
+        return _chart("stepsize", _("Step size"), [_line(steps, h, "hᵢ", mode="markers")], "i", "hᵢ")
+    names = _limit_names()
+    traces = []
+    for key in LIMIT_ORDER:
+        idx = [i for i, k in enumerate(limits) if k == key]
+        if idx:
+            traces.append(_line([steps[i] for i in idx], [h[i] for i in idx], names[key], mode="markers", series=f"limit_{key}"))
+    return _chart("stepsize", _("Step size"), traces, "i", "hᵢ")
+
+
 def scalar_charts(result: ScalarResult, exact: tuple | None = None, global_error: list[float] | None = None,
-                  delta: float | None = None) -> list[dict]:
+                  delta: float | None = None, name: str = "xᵢ", limits: list[str] | None = None) -> list[dict]:
     """``exact``: ``(t, comps)`` of the closed-form solution, or ``None``; ``global_error``: ``|xᵢ − x(tᵢ)|`` of the run
     at ``t₁ … tₙ`` (one value per step); ``delta``: the tolerance of the strategy, if it has one."""
     steps = list(range(len(result.h)))
-    solution = [_line(result.t, result.x, "xᵢ")]
+    solution = [_line(result.t, result.x, name)]
     if exact:
         solution += exact_curve_traces(exact, delta)
     charts = [
         _chart("solution", _("Numerical solution"), solution, "t", "x(t)"),
-        _chart("stepsize", _("Step size"), [_line(steps, result.h, "hᵢ", mode="markers")], "i", "hᵢ"),
+        step_chart(steps, result.h, limits),
     ]
     if result.bound:  # Taylor methods: the guaranteed bound of the local error of every step
         positive = all(v > 0 for v in result.bound)
         charts.append(
             _chart("localerror", _("Local error bound"), [_line(steps, result.bound, "Bᵢ", mode="markers")],
-                   "i", "Bᵢ", log_y=positive)
+                   "i", "Bᵢ", log_y=positive, hline=_delta_line(delta))
         )
     if global_error is not None:
-        run = {"name": "xᵢ", "t": result.t, "gerr": global_error, "series": "strategy"}
+        run = {"name": name, "t": result.t, "gerr": global_error, "series": "strategy"}
         charts = _after(charts, global_error_chart([run], delta=delta), after=("localerror", "stepsize"))
     return charts
 
 
 def system_charts(result: SystemResult, *, with_local_error: bool, meanings: list[str] | None = None,
                   exact: tuple | None = None, global_error: list[float] | None = None,
-                  delta: float | None = None) -> list[dict]:
+                  delta: float | None = None, limits: list[str] | None = None) -> list[dict]:
     steps = list(range(len(result.h)))
     names = [component_label(j, meanings) for j in range(result.n)]
     components = [_line(result.t, result.comps[j], names[j], mode="lines", series=palette.COMPONENT_SERIES[j])
@@ -124,7 +145,7 @@ def system_charts(result: SystemResult, *, with_local_error: bool, meanings: lis
         _chart("norm", _("Norm of the numerical solution"),
                [_line(result.t, result.norm, "‖X‖", mode="lines")] + ([exact_trace(exact[0], _norms(exact[1]))] if exact else []),
                "t", "‖X(t)‖"),
-        _chart("stepsize", _("Step size"), [_line(steps, result.h, "hᵢ", mode="markers")], "i", "hᵢ"),
+        step_chart(steps, result.h, limits),
     ]
     if with_local_error and result.local_error:
         positive = all(v > 0 for v in result.local_error)
@@ -132,6 +153,7 @@ def system_charts(result: SystemResult, *, with_local_error: bool, meanings: lis
             _chart(
                 "localerror", _("Local error"),
                 [_line(steps, result.local_error, "‖LEᵢ‖", mode="markers")], "i", "‖LEᵢ‖", log_y=positive,
+                hline=_delta_line(delta),
             )
         )
     if global_error is not None:

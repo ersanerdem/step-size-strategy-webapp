@@ -158,7 +158,7 @@ class StrategyTests(SimpleTestCase):
         sol = sss.taylor("x*(1-x)", order=3, x0=0.1, a=2, b=1, delta=1e-5)
         np.testing.assert_array_equal(result.x, sol.x)
         np.testing.assert_array_equal([row["Bi"] for row in result.rows], sol.error_bound)
-        self.assertEqual(list(result.rows[0]), ["ite", "hi", "ti", "xi", "Bi"])
+        self.assertEqual(list(result.rows[0]), ["ite", "hi", "ti", "xi", "Bi", "lim"])
 
     def test_realised_local_errors_match_exact_solution(self):
         f = lambda t, x: -2 * t * x
@@ -246,10 +246,10 @@ class PageTests(TestCase):
         data = {**sample_data(PROBLEMS[0]), "f": "x*(1-x)", "x0": "0.1", "a": "2", "d": "1e-5", "k": "3"}
         payload = self.client.post(reverse("taylorcl"), data, **AJAX).json()
         self.assertTrue(payload["ok"], payload)
-        self.assertEqual([c["key"] for c in payload["columns"]], ["ite", "hi", "ti", "xi", "Bi"])
+        self.assertEqual([c["key"] for c in payload["columns"]], ["ite", "hi", "ti", "xi", "Bi", "lim"])
         self.assertIn("localerror", [c["id"] for c in payload["charts"]])
         self.assertTrue(all(row[4] <= 1e-5 * (1 + 1e-12) for row in payload["rows"][:-1]))  # the end point has no bound
-        for _i, _h, t, x, _bound in payload["rows"]:  # exact solution 1 / (1 + 9 e^{-t})
+        for _i, _h, t, x, _bound, _lim in payload["rows"]:  # exact solution 1 / (1 + 9 e^{-t})
             self.assertAlmostEqual(x, 1 / (1 + 9 * math.exp(-t)), places=4)
         bad = self.client.post(reverse("taylorcl"), {**data, "k": "9"}, **AJAX).json()
         self.assertFalse(bad["ok"])
@@ -1245,10 +1245,10 @@ class PresetStoryTests(TestCase):
         result, payload = services.run(problem, form.cleaned_data, legacy=False, max_steps=5000, example=preset)
         lines = payload["report"]["first_step"]["lines"]
         h0 = result.h[0]
-        self.assertIn(services._tex(h0), lines[1])  # the h0 of the box is the first step of the solution ...
+        self.assertIn(services._tex(h0), lines[-1])  # the h0 of the box is the first step of the solution ...
         self.assertAlmostEqual(payload["rows"][0][1], h0)  # ... and the h0 of the table
         m0 = 2 * form.cleaned_data["d"] / h0 ** 2
-        self.assertIn(services._tex(m0), lines[0])
+        self.assertIn(services._tex(m0), lines[1])
         self.assertAlmostEqual(h0, math.sqrt(2 * 0.001 / m0))
         self.assertAlmostEqual(h0, 0.02878, places=5)
 
@@ -1343,7 +1343,7 @@ class ColabNotebookTests(TestCase):
         notebook = json.loads(response.content)
         self.assertEqual(notebook["nbformat"], 4)
         source = "".join(notebook["cells"][-1]["source"])
-        self.assertIn('"-3*x + cos(t)"', source)  # the parsed formula, as in the site's box
+        self.assertIn('"cos(t) - 3*x"', source)  # the formula as it was typed
         self.assertTrue(source.endswith("sol.plot()"))
         self.assertEqual("".join(notebook["cells"][1]["source"]), "!pip install stepsize-strategies")
         compile(source.removesuffix("sol.plot()"), "<notebook>", "exec")
@@ -1763,7 +1763,7 @@ class LessonBoxTests(TestCase):
 
     def test_decay_reached_the_end_and_names_the_peak(self):
         lesson, payload = self.lesson("hatanalizicl", "decay")
-        self.assertEqual(len(lesson), 2)  # the second: the final error against the exact solution (decay has one)
+        self.assertEqual(len(lesson), 3)  # the second: the final error against the exact solution (decay has one)
         lesson = lesson[:1]
         self.assertRegex(lesson[0], r"^The strategy reached the end in \d+ steps; the local error did not exceed δ_L in any step "
                                     r"\(largest: \d+\.\d+% of δ_L\)\.$")
@@ -1784,7 +1784,7 @@ class LessonBoxTests(TestCase):
 
     def test_riccati_with_the_users_own_h(self):
         lesson, payload = self.lesson("hatanalizicl", "riccati", **self.cmp(msel="1", m_u="on", m_s="on", m_g="on", hu="0.05"))
-        self.assertEqual(len(lesson), 2)  # the user's h wins over the same number of steps and the same guarantee
+        self.assertEqual(len(lesson), 3)  # the last: the limiting terms (#9); the user's h wins over the same number of steps and the same guarantee
         n = len(payload["comparison"]["rows"])
         mine = next(r for r in payload["comparison"]["rows"] if "your h" in r[0])
         steps, above = int(mine[1]), int(mine[4])
@@ -1829,19 +1829,20 @@ class LessonBoxTests(TestCase):
         lesson, payload = self.lesson("pihatacl", "rc")
         self.assertEqual(payload["notice"], lesson[0])
         self.assertTrue(lesson[0].startswith("The integration stopped because the step size became smaller than h*."))
-        self.assertEqual(lesson[-1], "It reached t = 0.687507 of 10 in 4 steps.")  # no δ_L in this strategy: no local error sentence
+        self.assertEqual(lesson[1], "It reached t = 0.687507 of 10 in 4 steps.")  # no δ_L in this strategy: no local error sentence
         self.assertNotIn("local error", " ".join(lesson))
         tr, _p = self.lesson("pihatacl", "rc", prefix="/tr")
         translation.activate("tr")
-        self.assertEqual(tr[-1], "4 adımda t = 0,687507 / 10 değerine ulaştı.")
+        self.assertEqual(tr[1], "4 adımda t = 0,687507 / 10 değerine ulaştı.")
 
     def test_picard_only_has_no_local_error_sentence(self):
         lesson, payload = self.lesson("picardcl", "decay")
         steps = len(payload["rows"]) - 1
-        self.assertEqual(lesson, [f"The strategy reached the end (t = 10) in {steps} steps."])
+        self.assertEqual(lesson[0], f"The strategy reached the end (t = 10) in {steps} steps.")
+        self.assertEqual(len(lesson), 2)  # and which term limited the steps (#9)
         tr, _p = self.lesson("picardcl", "decay", prefix="/tr")
         translation.activate("tr")
-        self.assertEqual(tr, [f"Strateji {steps} adımda sona (t = 10) ulaştı."])
+        self.assertEqual(tr[0], f"Strateji {steps} adımda sona (t = 10) ulaştı.")
 
     def test_page_has_the_box_and_the_old_sentence_is_gone(self):
         html = self.client.get(reverse("hatanalizicl")).content.decode()
@@ -2193,8 +2194,8 @@ class ExactBandTests(TestCase):
         last = rows[-1]
         self.assertEqual(last[keys.index("ite")], steps)
         self.assertIsNone(last[keys.index("hi")])  # "—" on the page, empty in the CSV
-        final_x = next(i["value"] for i in payload["summary"] if i["label"] == "Final value x")
-        self.assertEqual(format(last[keys.index("xi")], ".6g"), final_x)
+        final_x = next(i["value"] for i in payload["summary"] if i["label"] == "Final voltage")
+        self.assertEqual(format(last[keys.index("xi")], ".6g") + " V", final_x)  # with its unit (#9)
         self.assertAlmostEqual(last[-1], float(payload["comparison"]["rows"][0][6]), delta=1e-3 * last[-1])  # same as "Final error"
 
     def test_system_table_has_the_end_point_row_too(self):  # #7
@@ -2213,7 +2214,7 @@ class ExactBandTests(TestCase):
 
     def test_riccati_table_has_no_exact_columns(self):
         payload = self._solve("hatanalizicl", "riccati")
-        self.assertEqual([c["key"] for c in payload["columns"]], ["ite", "hi", "ti", "xi"])
+        self.assertEqual([c["key"] for c in payload["columns"]], ["ite", "hi", "ti", "xi", "lim"])
 
     def test_two_component_system_has_component_columns_and_one_error(self):
         payload = self._solve("sisalgocl1", "spring")
@@ -2524,3 +2525,100 @@ class CodeHasNoSiteLimitsTests(TestCase):
         for name in ("ornekler.ipynb", "bos.ipynb"):
             text = (Path(__file__).resolve().parent.parent / "notebooks" / name).read_text(encoding="utf-8")
             self.assertNotIn("max_steps", text, name)
+
+
+class ActiveTermTests(TestCase):
+    """#9: the report says which term of the formula limits each step, in the units of the model."""
+
+    @staticmethod
+    def run_preset(slug, preset_id):
+        problem = PROBLEMS_BY_SLUG[slug]
+        preset = next(p for p in presets_json(problem) if p["id"] == preset_id)
+        form = ProblemForm(preset["values"], problem=problem)
+        assert form.is_valid(), form.errors
+        result, payload = services.run(problem, form.cleaned_data, legacy=False, max_steps=5000, example=preset,
+                                       exact=preset.get("exact"))
+        return problem, preset, result, payload
+
+    def test_the_active_term_of_the_first_step_box_is_h0_in_every_strategy(self):
+        for problem in [p for p in PROBLEMS if not p.is_calc]:
+            for preset in presets_json(problem):
+                _problem, _preset, result, payload = self.run_preset(problem.slug, preset["id"])
+                if not result.rows:
+                    continue
+                box = payload["report"]["first_step"]
+                active = [t for t in box["terms"] if t["active"]]
+                where = (problem.slug, preset["id"])
+                self.assertEqual(len(active), 1, where)
+                self.assertAlmostEqual(active[0]["value"], result.h[0], delta=1e-9 * result.h[0], msg=where)
+                self.assertAlmostEqual(box["h0"], result.h[0])
+                self.assertEqual(min(t["value"] for t in box["terms"]), active[0]["value"], where)
+
+    def test_cooling_is_limited_by_b_in_the_first_six_steps(self):
+        _problem, _preset, result, payload = self.run_preset("taylorcl", "cooling")
+        self.assertEqual(result.limits[:6], ["b"] * 6)
+        self.assertEqual(result.limits[-1], "T")  # the last step is cut off to land on T
+        column = [c["key"] for c in payload["columns"]].index("lim")
+        labels = [row[column] for row in payload["rows"]]
+        self.assertEqual(labels[:6], ["b"] * 6)
+        self.assertIsNone(labels[-1])  # the end point t_N = T has no step
+        self.assertIn("The first 6 steps were limited by b", " ".join(payload["lesson"]))
+        self.assertIn("the last step was shortened to reach T", " ".join(payload["lesson"]))
+
+    def test_the_active_term_is_in_the_csv_and_excel_columns(self):
+        problem, _preset, result, _payload = self.run_preset("taylorcl", "cooling")
+        rows, columns = services.xlsx_table(problem, result)
+        self.assertIn("lim", [key for key, _plain, _latex in columns])
+        self.assertEqual(rows[0]["lim"], "b")
+
+    def test_the_step_chart_marks_the_points_by_the_active_term(self):
+        _problem, _preset, _result, payload = self.run_preset("taylorcl", "cooling")
+        chart = next(c for c in payload["charts"] if c["id"] == "stepsize")
+        self.assertEqual({t["series"] for t in chart["traces"]}, {"limit_b", "limit_delta", "limit_T"})
+        from . import palette
+        self.assertTrue(set(t["series"] for t in chart["traces"]) <= set(palette.SERIES))
+
+    def test_units_are_in_the_report_the_boxes_and_the_axes(self):
+        _problem, _preset, _result, payload = self.run_preset("taylorcl", "cooling")
+        report = payload["report"]
+        self.assertEqual(dict(report["params"])["h^{*}"], r"10^{-5}\ \text{min}")
+        values = {row["symbol"]: row["value"] for row in report["param_table"]}
+        self.assertEqual((values["a"], values["b"], values[r"\delta_{L}"]),
+                         (r"15\ \text{min}", r"10\ \text{°C}", r"0.01\ \text{°C}"))
+        summary = {item["label"]: item["value"] for item in payload["summary"]}
+        self.assertEqual(summary["Final temperature"], "20.771 °C")
+        self.assertTrue(summary["Smallest step"].endswith(" min"))
+        charts = {c["id"]: c for c in payload["charts"]}
+        self.assertEqual(charts["solution"]["xaxis"]["title"], "t (min)")
+        self.assertEqual(charts["solution"]["yaxis"]["title"], "x: temperature of the body (°C)")
+        self.assertEqual(charts["solution"]["traces"][0]["name"], "Taylor (k = 3)")
+        self.assertRegex(" ".join(payload["lesson"]), r"0[.,]0066 °C")
+
+    def test_the_local_error_charts_have_the_dashed_delta_line(self):
+        _problem, _preset, _result, payload = self.run_preset("taylorcl", "cooling")
+        chart = next(c for c in payload["charts"] if c["id"] == "localerror")
+        self.assertEqual(chart["hline"], {"y": 0.01, "label": "δ_L"})
+
+    def test_the_model_form_the_variables_and_the_python_code_of_cooling(self):
+        problem, preset, _result, payload = self.run_preset("picardcl", "cooling")
+        self.assertEqual(preset["values"]["f"], "0.3*(20 - x)")
+        self.assertIn("k_{c}", payload["report"]["problem"])
+        self.assertIn("6.0 - 0.3 x", payload["report"]["problem"])
+        self.assertIn('"0.3*(20 - x)"', payload["python"])
+        symbols = [v["symbol"] for v in preset["variables"]]
+        self.assertEqual(symbols, ["t", "x", "T_a = 20", "k_c = 0.3"])
+        k = next(row for row in self.run_preset("taylorcl", "cooling")[3]["report"]["param_table"] if row["symbol"] == "k")
+        self.assertEqual(k["model"], "Taylor method of order 3; the local error is O(h⁴).")
+
+    def test_b_is_the_half_height_of_the_rectangle_around_the_current_point(self):
+        _problem, _preset, _result, payload = self.run_preset("taylorcl", "cooling")
+        row = next(r for r in payload["report"]["param_table"] if r["symbol"] == "b")
+        self.assertIn("R_i = {|t − t_i| ≤ a, |x − x_i| ≤ b}", row["meaning"])
+        self.assertEqual(row["model"], "The temperature may change by at most 10 °C in one step.")
+        for problem in [p for p in PROBLEMS if not p.is_calc]:
+            for preset in presets_json(problem):
+                self.assertIn("one step", preset["param_meaning"]["b"], (problem.slug, preset["id"]))
+
+    def test_summary_and_lesson_do_not_break_across_pages(self):
+        css = (Path(__file__).parent / "static/site/css/site.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\.summary-grid, \.lesson-box \{ break-inside: avoid; \}")

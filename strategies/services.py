@@ -14,7 +14,7 @@ from django.utils.formats import get_format, number_format
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from . import charts, numerics, palette, symbolic
+from . import active_terms, charts, numerics, palette, symbolic
 from .catalog import Problem
 from .forms import DEFAULT_METHODS, MAX_USER_STEPS
 from .safeexpr import parse_function
@@ -90,12 +90,23 @@ def solve(problem: Problem, data: dict, *, legacy: bool, max_steps: int) -> Scal
         sol = _call_package(problem, data, legacy=legacy, max_steps=max_steps)
     except sss.ComputationError as exc:
         raise _site_error(exc, max_steps) from exc
-    return _scalar_result(sol) if problem.family == "scalar" else _system_result(sol)
+    result = _scalar_result(sol) if problem.family == "scalar" else _system_result(sol)
+    result.limits = active_terms.active_keys(problem, data, result)
+    for row, key in zip(result.rows, result.limits):
+        row["lim"] = active_terms.LABELS[key]  # the "active term" column (#9)
+    return result
 
 
 # --------------------------------------------------------------------------- Python code
 
 _PACKAGE_FUNCTIONS = {"picard": "picard", "error": "error_analysis", "pi": "picard_error", "taylor": "taylor"}
+
+
+def _typed(data: dict, key: str) -> str:
+    """The expression as it was typed (``0.3*(20 - x)``), for the Python code; the parsed one when there is none or
+    when the typed text is not Python's (a decimal comma)."""
+    text = data.get(f"{key}_text") or ""
+    return text if text and "," not in text else str(data[key])
 
 
 def _py_number(value: float) -> str:
@@ -116,7 +127,7 @@ def python_code(problem: Problem, data: dict, *, legacy: bool, compare: bool = F
         params.append(("delta", data["d"]))
     params += [("t0", data["t0"]), ("h_min", data["hp"])]
     if problem.family == "scalar":
-        args = [f'"{data["f"]}"', f"x0={_py_number(data['x0'])}"]
+        args = [f'"{_typed(data, "f")}"', f"x0={_py_number(data['x0'])}"]
         if problem.method == "taylor":
             args.append(f"order={data['k']}")
         function = _PACKAGE_FUNCTIONS[problem.method]
@@ -129,7 +140,7 @@ def python_code(problem: Problem, data: dict, *, legacy: bool, compare: bool = F
         lines.append("x0 = [" + ", ".join(_py_number(data[f"x{i}1"]) for i in range(1, n + 1)) + "]")
         if problem.family == "nonlinear":
             lines.append("phi = [")
-            lines += [f'    "{data[f"fi{i}"]}",' for i in range(n)]
+            lines += [f'    "{_typed(data, f"fi{i}")}",' for i in range(n)]
             lines.append("]")
             args, function = ["A", "phi", "x0"], "nonlinear_system"
         else:
@@ -167,7 +178,7 @@ def _fixed_step_code(problem: Problem, data: dict) -> list[str]:
     chosen = selected_methods(data)
     t0 = _py_number(data["t0"])
     if problem.family == "scalar":
-        head = f'"{data["f"]}", x0={_py_number(data["x0"])}'
+        head = f'"{_typed(data, "f")}", x0={_py_number(data["x0"])}'
         if problem.method == "taylor":
             call = f"sss.baselines.taylor({head}, order={data['k']}, "
         else:
@@ -235,27 +246,71 @@ def _unit_suffix(example: dict | None, index: int) -> str:
     return "" if unit in (str(_("none")), str(_("time unit")), str(_("units")), "") else f" {unit}"
 
 
+def _x_unit(problem: Problem, example: dict | None) -> str:
+    """The unit of the unknown: of ``x`` for one equation, the one the components share for a system (else empty)."""
+    if not example:
+        return ""
+    if problem.family == "scalar":
+        return _unit_suffix(example, 1).strip()
+    units = {_unit_suffix(example, i).strip() for i in range(1, len(example["variables"]))}
+    return units.pop() if len(units) == 1 else ""
+
+
+def _with_unit(text: str, unit: str) -> str:
+    return f"{text} {unit}" if unit else text
+
+
+def with_units(charts: list[dict], problem: Problem, example: dict | None) -> list[dict]:
+    """The axis titles of a ready-made example with their units: ``t (min)``, ``x: temperature (°C)``."""
+    if not example:
+        return charts
+    tu, xu = _unit_suffix(example, 0).strip(), _x_unit(problem, example)
+    meaning = example["variables"][1]["meaning"] if problem.family == "scalar" and len(example["variables"]) > 1 else ""
+    for chart in charts:
+        x, y = chart.get("xaxis"), chart.get("yaxis")
+        if x and x.get("title") in ("t", "tᵢ") and tu:
+            x["title"] = f"{x['title']} ({tu})"
+        if not y:
+            continue
+        title = y.get("title")
+        if title == "x(t)" and xu:
+            y["title"] = f"x: {meaning} ({xu})" if meaning else f"x ({xu})"
+        elif title == "hᵢ" and tu:
+            y["title"] = f"hᵢ ({tu})"
+        elif title in ("Bᵢ", "|xᵢ − x(tᵢ)|") and xu:
+            y["title"] = f"{title} ({xu})"
+    return charts
+
+
+_SUPERSCRIPT = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
 def param_table(problem: Problem, data: dict, example: dict | None) -> list[dict]:
     """The parameters of the printed report: ``symbol`` and ``value`` (LaTeX), ``meaning`` (in general) and
     ``model`` (in the model of the ready-made example; empty for the user's own problem)."""
     mine = (example or {}).get("param_meaning", {})
     time_unit = _unit_suffix(example, 0)
+    tu, xu = _tex_unit(example, 0), _latex_unit(_x_unit(problem, example))
     rows = [
-        ("t_{0}", _tex(data["t0"]), _("Initial time, at which the state is known."),
+        ("t_{0}", _tex(data["t0"]) + tu, _("Initial time, at which the state is known."),
          _("The observation starts at t = %(t0)s%(unit)s.") % {"t0": _fmt(data["t0"]), "unit": time_unit} if example else ""),
-        ("a", _tex(data["a"]), _("Length of the interval: the solution is sought on [t₀, t₀ + a]."), mine.get("a", "")),
-        ("b", _tex(data["b"]),
-         _("Half-height of the search rectangle R: |x − x₀| ≤ b; the derivative bounds M are taken in R.")
+        ("a", _tex(data["a"]) + tu, _("Length of the interval: the solution is sought on [t₀, t₀ + a]."), mine.get("a", "")),
+        ("b", _tex(data["b"]) + xu,
+         _("Half-height of the search rectangle R_i = {|t − t_i| ≤ a, |x − x_i| ≤ b} around the current point (t_i, x_i); "
+           "the derivative bounds M are taken in R_i.")
          if problem.family == "scalar" else
-         _("Radius of the search region around X₀; the bounds on X, φ and dφ/dt are taken in it."), mine.get("b", "")),
-        ("h^{*}", _tex(data["hp"]), _("Smallest admissible step; the integration stops if the step falls below it."),
+         _("Radius of the search region around the current state X_i; the bounds on X, φ and dφ/dt are taken in it."),
+         mine.get("b", "") % {"b": _fmt(data["b"])} if mine.get("b") else ""),
+        ("h^{*}", _tex(data["hp"]) + tu, _("Smallest admissible step; the integration stops if the step falls below it."),
          _("If the step would fall below %(hp)s%(unit)s, the run stops there.") % {"hp": _fmt(data["hp"]), "unit": time_unit}
          if example else ""),
     ]
     if problem.family != "scalar" or problem.method in ("error", "taylor"):
-        rows.append((r"\delta_{L}", _tex(data["d"]), _("Local error allowed in one step."), mine.get("d", "")))
+        rows.append((r"\delta_{L}", _tex(data["d"]) + xu, _("Local error allowed in one step."), mine.get("d", "")))
     if problem.method == "taylor":
-        rows.append(("k", str(data["k"]), _("Order of the Taylor method."), ""))
+        rows.append(("k", str(data["k"]), _("Order of the Taylor method."),
+                     _("Taylor method of order %(k)d; the local error is O(h%(p)s).") % {"k": data["k"], "p": str(data["k"] + 1).translate(_SUPERSCRIPT)}
+                     if example else ""))
     return [{"symbol": symbol, "value": value, "meaning": str(meaning), "model": str(model)}
             for symbol, value, meaning, model in rows]
 
@@ -288,26 +343,84 @@ def interpretation(problem: Problem, example: dict, result) -> str:
                      "At t = %(t)s%(tunit)s: %(values)s. The strategy used %(steps)d steps.", steps) % values)
 
 
-def first_step_box(problem: Problem, data: dict, result) -> dict:
-    """The "First step" box: the formula with the numbers of this run, ``h₀`` taken from the solution itself.
-    ``lines``: LaTeX displays. Where the strategy's ``M`` can be read back from ``h₀`` (Picard, error analysis,
-    Picard + error analysis) it is shown; for the others only ``h₀`` is."""
+def _latex_unit(unit: str) -> str:
+    """``unit`` as LaTeX text after a number (a space and the unit in text; empty if there is none)."""
+    return rf"\ \text{{{unit}}}" if unit else ""
+
+
+def _tex_unit(example: dict | None, index: int) -> str:
+    """The unit of variable ``index`` of a ready-made example as LaTeX text (empty if none)."""
+    return _latex_unit(_unit_suffix(example, index).strip())
+
+
+def first_step_box(problem: Problem, data: dict, result, example: dict | None = None) -> dict:
+    """The "First step" box (#9): every candidate term of the step formula with the numbers of this run, the active
+    one marked, and the bounds ``M`` with the region they are taken in. ``lines``: LaTeX displays; ``terms``: the
+    candidates as ``{key, value, active}`` (the active one equals ``h₀``, which comes from the solution itself)."""
+    found = active_terms.step_terms(problem, data, result, 0)
+    terms, info, active = found["terms"], found["info"], found["active"]
     h0 = result.h[0]
-    t0 = _tex(data["t0"])
-    clipped = h0 >= data["a"] * (1 - 1e-9)  # the step is the whole interval: no bound M to show
-    lines = []
-    if problem.family == "scalar" and not clipped:
-        if problem.method == "error":
-            m0 = 2 * data["d"] / h0 ** 2
-            lines = [rf"M_{{t_{{0}}}} = \frac{{2\delta_{{L}}}}{{h_{{0}}^{{2}}}} = {_tex(m0)}",
-                     rf"h_{{0}} = \sqrt{{\frac{{2\cdot {_tex(data['d'])}}}{{M_{{t_{{0}}}}}}}} = {_tex(h0)}"]
-        elif problem.method in ("picard", "pi"):
-            m0 = data["b"] / h0
-            lines = [rf"M_{{0}} = \frac{{b}}{{h_{{0}}}} = {_tex(m0)}",
-                     rf"h_{{0}} = \min\left\{{a, \frac{{b}}{{M_{{0}}}}\right\}} = \min\left\{{{_tex(data['a'])}, \frac{{{_tex(data['b'])}}}{{{_tex(m0)}}}\right\}} = {_tex(h0)}"]
-    if not lines:
-        lines = [rf"h_{{0}} = {_tex(h0)}\quad (t_{{0}} = {t0})"]
-    return {"title": _("First step"), "lines": lines}
+    tu = _tex_unit(example, 0)
+    mark = rf"\quad\leftarrow\ \text{{{_('active')}}}"
+    d = _tex(data["d"]) if "d" in data else ""
+
+    def show(key: str, formula: str) -> str:
+        """The active term is boxed and flagged."""
+        return rf"\boxed{{{formula}}}{mark}" if key == active else formula
+
+    lines: list[str] = []
+    order: list[str] = []
+    if problem.family == "scalar":
+        method = problem.method
+        lines.append(r"R_{0} = \{(t, x) : |t - t_{0}| \le a,\ |x - x_{0}| \le b\}")
+        if method in ("picard", "pi", "taylor"):
+            rate = (f"{_unit_suffix(example, 1).strip()}/{_unit_suffix(example, 0).strip()}"
+                    if _unit_suffix(example, 0) and _unit_suffix(example, 1) else "")
+            lines.append(rf"M_{{1}} = \max_{{R_{{0}}}} |f| = {_tex(info['M1'])}" + (rf"\ 	ext{{{rate}}}" if rate else ""))
+        if method == "error":
+            lines.append(rf"M_{{2}} = \max_{{R_{{0}}}} |f_{{t}} + f_{{x}} f| = {_tex(info['M2'])}")
+        if method == "taylor":
+            lines.append(rf"M_{{k+1}} = \max_{{R_{{0}}}} |x^{{(k+1)}}| = {_tex(info['Mk1'])}\quad (k = {info['k']})")
+        if "a" in terms:
+            lines.append(show("a", rf"a = {_tex(terms['a'])}{tu}"))
+            order.append("a")
+        if "b" in terms:
+            radius = _tex(info.get("radius", data["b"]))
+            lines.append(show("b", rf"\frac{{b}}{{M_{{1}}}} = \frac{{{radius}}}{{{_tex(info['M1'])}}} = {_tex(terms['b'])}{tu}"))
+            order.append("b")
+        if "delta" in terms:
+            if method == "error":
+                lines.append(show("delta", rf"\sqrt{{\frac{{2\delta_{{L}}}}{{M_{{2}}}}}} = "
+                                           rf"\sqrt{{\frac{{2\cdot {d}}}{{{_tex(info['M2'])}}}}} = {_tex(terms['delta'])}{tu}"))
+            else:
+                k = info["k"]
+                lines.append(show("delta", rf"\left(\frac{{(k+1)!\,\delta_{{L}}}}{{M_{{k+1}}}}\right)^{{1/(k+1)}} = "
+                                           rf"\left(\frac{{{math.factorial(k + 1)}\cdot {d}}}{{{_tex(info['Mk1'])}}}\right)^{{1/{k + 1}}}"
+                                           rf" = {_tex(terms['delta'])}{tu}"))
+            order.append("delta")
+    else:
+        n = info["n"]
+        lines.append(rf"\alpha = \max_{{j,k}} |a_{{jk}}| = {_tex(info['alpha'])},\quad "
+                     rf"\beta = \max_{{j}} \left(b + |x_{{j}}(t_{{0}})|\right) = {_tex(info['beta'])}")
+        if problem.family == "linear":
+            formula = rf"\frac{{1}}{{\alpha N^{{5/4}}}}\sqrt{{\frac{{2\delta_{{L}}}}{{\beta}}}} = {_tex(terms['delta'])}{tu}"
+        else:
+            lines.append(rf"\gamma = {_tex(info['gamma'])},\quad \eta = {_tex(info['eta'])},\quad "
+                         rf"N^{{2}}\beta\alpha^{{2}} + N\alpha\gamma + \eta = {_tex(info['denominator'])}\quad (N = {n})")
+            formula = (rf"\frac{{1}}{{N^{{1/4}}}}\sqrt{{\frac{{2\delta_{{L}}}}{{N^{{2}}\beta\alpha^{{2}} + N\alpha\gamma + \eta}}}}"
+                       rf" = {_tex(terms['delta'])}{tu}")
+        lines.append(show("delta", formula))
+        order.append("delta")
+    if "T" in terms:
+        lines.append(show("T", rf"T - t_{{0}} = {_tex(terms['T'])}{tu}"))
+        order.append("T")
+    names = {"a": "a", "b": r"\frac{b}{M_{1}}", "delta": r"h_{\delta}", "T": r"T - t_{0}"}
+    if len(order) > 1:
+        lines.append(r"h_{0} = \min\left\{" + ",\ ".join(names[k] for k in order) + r"\right\}" + rf" = {_tex(h0)}{tu}")
+    else:
+        lines.append(rf"h_{{0}} = {_tex(h0)}{tu}")
+    return {"title": _("First step"), "lines": lines, "active": active,
+            "terms": [{"key": k, "value": terms[k], "active": k == active} for k in order], "h0": h0}
 
 
 def report_data(problem: Problem, data: dict, example: dict | None = None, result=None) -> dict:
@@ -318,6 +431,8 @@ def report_data(problem: Problem, data: dict, example: dict | None = None, resul
     interval = rf"t \in [{t0},\, {t_end}]"
     if problem.family == "scalar":
         latex = rf"x'(t) = {sp.latex(data['f'])}"
+        if example and example.get("model_equation"):  # the model's own form, and under it the same with the numbers
+            latex = (r"\begin{aligned}" + example["model_equation"] + r" \\ &= " + sp.latex(data["f"]) + r"\end{aligned}")
         conditions = rf"x({t0}) = {_tex(data['x0'])},\quad {interval}"
     else:
         n = problem.n
@@ -330,9 +445,10 @@ def report_data(problem: Problem, data: dict, example: dict | None = None, resul
             phi = _pmatrix([[sp.latex(data[f"fi{i}"])] for i in range(n)])
             latex = rf"X' = A\,X + \varphi(t, X),\quad A = {A},\quad \varphi = {phi},\quad X = {names}"
         conditions = rf"X({t0}) = {X0},\quad {interval}"
-    params = [["a", _tex(data["a"])], ["b", _tex(data["b"])], ["h^{*}", _tex(data["hp"])]]
+    tu, xu = _tex_unit(example, 0), _latex_unit(_x_unit(problem, example))
+    params = [["a", _tex(data["a"]) + tu], ["b", _tex(data["b"]) + xu], ["h^{*}", _tex(data["hp"]) + tu]]
     if problem.family != "scalar" or problem.method in ("error", "taylor"):
-        params.append([r"\delta_{L}", _tex(data["d"])])
+        params.append([r"\delta_{L}", _tex(data["d"]) + xu])
     if problem.method == "taylor":
         params.append(["k", str(data["k"])])
     report = {"problem": latex, "conditions": conditions, "params": params,
@@ -342,31 +458,34 @@ def report_data(problem: Problem, data: dict, example: dict | None = None, resul
         if result is not None and result.rows:
             report["interpretation"] = interpretation(problem, example, result)
     if result is not None and result.rows:
-        report["first_step"] = first_step_box(problem, data, result)
+        report["first_step"] = first_step_box(problem, data, result, example)
     return report
 
 
-def summary(problem: Problem, result, data: dict, elapsed: float) -> list[dict]:
-    """Key figures shown above the charts."""
+def summary(problem: Problem, result, data: dict, elapsed: float, example: dict | None = None) -> list[dict]:
+    """Key figures shown above the charts; for a ready-made example in its own language: the units, and
+    ``Final temperature`` instead of ``Final value x``."""
+    tu, xu = _unit_suffix(example, 0).strip(), _x_unit(problem, example)
     t_end_target = data["t0"] + data["a"]
     items = [
         {"label": _("Steps"), "value": str(len(result.h))},
-        {"label": _("Reached t"), "value": f"{_fmt(result.t[-1])} / {_fmt(t_end_target)}"},
+        {"label": _("Reached t"), "value": _with_unit(f"{_fmt(result.t[-1])} / {_fmt(t_end_target)}", tu)},
     ]
     if result.h:
         items += [
-            {"label": _("Smallest step"), "value": _fmt(min(result.h))},
-            {"label": _("Largest step"), "value": _fmt(max(result.h))},
+            {"label": _("Smallest step"), "value": _with_unit(_fmt(min(result.h)), tu)},
+            {"label": _("Largest step"), "value": _with_unit(_fmt(max(result.h)), tu)},
         ]
     if problem.family == "scalar":
-        items.append({"label": _("Final value x"), "value": _fmt(result.x[-1])})
+        label = (example or {}).get("final_label") or _("Final value x")
+        items.append({"label": label, "value": _with_unit(_fmt(result.x[-1]), xu)})
         if result.bound:
-            items.append({"label": _("Largest local error bound"), "value": _fmt(max(result.bound))})
+            items.append({"label": _("Largest local error bound"), "value": _with_unit(_fmt(max(result.bound)), xu)})
     else:
         final = ", ".join(_fmt(c[-1]) for c in result.comps)
-        items.append({"label": _("Final value X"), "value": f"({final})"})
+        items.append({"label": _("Final value X"), "value": _with_unit(f"({final})", xu)})
         if result.local_error:
-            items.append({"label": _("Largest local error"), "value": _fmt(max(result.local_error))})
+            items.append({"label": _("Largest local error"), "value": _with_unit(_fmt(max(result.local_error)), xu)})
     items.append({"label": _("Computation time"), "value": f"{elapsed * 1000:.0f} ms"})
     return items
 
@@ -470,24 +589,26 @@ def _stop_notice(problem: Problem, result) -> str | None:
 
 
 def result_payload(problem: Problem, result, data: dict, elapsed: float, meanings: list[str] | None = None,
-                   exact: tuple | None = None, exact_fn=None) -> dict:
+                   exact: tuple | None = None, exact_fn=None, example: dict | None = None) -> dict:
     """Everything the page needs to show a result, as JSON-ready data."""
     keys = [key for key, _plain, _latex in problem.columns]
     delta = data.get("d")
     if problem.family == "scalar":
         gerr = step_global_errors(exact_fn, result.t, [result.x])
-        chart_list = charts.scalar_charts(result, exact, gerr, delta)
+        chart_list = charts.scalar_charts(result, exact, gerr, delta, name=_method_name(problem, data, in_sentence=True),
+                                          limits=getattr(result, "limits", None))
     else:
         gerr = step_global_errors(exact_fn, result.t, result.comps)
         chart_list = charts.system_charts(result, with_local_error=problem.family == "linear", meanings=meanings,
-                                          exact=exact, global_error=gerr, delta=delta)
+                                          exact=exact, global_error=gerr, delta=delta, limits=getattr(result, "limits", None))
+    chart_list = with_units(chart_list, problem, example)
     notice = _stop_notice(problem, result)
     table = table_rows(problem, result)
     extra_columns, extra_values = exact_table_columns(problem, table, exact_fn)
     return {
         "ok": True,
         "notice": notice,
-        "summary": summary(problem, result, data, elapsed),
+        "summary": summary(problem, result, data, elapsed, example),
         "columns": table_columns(problem, meanings) + extra_columns,
         "rows": [[row.get(key) for key in keys] + extra_values[i] if extra_values else [row.get(key) for key in keys]
                  for i, row in enumerate(table)],
@@ -607,9 +728,10 @@ def _loc3(value: float) -> str:
     return format(value, ".3g").replace(".", get_format("DECIMAL_SEPARATOR"))
 
 
-def exact_sentence(strategy_error: float, user_error: float | None) -> str:
+def exact_sentence(strategy_error: float, user_error: float | None, unit: str = "") -> str:
     """The lesson's sentence on the final error against the exact solution (and that a local guarantee is not a global one)."""
-    values = {"strategy": _loc3(strategy_error), "user": _loc3(user_error) if user_error is not None else ""}
+    values = {"strategy": _with_unit(_loc3(strategy_error), unit),
+              "user": _with_unit(_loc3(user_error), unit) if user_error is not None else ""}
     if user_error is None:
         return _("Final error against the exact solution: strategy %(strategy)s. The local error guarantee does not mean "
                  "the final error is below δ_L too.") % values
@@ -800,6 +922,45 @@ def strategy_ratios(problem: Problem, data: dict, result) -> list[float]:
         _point, vectorised = _system_functions(problem, data)
         errors = numerics.realised_local_errors_system(vectorised, result.t, np.array(result.comps, dtype=float))
     return [float(v) / delta for v in errors]
+
+
+def limit_sentence(limits: list[str] | None) -> str | None:
+    """One sentence on which term of the formula limited the steps: ``The first 6 steps were limited by b, then the
+    next 11 steps by δ_L; the last step was shortened to reach T.`` (#9)."""
+    if not limits:
+        return None
+    names = active_terms.LABELS
+    body = list(limits)
+    cut = bool(body) and body[-1] == "T"
+    if cut:
+        body.pop()
+    runs: list[list] = []
+    for key in body:
+        if runs and runs[-1][0] == key:
+            runs[-1][1] += 1
+        else:
+            runs.append([key, 1])
+    parts: list[str] = []
+    if len(runs) > 4:  # it changes too often to tell in order: the counts
+        counts = {key: body.count(key) for key in active_terms.LABELS if body.count(key)}
+        parts.append(_("The steps were limited by: %(counts)s") % {"counts": ", ".join(f"{names[k]} ({v})" for k, v in counts.items())})
+    elif len(runs) == 1:
+        key, n = runs[0]
+        parts.append(ngettext("The step was limited by %(term)s", "All %(n)d steps were limited by %(term)s", n)
+                     % {"n": n, "term": names[key]})
+    else:
+        for i, (key, n) in enumerate(runs):
+            values = {"n": n, "term": names[key]}
+            if i == 0:
+                parts.append((_("The first step was limited by %(term)s") if n == 1 else
+                              _("The first %(n)d steps were limited by %(term)s")) % values)
+            else:
+                parts.append(ngettext("the next %(n)d step by %(term)s", "the next %(n)d steps by %(term)s", n) % values)
+    text = ", ".join(parts)
+    if cut:
+        tail = _("the last step was shortened to reach T")
+        text = f"{text}; {tail}" if parts else tail[0].upper() + tail[1:]
+    return text + "."
 
 
 def lesson_sentences(problem: Problem, data: dict, result, ratio: list[float] | None) -> list[str]:
@@ -1007,7 +1168,7 @@ def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
     elapsed = time.perf_counter() - start
     exact_fn, exact_box, found = exact_for(problem, data, exact) if result.rows else (None, None, None)
     payload = result_payload(problem, result, data, elapsed, meanings, exact_curve(exact_fn, data["t0"], result.t[-1]),
-                             exact_fn)
+                             exact_fn, example)
     compare = bool(data.get("cmp")) and supports_comparison(problem) and bool(result.rows)
     payload["python"] = python_code(problem, data, legacy=legacy, compare=compare)
     payload["report"] = report_data(problem, data, example, result)
@@ -1015,16 +1176,21 @@ def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
     if compare:
         if problem.family == "scalar":
             payload["charts"], payload["comparison"] = comparison(problem, result, data, elapsed, exact_fn)
+            payload["charts"] = with_units(payload["charts"], problem, example)
         else:
             payload["charts"], payload["comparison"] = system_comparison(problem, result, data, elapsed, meanings, exact_fn)
+            payload["charts"] = with_units(payload["charts"], problem, example)
         inputs = payload["comparison"].pop("lesson_inputs")
         ratio, extra, user_error = inputs["ratio"], inputs["sentences"], inputs["user_error"]
     elif result.rows and supports_comparison(problem):
         ratio = strategy_ratios(problem, data, result)
     lesson = lesson_sentences(problem, data, result, ratio) + extra if result.rows else []
+    limits = limit_sentence(getattr(result, "limits", None))
+    if limits:
+        lesson.append(limits)
     if exact_fn is not None and supports_comparison(problem):  # only a strategy with δ_L has a local guarantee to set against it
         final = [result.x[-1]] if problem.family == "scalar" else [c[-1] for c in result.comps]
-        lesson.append(exact_sentence(_final_error(exact_fn, result.t[-1], final), user_error))
+        lesson.append(exact_sentence(_final_error(exact_fn, result.t[-1], final), user_error, _x_unit(problem, example)))
     payload["lesson"] = lesson
     payload["exact_box"] = exact_box
     if exact_fn is None and result.rows and not (found and found.reason == "busy"):

@@ -96,13 +96,16 @@ class Problem:
             cols = base + [("xi", "x_i", "x_{i}")]
             if self.method == "taylor":  # bound of the local error: M_{k+1} h_i^{k+1} / (k+1)!
                 cols.append(("Bi", "B_i", "B_{i}"))
-            return cols
+            return cols + [LIMIT_COLUMN]
         cols = base + [("Xti", "||X(t_i)||", r"\|X(t_{i})\|")]
         if self.family == "linear":
             cols.append(("LEi", "||LE_i||", r"\|LE_{i}\|"))
         for j in range(1, self.n + 1):
             cols.append((f"x{j}ti", f"x{j}(t_i)", rf"x_{{{j}}}(t_{{i}})"))
-        return cols
+        return cols + [LIMIT_COLUMN]
+
+
+LIMIT_COLUMN = ("lim", "active term", r"\text{active}")  # which term of the step formula limited the step (#9)
 
 
 def _build() -> list[Problem]:

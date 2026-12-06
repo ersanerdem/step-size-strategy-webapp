@@ -50,8 +50,8 @@ SCALAR = [
         "id": "cooling",
         "exact": "20+70*exp(-0.3*t)",
         "title": _("Newton's law of cooling"),
-        "description": _("A 90 °C object in a 20 °C room: x' = −0.3 (x − 20)."),
-        "values": {"f": "-0.3*(x-20)", "t0": "0", "x0": "90", "a": "15", "b": "10", "hp": "0.00001", "d": "0.01"},
+        "description": _("A 90 °C object in a 20 °C room: x' = −k_c (x − T_a) with k_c = 0.3 1/min, T_a = 20 °C."),
+        "values": {"f": "0.3*(20 - x)", "t0": "0", "x0": "90", "a": "15", "b": "10", "hp": "0.00001", "d": "0.01"},
     },
     {
         "id": "decay",
@@ -217,39 +217,41 @@ STORIES = {
         "variables": [_v("t", _("independent variable"), _NONE), _v("x", _("unknown function (state)"), _NONE)],
         "ic_meaning": _("x(0) = 1: the state starts at 1."),
         "param_meaning": _pm(_("the solution is sought on [0, 1]"),
-                             _("the exact solution reaches 2e − 2 ≈ 3.44, so b = 1 is only a search band; the strategy "
-                               "uses it to bound the derivatives"),
+                             _("x may change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.001 (dimensionless)")),
     },
     "logistic": {
+        "final_label": _("Final population"),
         "story": _("Logistic growth: a population grows fast while resources are plentiful and levels off at the "
                    "carrying capacity. x is the population as a fraction of that capacity."),
         "variables": [_v("t", _("time"), _("time unit")), _v("x", _("population / carrying capacity"), _NONE)],
         "ic_meaning": _("x(0) = 0.1: the population starts at 10 % of the carrying capacity."),
         "param_meaning": _pm(_("the first 8 time units of growth"),
-                             _("x stays between 0.1 and 1, so a band of ±1 around x₀ contains the whole solution"),
+                             _("The population fraction may change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.001, i.e. 0.1 % of the carrying capacity")),
     },
     "cooling": {
+        "final_label": _("Final temperature"),
+        "model_equation": r"x'(t) = -k_{c}\,(x - T_{a})",
         "story": _("Newton's law of cooling: a body loses heat at a rate proportional to its temperature difference "
                    "from the room. x is the body's temperature; 0.3 per minute is the cooling coefficient."),
         "variables": [_v("t", _("time"), _("min")), _v("x", _("temperature of the body"), _("°C")),
-                      _v("20", _("room temperature"), _("°C")), _v("0.3", _("cooling coefficient"), _("1/min"))],
+                      _v("T_a = 20", _("room temperature"), _("°C")), _v("k_c = 0.3", _("cooling coefficient"), _("1/min"))],
         "ic_meaning": _("x(0) = 90: the body is at 90 °C at the start."),
         "param_meaning": _pm(_("the first 15 minutes of cooling"),
-                             _("the temperature falls from 90 °C to about 20.5 °C, a drop of 70 °C; b = 10 °C is a "
-                               "search band, the solution leaves it"),
+                             _("The temperature may change by at most %(b)s °C in one step."),
                              _("each step may add an error of at most 0.01 °C")),
     },
     "decay": {
+        "final_label": _("Final amount"),
+        "model_equation": r"x'(t) = -\lambda\,x",
         "story": _("Radioactive decay: the number of undecayed nuclei falls at a rate proportional to the number "
                    "present. x is the amount left; 0.5 per time unit is the decay constant."),
         "variables": [_v("t", _("time"), _("time unit")), _v("x", _("amount of the substance left"), _("units")),
-                      _v("0.5", _("decay constant"), _("1/time unit"))],
+                      _v("λ = 0.5", _("decay constant"), _("1/time unit"))],
         "ic_meaning": _("x(0) = 100: there are 100 units at the start."),
         "param_meaning": _pm(_("the first 10 time units (about 7 half-lives)"),
-                             _("the amount falls from 100 to 0.7, a drop of about 99; b = 10 is a search band, the "
-                               "solution leaves it"),
+                             _("The amount may change by at most %(b)s units in one step."),
                              _("each step may add an error of at most 0.01 units")),
     },
     "riccati": {
@@ -258,17 +260,18 @@ STORIES = {
         "variables": [_v("t", _("independent variable"), _NONE), _v("x", _("unknown function (state)"), _NONE)],
         "ic_meaning": _("x(0) = 0: the state starts at zero."),
         "param_meaning": _pm(_("the solution is sought on [0, 1]"),
-                             _("x stays below 0.4 on [0, 1], so b = 1 contains the solution"),
+                             _("x may change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.001 (dimensionless)")),
     },
     "rc": {
+        "final_label": _("Final voltage"),
         "story": _("An RC circuit driven by a sinusoidal source cos t (Kirchhoff's voltage law). x is the voltage "
                    "across the capacitor; the time constant RC is 1 s."),
         "variables": [_v("t", _("time"), _T_S), _v("x", _("capacitor voltage"), _("V")),
-                      _v("RC", _("time constant"), _T_S), _v("cos t", _("source voltage"), _("V"))],
+                      _v("RC = 1", _("time constant"), _T_S), _v("cos t", _("source voltage"), _("V"))],
         "ic_meaning": _("x(0) = 0: the capacitor is empty at t = 0."),
         "param_meaning": _pm(_("the first 10 seconds of the circuit's operation"),
-                             _("the voltage stays within about ±0.71 V, so |x − x₀| ≤ 1 V contains the solution"),
+                             _("The capacitor voltage may change by at most %(b)s V in one step."),
                              _("each step may add an error of at most 1 mV")),
     },
     "oscillator": {
@@ -278,7 +281,7 @@ STORIES = {
                       _v("x₂ = u′", _("velocity"), _("m/s"))],
         "ic_meaning": _("Position 1, velocity 0: the mass is pulled 1 m aside and released."),
         "param_meaning": _pm(_("one full period (2π ≈ 6.28 s)"),
-                             _("the position stays within ±1 m, so a band of 1 around the start holds the motion"),
+                             _("The position (m) and the velocity (m/s) may each change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.001 m (norm of the state)")),
     },
     "spring": {
@@ -288,7 +291,7 @@ STORIES = {
                       _v("x₂ = u′", _("velocity"), _("m/s"))],
         "ic_meaning": _("Displacement 1 m, velocity 0: the spring is stretched 1 m and released."),
         "param_meaning": _pm(_("the first 10 seconds of the motion"),
-                             _("the displacement stays within ±1 m; the velocity reaches about 1.7 m/s, beyond a band of 1"),
+                             _("The displacement (m) and the velocity (m/s) may each change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.005 (norm of the state)")),
     },
     "rlc": {
@@ -298,7 +301,7 @@ STORIES = {
                       _v("x₂ = i", _("current"), _("A"))],
         "ic_meaning": _("q = 1, i = 0: the capacitor is charged and no current flows at t = 0."),
         "param_meaning": _pm(_("the first 5 seconds after the circuit is closed"),
-                             _("the charge stays within ±1 C; the current reaches about −2.1 A, beyond a band of 1"),
+                             _("The charge (C) and the current (A) may each change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.01 (norm of the state)")),
     },
     "chain": {
@@ -308,7 +311,7 @@ STORIES = {
                       _v("x₂", _("amount of B"), _("units")), _v("x₃", _("amount of C"), _("units"))],
         "ic_meaning": _("Only A is present (1 unit); B and C have not formed yet."),
         "param_meaning": _pm(_("the first 10 time units, until almost everything has become C"),
-                             _("every amount stays between 0 and 1, so a band of 1 holds them"),
+                             _("Each amount may change by at most %(b)s units in one step."),
                              _("each step may add an error of at most 0.001 units")),
     },
     "third": {
@@ -318,7 +321,7 @@ STORIES = {
                       _v("x₂ = u′", _("first derivative"), _NONE), _v("x₃ = u″", _("second derivative"), _NONE)],
         "ic_meaning": _("u = 1, u′ = 0, u″ = 0 at t = 0."),
         "param_meaning": _pm(_("the solution is sought on [0, 5]"),
-                             _("u and its derivatives stay within about ±1, so a band of 1 holds them"),
+                             _("u, u′ and u″ may each change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.005 (norm of the state)")),
     },
     "twomass": {
@@ -328,7 +331,7 @@ STORIES = {
                       _v("x₃, x₄", _("velocities of the masses"), _("m/s"))],
         "ic_meaning": _("Mass 1 is displaced by 1 m, mass 2 is at rest in place; both start at zero velocity."),
         "param_meaning": _pm(_("the first 10 seconds of the motion"),
-                             _("the displacements stay within ±1 m, so a band of 1 holds them"),
+                             _("Each position (m) and velocity (m/s) may change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.005 (norm of the state)")),
     },
     "pendulum": {
@@ -338,7 +341,7 @@ STORIES = {
                       _v("x₂ = θ′", _("angular velocity"), _("rad/s"))],
         "ic_meaning": _("θ = 1 rad, θ′ = 0: the pendulum is released from rest at about 57°."),
         "param_meaning": _pm(_("the first 10 seconds of the swing"),
-                             _("the angle stays within ±1 rad and the angular velocity within about ±0.8 rad/s"),
+                             _("The angle (rad) and the angular velocity (rad/s) may each change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.001 (norm of the state)")),
     },
     "lotka": {
@@ -348,8 +351,7 @@ STORIES = {
                       _v("x₂ = y", _("predator population"), _("units"))],
         "ic_meaning": _("2 prey and 1 predator at the start."),
         "param_meaning": _pm(_("the first 5 time units of the populations' cycle"),
-                             _("the prey rise to about 4.3 and the predators to 3.5; b = 1 is a search band, "
-                               "the solution leaves it"),
+                             _("Each population may change by at most %(b)s units in one step."),
                              _("each step may add an error of at most 0.01 (norm of the state)")),
     },
     "vanderpol": {
@@ -359,7 +361,7 @@ STORIES = {
                       _v("x₂ = u′", _("its rate of change"), _("V/s"))],
         "ic_meaning": _("u = 1, u′ = 0 at t = 0."),
         "param_meaning": _pm(_("the first 3 seconds, before the limit cycle is reached"),
-                             _("u stays within about ±2 and u′ within about ±2.1; b = 1 is only a search band"),
+                             _("u and u′ may each change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.01 (norm of the state)")),
     },
     "sir": {
@@ -369,7 +371,7 @@ STORIES = {
                       _v("x₂ = y", _("infected fraction"), _NONE), _v("x₃ = z", _("recovered fraction"), _NONE)],
         "ic_meaning": _("99 % susceptible, 1 % infected, nobody recovered: the epidemic has just started."),
         "param_meaning": _pm(_("the first 40 days of the epidemic"),
-                             _("all fractions are between 0 and 1, so a band of 1 holds the whole solution"),
+                             _("Each fraction may change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.01, i.e. 1 % of the population")),
     },
     "seir": {
@@ -380,7 +382,7 @@ STORIES = {
                       _v("x₄ = w", _("recovered fraction"), _NONE)],
         "ic_meaning": _("99 % susceptible, none exposed, 1 % infected, nobody recovered."),
         "param_meaning": _pm(_("the first 40 days of the epidemic"),
-                             _("all fractions are between 0 and 1, so a band of 1 holds the whole solution"),
+                             _("Each fraction may change by at most %(b)s in one step."),
                              _("each step may add an error of at most 0.01, i.e. 1 % of the population")),
     },
 }
@@ -445,7 +447,7 @@ def presets_json(problem: Problem) -> list[dict]:
          "components": [str(c) for c in p.get("components", [])], "exact": p.get("exact"),
          "story": str(p["story"]),
          "variables": [{"symbol": symbol, "meaning": str(meaning), "unit": str(unit)} for symbol, meaning, unit in p["variables"]],
-         "ic_meaning": str(p["ic_meaning"]),
+         "ic_meaning": str(p["ic_meaning"]), "model_equation": p.get("model_equation", ""), "final_label": str(p.get("final_label", "")),
          "param_meaning": {key: str(text) for key, text in p["param_meaning"].items()}}
         for p in presets_for(problem)
     ]
