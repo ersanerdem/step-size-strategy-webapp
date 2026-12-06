@@ -507,3 +507,13 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .chart-block { break-inside: avoid; }
   .report-view .chart-image, .chart-image { width: 100% !important; max-width: none !important; }
 }
+
+/* Report (#8): the variables table, the parameter table and the first-step box; colours are the ones already used above. */
+.report-table { font-size: 0.8rem; margin-bottom: 0.4rem; }
+.report-table th { font-weight: 600; white-space: nowrap; }
+.report-table td, .report-table th { padding: 0.15rem 0.4rem; vertical-align: top; }
+.report-table.no-model-col .report-model-col { display: none; }
+.report-first-step { border: 1px solid var(--bs-border-color); border-left: 4px solid #B84A00; padding: 0.3rem 0.8rem; break-inside: avoid; }
+.report-first-step mjx-container[display="true"] { margin: 0.25rem 0 !important; overflow-x: auto; }
+.report-interpretation { font-weight: 500; }
+@media print { .report-table, .report-first-step { break-inside: avoid; overflow: visible; } }

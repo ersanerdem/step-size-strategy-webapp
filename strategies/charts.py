@@ -69,7 +69,7 @@ def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: s
         "yaxis": {"title": ytitle, "type": "log" if log_y else "linear"},
     }
     if hline:
-        chart["hline"] = hline  # a horizontal reference line with a legend entry, e.g. y = 1 for δ
+        chart["hline"] = hline  # a horizontal reference line with a legend entry, e.g. y = 1 for δ_L
     if note:
         chart["note"] = note  # a sentence under the chart
     return chart
@@ -80,7 +80,7 @@ def _delta_line(delta: float | None) -> dict | None:
 
 
 def global_error_note() -> str:
-    return _("The strategy bounds the local error by δ; the global error can accumulate.")
+    return _("The strategy bounds the local error by δ_L; the global error can accumulate.")
 
 
 def exact_curve_traces(exact: tuple, delta: float | None = None, *, component: int = 0) -> list[dict]:
@@ -200,8 +200,8 @@ def _step_line(run: dict) -> dict:
 
 
 def _exceeding_points(runs: list[dict]) -> dict | None:
-    """The steps whose realised local error is above δ, of all runs, as red markers (``flag``: the page
-    draws them red whatever the series); ``None`` when no step is above δ."""
+    """The steps whose realised local error is above δ_L, of all runs, as red markers (``flag``: the page
+    draws them red whatever the series); ``None`` when no step is above δ_L."""
     x, y, names = [], [], []
     for run in runs:
         for t, v in zip(run["t"][:-1], run["ratio"]):
@@ -211,8 +211,8 @@ def _exceeding_points(runs: list[dict]) -> dict | None:
                 names.append(run["name"])
     if not x:
         return None
-    trace = _line(x, y, _("Local error above δ"), mode="markers")
-    trace.update({"flag": "exceed", "text": names, "hovertemplate": "%{text}<br>t = %{x}<br>‖LE‖ / δ = %{y:.4g}<extra></extra>"})
+    trace = _line(x, y, _("Local error above δ_L"), mode="markers")
+    trace.update({"flag": "exceed", "text": names, "hovertemplate": "%{text}<br>t = %{x}<br>‖LE‖ / δ_L = %{y:.4g}<extra></extra>"})
     trace.pop("series")
     return trace
 
@@ -228,13 +228,13 @@ def _ratio_chart(runs: list[dict]) -> dict:
     above = _exceeding_points(runs)
     if above:
         ratios.append(above)
-    return _chart("localerror", _("Realised local error / δ"), ratios, "tᵢ", "‖LEᵢ‖ / δ", log_y=positive,
+    return _chart("localerror", _("Realised local error / δ_L"), ratios, "tᵢ", "‖LEᵢ‖ / δ_L", log_y=positive,
                   hline={"y": 1, "label": palette.PALETTE["delta"]["label"]})
 
 
 def global_error_chart(runs: list[dict], *, system: bool = False, delta: float | None = None) -> dict:
     """The global error at the step points, ``|xᵢ − x(tᵢ)|`` (the maximum norm for a system), of every run in its
-    own colour and line style, on a log axis, with δ as a dashed horizontal line. ``runs``: dicts with name, t, slot
+    own colour and line style, on a log axis, with δ_L as a dashed horizontal line. ``runs``: dicts with name, t, slot
     (or ``series``) and ``gerr``: one value per step, at ``t₁ … tₙ`` (the last values of ``t``). An exact value (0)
     cannot be shown on a log axis and is left out."""
     traces, positive = [], False
@@ -289,7 +289,7 @@ def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None
 
 def comparison_charts(runs: list[dict], exact: tuple | None = None, delta: float | None = None) -> list[dict]:
     """A strategy next to the fixed-step runs, RK45 and DOP853. ``runs``: dicts with name, t, x, h, slot and
-    ratio (realised local error / δ of every step); the strategy comes first. The solution is drawn
+    ratio (realised local error / δ_L of every step); the strategy comes first. The solution is drawn
     for all runs: RK45 and DOP853 as continuous curves with their step points marked."""
     solution = []
     for r in runs:

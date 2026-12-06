@@ -95,7 +95,7 @@ def examples_notebook() -> dict:
                 "Sitedeki ([stepsizestrategies.pythonanywhere.com](https://stepsizestrategies.pythonanywhere.com)) "
                 "her hazır örneğin \"Python kodu\" kutusu, her strateji için burada bir hücre olarak durur. "
                 "Hücreler sitedeki kodla birebir aynıdır; çalıştırınca sitedeki sayıları verir.\n\n"
-                "Hata sınırı δ olan stratejilerin hücrelerinde, stratejinin altında aynı yöntemin sabit adımlı "
+                "Hata sınırı δ_L olan stratejilerin hücrelerinde, stratejinin altında aynı yöntemin sabit adımlı "
                 "karşılaştırması da bulunur: stratejinin en küçük adımıyla (aynı garanti) ve strateji kadar adımla "
                 "(`sss.baselines`, paket 0.2.1 ve sonrası).\n\n"
                 "Bir hücrenin altındaki `sol.plot()` çizimi çözümü ve adım uzunluklarını gösterir. "

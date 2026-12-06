@@ -163,7 +163,7 @@
       surface: PALETTE.surface[theme],
       grid: report.grid || grid,
       gridWidth: (CHART.grid || {}).width || 1,
-      alert: PALETTE.alert[theme] /* steps whose local error is above δ */
+      alert: PALETTE.alert[theme] /* steps whose local error is above δ_L */
     };
   }
 
@@ -179,11 +179,11 @@
   }
   var MAX_MARKED_POINTS = 50; /* a series with more points than this is a thin line, without markers */
 
-  /* the δ reference line: thin, dashed, in the palette's grey; it has its own entry ("δ") in the legend */
+  /* the δ_L reference line: thin, dashed, in the palette's grey; it has its own entry ("δ_L") in the legend */
   function deltaStyle(light) {
     var d = PALETTE.delta || {};
     var dark = !light && document.documentElement.getAttribute("data-bs-theme") === "dark";
-    return { color: dark ? d.dark : d.light, dash: d.dash || "dash", width: d.width || 2, label: d.label || "δ" };
+    return { color: dark ? d.dark : d.light, dash: d.dash || "dash", width: d.width || 2, label: d.label || "δ_L" };
   }
 
   function styledTraces(chart, light) {
@@ -197,7 +197,7 @@
         copy.line = { color: seriesColor(trace.series, light), width: 4 };
         return copy;
       }
-      if (trace.flag === "exceed") { /* the steps above δ: red crosses, however many there are */
+      if (trace.flag === "exceed") { /* the steps above δ_L: red crosses, however many there are */
         copy.mode = "markers";
         copy.marker = { color: c.alert, size: 5, symbol: "x", line: { color: c.alert, width: 1.5 } };
         return copy;
@@ -230,7 +230,7 @@
      Every row needs LEGEND_ROW px more below the plot. */
   var LEGEND_ROW = 22;
 
-  /* the traces that have an entry in the legend (the step points of a curve share the curve's; δ has its own) */
+  /* the traces that have an entry in the legend (the step points of a curve share the curve's; δ_L has its own) */
   function legendTraces(chart) {
     var list = (chart.traces || []).filter(function (trace) { return trace.showlegend !== false; });
     if (chart.hline) { list.push({ name: chart.hline.label }); }
@@ -300,7 +300,7 @@
         var decades = isFinite(low) ? Math.log10(high) - Math.log10(low) : 0;
         layout.yaxis.dtick = decades > 8 ? 4 : decades > 4 ? 2 : 1; /* 10⁻¹⁶, 10⁻¹², 10⁻⁸, 10⁻⁴, 1 */
         if (chart.hline) {
-          /* the local error / δ chart spans many decades: a label every 4 (1, 10⁻⁴, 10⁻⁸ …), and the range always
+          /* the local error / δ_L chart spans many decades: a label every 4 (1, 10⁻⁴, 10⁻⁸ …), and the range always
              holds the line at 1 (a shape does not widen the axis by itself) */
           if (decades >= 6) { layout.yaxis.dtick = 4; layout.yaxis.tick0 = 0; }
           layout.yaxis.range = [Math.floor(Math.log10(low) - 0.3), Math.ceil(Math.log10(high) + 0.3)];
@@ -682,17 +682,84 @@
     els.reportParams.textContent = report.params.map(function (p) {
       return "\\(" + p[0] + " = " + p[1] + "\\)";
     }).join(",  ");
-    typeset([els.reportProblem, els.reportParams]);
+    renderParamTable(report.param_table || []);
+    renderFirstStep(report.first_step);
+    var reading = document.getElementById("report-interpretation");
+    if (reading) {
+      reading.textContent = report.interpretation || "";
+      reading.classList.toggle("d-none", !report.interpretation);
+    }
+    typeset([els.reportProblem, els.reportParams, document.getElementById("report-param-table"),
+             document.getElementById("report-first-step")]);
     renderReportSteps();
   }
 
-  /* The ready-made example the result belongs to (only when its values were not changed). */
+  /* The parameter table of the report: Symbol | Value | Meaning | In this model (the last column only for a ready-made example). */
+  function renderParamTable(rows) {
+    var table = document.getElementById("report-param-table");
+    if (!table) { return; }
+    var withModel = rows.some(function (row) { return row.model; });
+    table.classList.toggle("no-model-col", !withModel);
+    var body = table.querySelector("tbody");
+    body.textContent = "";
+    rows.forEach(function (row) {
+      var tr = document.createElement("tr");
+      [["\\(" + row.symbol + "\\)", false], ["\\(" + row.value + "\\)", false], [row.meaning, true], [row.model, true]].forEach(function (cell, i) {
+        var td = document.createElement("td");
+        td.textContent = cell[0];
+        if (i === 3) { td.className = "report-model-col"; }
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
+
+  /* The "First step" box: the formula with the numbers of this run. */
+  function renderFirstStep(box) {
+    var holder = document.getElementById("report-first-step");
+    if (!holder) { return; }
+    holder.classList.toggle("d-none", !box);
+    if (!box) { return; }
+    document.getElementById("report-first-step-title").textContent = box.title;
+    document.getElementById("report-first-step-body").textContent = box.lines.map(function (line) {
+      return "\\[" + line + "\\]";
+    }).join("");
+  }
+
+  function firstSentence(text) {
+    var m = /^.*?[.!?](?=\s|$)/.exec(text || "");
+    return m ? m[0] : (text || "");
+  }
+
+  /* The ready-made example the result belongs to (only when its values were not changed): the "Model" section of
+     the report, and its title and one-sentence story in the band at the top. */
   function renderExample(example) {
     var box = document.getElementById("report-example");
     if (!box) { return; }
     box.classList.toggle("d-none", !example);
+    var line = document.getElementById("report-story-line");
+    if (line) {
+      line.classList.toggle("d-none", !example);
+      line.textContent = example ? example.title + " — " + firstSentence(example.story) : "";
+    }
     document.getElementById("report-example-title").textContent = example ? example.title : "";
-    document.getElementById("report-example-description").textContent = example ? example.description : "";
+    document.getElementById("report-example-story").textContent = example ? example.story : "";
+    document.getElementById("report-example-ic").textContent = example ? example.ic_meaning : "";
+    var table = document.getElementById("report-variables");
+    if (table) {
+      var body = table.querySelector("tbody");
+      body.textContent = "";
+      (example ? example.variables : []).forEach(function (v) {
+        var tr = document.createElement("tr");
+        [v.symbol, v.meaning, v.unit].forEach(function (text) {
+          var td = document.createElement("td");
+          td.textContent = text;
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      table.classList.toggle("d-none", !example);
+    }
   }
 
   function renderReportSteps() {
@@ -1093,6 +1160,30 @@
 
   /* ------------------------------------------------------------------ examples */
 
+  /* The card under the example list: the model's story and its variables, briefly. */
+  function showPresetCard(preset) {
+    var card = els.presetDescription;
+    card.textContent = "";
+    var story = document.createElement("p");
+    story.className = "mb-1";
+    story.textContent = preset.story || preset.description;
+    card.appendChild(story);
+    if (preset.variables && preset.variables.length) {
+      var list = document.createElement("p");
+      list.className = "mb-1";
+      list.textContent = preset.variables.map(function (v) {
+        return v.symbol + ": " + v.meaning + (v.unit && v.unit !== config.noneLabel ? " (" + v.unit + ")" : "");
+      }).join(" · ");
+      card.appendChild(list);
+    }
+    if (preset.ic_meaning) {
+      var ic = document.createElement("p");
+      ic.className = "mb-0";
+      ic.textContent = preset.ic_meaning;
+      card.appendChild(ic);
+    }
+  }
+
   if (els.presetSelect) {
     els.presetSelect.addEventListener("change", function () {
       var preset = (config.presets || []).filter(function (p) { return p.id === els.presetSelect.value; })[0];
@@ -1100,7 +1191,7 @@
         els.presetDescription.textContent = "";
         return;
       }
-      els.presetDescription.textContent = preset.description;
+      showPresetCard(preset);
       Object.keys(preset.values).forEach(function (name) {
         var input = field(name);
         if (input) { input.value = preset.values[name]; }

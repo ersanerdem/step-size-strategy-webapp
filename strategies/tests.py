@@ -26,9 +26,9 @@ from scipy.linalg import expm
 import stepsize_strategies as sss
 
 from . import colab, numerics, services
-from .catalog import PROBLEMS
+from .catalog import PROBLEMS, PROBLEMS_BY_SLUG
 from .forms import ProblemForm
-from .presets import presets_for
+from .presets import presets_for, presets_json
 from .safeexpr import ExpressionError, parse_function, parse_number
 
 AJAX = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
@@ -207,16 +207,16 @@ class PageTests(TestCase):
     def test_home_intro_text_with_its_three_links(self):
         html = self.client.get(reverse("index")).content.decode()
         self.assertIn("with step size strategies that choose every step in advance, from a bound — and see every step.", html)
-        self.assertIn("choose the step size in advance, so that the local error of every step stays below a tolerance δ you set.", html)
+        self.assertIn("choose the step size in advance, so that the local error of every step stays below a tolerance δ_L you set.", html)
         self.assertIn("compared with RK45, DOP853 and the same method at a fixed step; when the exact solution is known, it is drawn as a dotted line on top of the numerical one, with the global error below it.", html)
-        self.assertIn("A local error below δ does not make the global error small", html)
+        self.assertIn("A local error below δ_L does not make the global error small", html)
         self.assertIn('<a href="https://pypi.org/project/stepsize-strategies/" target="_blank" rel="noopener">Python package</a>', html)
         self.assertIn('stepsize_strategies_demo.ipynb" target="_blank" rel="noopener">Google Colab</a>', html)
         self.assertIn(f'<a href="{reverse("hatanalizicl")}?example=logistic">PDF report</a>', html)
         self.assertIn("Open in Colab", html)  # the badge stays
         tr = self.client.get("/tr/").content.decode()
         self.assertIn("Adımların her birini önceden, bir sınırdan seçen adım genişliği stratejileriyle adi diferansiyel denklemleri ve sistemleri çözün; her adımı görün.", tr)
-        self.assertIn("her adımın yerel hatası sizin seçtiğiniz δ toleransının altında kalacak şekilde önceden belirler.", tr)
+        self.assertIn("her adımın yerel hatası sizin seçtiğiniz δ_L toleransının altında kalacak şekilde önceden belirler.", tr)
         self.assertIn("kesin çözüm biliniyorsa sayısal çözümün üzerinde noktalı çizgiyle çizilir, altında da global hata gösterilir.", tr)
         self.assertIn("Python paketiyle</a> tekrarlayın", tr)
         self.assertIn("PDF rapor</a> olarak kaydedin.", tr)
@@ -275,7 +275,7 @@ class PageTests(TestCase):
                              ["fixed_guarantee", "fixed_steps", "rk45", "rk45", "dop853", "dop853", "strategy"])
             self.assertEqual([t["series"] for t in charts["stepsize"]["traces"]],
                              ["fixed_guarantee", "fixed_steps", "rk45", "dop853", "strategy"])
-            self.assertEqual(charts["localerror"]["hline"], {"y": 1, "label": "δ"})
+            self.assertEqual(charts["localerror"]["hline"], {"y": 1, "label": "δ_L"})
             self.assertEqual(charts["localerror"]["traces"][-1]["series"], "strategy")
             json.dumps(payload, allow_nan=False)
         plain = self.client.post(reverse("taylorcl"), {**data, "cmp": ""}, **AJAX).json()
@@ -694,7 +694,7 @@ class ReportPageTests(TestCase):
                     translation.activate("en")
 
     def test_report_names_the_example_with_only_the_pages_inputs(self):
-        """The browser sends only the page's inputs: no δ on the Picard pages, though the shared
+        """The browser sends only the page's inputs: no δ_L on the Picard pages, though the shared
         scalar examples have one."""
         from urllib.parse import urlencode
         from .forms import ProblemForm
@@ -807,9 +807,9 @@ class FixedStepComparisonTests(TestCase):
     """The comparison table next to the fixed-step version of the method (same guarantee, same number of steps)."""
 
     FRAME_EN = ("The safe fixed step was taken from the strategy's own smallest step; without the strategy, "
-                "which fixed step guarantees δ cannot be known in advance.")
+                "which fixed step guarantees δ_L cannot be known in advance.")
     FRAME_TR = ("Güvenli sabit adım, stratejinin kendi en küçük adımından hesaplandı; strateji olmadan hangi sabit "
-                "adımın δ'yı garanti ettiği önceden bilinemez.")
+                "adımın δ_L'yı garanti ettiği önceden bilinemez.")
 
     def tearDown(self):
         translation.activate("en")
@@ -833,12 +833,12 @@ class FixedStepComparisonTests(TestCase):
                 self.assertEqual([names[0], *names[3:]], [rows[0][0], "RK45", "DOP853"], label)
                 self.assertEqual(rows[1][4], "0", label)  # with the strategy's smallest step the bound holds everywhere
                 self.assertEqual(rows[2][1], rows[0][1], label)  # as many steps as the strategy took
-                self.assertEqual(table["highlight"], [[2, 4]], label)  # the steps above δ of the second row are stressed
+                self.assertEqual(table["highlight"], [[2, 4]], label)  # the steps above δ_L of the second row are stressed
                 self.assertEqual(table["series"], ["strategy", "fixed_guarantee", "fixed_steps", "rk45", "dop853"], label)
                 self.assertEqual(table["methods"], ["m_g", "m_s", "m_r", "m_d"], label)
                 self.assertTrue(table["summary"].endswith(self.FRAME_EN), label)
                 counted += 1
-        self.assertEqual(counted, 23)  # every example of a strategy that has a tolerance δ
+        self.assertEqual(counted, 23)  # every example of a strategy that has a tolerance δ_L
 
     def test_numbers_of_the_examples_in_the_papers(self):
         logistic = self.compare(next(p for p in PROBLEMS if p.slug == "hatanalizicl"),
@@ -852,7 +852,7 @@ class FixedStepComparisonTests(TestCase):
 
     def test_charts_mark_what_is_above_delta(self):
         problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
-        values = next(x for x in presets_for(problem) if x["id"] == "decay")["values"]  # the same steps exceed δ here
+        values = next(x for x in presets_for(problem) if x["id"] == "decay")["values"]  # the same steps exceed δ_L here
         payload = self.client.post(reverse(problem.slug), {**values, "cmp": "on", **ALL_METHODS}, **AJAX).json()
         charts = {c["id"]: c for c in payload["charts"]}
         fixed = [t for t in charts["stepsize"]["traces"] if t["series"] in ("fixed_guarantee", "fixed_steps")]
@@ -880,7 +880,7 @@ class FixedStepComparisonTests(TestCase):
         data = {"k": 2}
         fewer = services.fixed_step_summary(problem, data, self.runs(5, 6, 5))
         self.assertIn("Fixed-step Euler would give the same guarantee with h = 0.0270 in 6 steps; the strategy took 5 steps (16.7% fewer).", fewer)
-        self.assertIn("With the same number of steps, the local error of the fixed step did not exceed δ either.", fewer)
+        self.assertIn("With the same number of steps, the local error of the fixed step did not exceed δ_L either.", fewer)
         self.assertNotIn("exceeded", fewer)  # it does not say "exceeded" when nothing was
         self.assertTrue(fewer.endswith(self.FRAME_EN))
         more = services.fixed_step_summary(problem, data, self.runs(12, 10, 12))
@@ -888,12 +888,12 @@ class FixedStepComparisonTests(TestCase):
         same = services.fixed_step_summary(problem, data, self.runs(10, 10, 10))
         self.assertIn("(the same number)", same)
         one = services.fixed_step_summary(problem, data, self.runs(5, 6, 5, above_same=1))
-        self.assertIn("exceeded δ in 1 step.", one)
+        self.assertIn("exceeded δ_L in 1 step.", one)
         many = services.fixed_step_summary(problem, data, self.runs(5, 6, 5, above_same=3))
-        self.assertIn("exceeded δ in 3 steps.", many)
+        self.assertIn("exceeded δ_L in 3 steps.", many)
         self.assertNotIn("either", many)
         broken = services.fixed_step_summary(problem, data, self.runs(5, 6, 5, above_fixed=2))
-        self.assertIn("exceeds δ in 2 of them", broken)  # the smallest step did not hold the bound: not called a guarantee
+        self.assertIn("exceeds δ_L in 2 of them", broken)  # the smallest step did not hold the bound: not called a guarantee
         self.assertNotIn("would give", broken)
 
     def test_summary_no_longer_repeats_the_users_step(self):
@@ -910,9 +910,9 @@ class FixedStepComparisonTests(TestCase):
             text = services.fixed_step_summary(problem, {"k": 3}, self.runs(5, 6, 5, above_same=3))
             none = services.fixed_step_summary(problem, {"k": 3}, self.runs(5, 6, 5))
         self.assertIn("Aynı garantiyi sabit adımlı Taylor (k = 3) h = 0,0270 ile 6 adımda sağlardı; strateji 5 adım attı (%16,7 daha az).", text)
-        self.assertIn("Aynı adım sayısıyla sabit adımda 3 adımda yerel hata δ'yı aştı.", text)
+        self.assertIn("Aynı adım sayısıyla sabit adımda 3 adımda yerel hata δ_L'yı aştı.", text)
         self.assertTrue(text.endswith(self.FRAME_TR))
-        self.assertIn("Aynı adım sayısıyla sabit adımda da δ aşılmadı.", none)
+        self.assertIn("Aynı adım sayısıyla sabit adımda da δ_L aşılmadı.", none)
         self.assertNotIn("aştı", none)
 
     def test_a_fixed_step_that_needs_too_many_steps_is_left_out_and_named(self):
@@ -1114,19 +1114,22 @@ class ReportComparisonLayoutTests(TestCase):
 
     def test_headings_are_short_and_the_note_explains_them(self):
         table = self.client.post(reverse("hatanalizicl"), self.values, **AJAX).json()["comparison"]
-        self.assertEqual(table["columns"], ["Method", "Steps", "Evaluations", "Max. LE / δ", "Steps > δ", "Time",
+        self.assertEqual(table["columns"], ["Method", "Steps", "Evaluations", "Max. LE / δ_L", "Steps > δ_L", "Time",
                                             "Final error"])  # the logistic example has an exact solution
-        self.assertIn("Max. LE / δ: the largest local error of a step, divided by δ.", table["note"])
-        self.assertIn("Steps > δ: steps whose local error is above δ.", table["note"])
+        self.assertIn("Max. LE / δ_L: the largest local error of a step, divided by δ_L.", table["note"])
+        self.assertIn("Steps > δ_L: steps whose local error is above δ_L.", table["note"])
         tr = self.client.post("/tr/hatanalizicl/", self.values, **AJAX).json()["comparison"]
-        self.assertEqual(tr["columns"], ["Yöntem", "Adım sayısı", "Değerlendirme", "En büyük YH / δ", "δ'yı aşan", "Süre",
+        self.assertEqual(tr["columns"], ["Yöntem", "Adım sayısı", "Değerlendirme", "En büyük YH / δ_L", "δ_L'yı aşan", "Süre",
                                          "Son hata"])
-        self.assertIn("δ'yı aşan: yerel hatası δ'dan büyük olan adım sayısı.", tr["note"])
+        self.assertIn("δ_L'yı aşan: yerel hatası δ_L'dan büyük olan adım sayısı.", tr["note"])
 
-    def test_parameter_line_has_a_label(self):
-        for prefix, label in (("", "Parameters"), ("/tr", "Parametreler")):
+    def test_parameters_are_a_table_with_four_columns(self):
+        for prefix, headers in (("", ("Symbol", "Value", "Meaning", "In this model")), ("/tr", None)):
             page = self.client.get(f"{prefix}/hatanalizicl/?" + urlencode({**self.values, "view": "report"}))
-            self.assertContains(page, f'<span class="report-label">{label}</span> <span id="report-params"></span>')
+            self.assertContains(page, 'id="report-param-table"')
+            if headers:
+                for header in headers:
+                    self.assertContains(page, f"<th>{header}</th>", html=False) if header != "In this model" else self.assertContains(page, "In this model")
 
     def test_steps_table_is_6_plus_6_for_one_equation(self):
         js = (Path(__file__).resolve().parent / "static" / "site" / "js" / "solver.js").read_text("utf-8")
@@ -1192,6 +1195,79 @@ class PresetTests(TestCase):
                 self.assertTrue(payload.get("ok"), (problem.slug, preset["id"], payload))
                 if problem.method != "pi":  # the combined strategy may legitimately stop early
                     self.assertIsNone(payload["notice"], (problem.slug, preset["id"], payload["notice"]))
+
+
+class PresetStoryTests(TestCase):
+    """#8: every example is a model with a story, and the report explains it."""
+
+    FIELDS = ("story", "ic_meaning")
+
+    def all_presets(self):
+        return [(p, preset) for p in PROBLEMS if not p.is_calc for preset in presets_json(p)]
+
+    def test_every_preset_has_the_new_fields_in_both_languages(self):
+        for language in ("en", "tr"):
+            with translation.override(language):
+                for problem, preset in self.all_presets():
+                    where = (language, problem.slug, preset["id"])
+                    for key in self.FIELDS:
+                        self.assertTrue(preset[key].strip(), where + (key,))
+                    self.assertGreaterEqual(len(preset["variables"]), 2, where)
+                    for variable in preset["variables"]:
+                        self.assertTrue(variable["symbol"] and variable["meaning"] and variable["unit"], where)
+                    self.assertEqual(set(preset["param_meaning"]), {"a", "b", "d"}, where)
+                    self.assertTrue(all(preset["param_meaning"].values()), where)
+        with translation.override("tr"):  # translated, not left in English
+            preset = next(p for p in presets_json(PROBLEMS_BY_SLUG["hatanalizicl"]) if p["id"] == "rc")
+            self.assertNotIn("capacitor", preset["story"])
+            self.assertIn("kondansat", preset["story"].lower())
+
+    def test_report_has_model_parameter_table_and_first_step(self):
+        problem = PROBLEMS_BY_SLUG["hatanalizicl"]
+        preset = next(p for p in presets_json(problem) if p["id"] == "rc")
+        payload = self.client.post(reverse(problem.slug), preset["values"], **AJAX).json()
+        self.assertEqual(payload["example"]["story"], preset["story"])
+        report = payload["report"]
+        self.assertEqual(report["model"]["ic_meaning"], preset["ic_meaning"])
+        symbols = [row["symbol"] for row in report["param_table"]]
+        self.assertEqual(symbols, ["t_{0}", "a", "b", "h^{*}", r"\delta_{L}"])
+        self.assertTrue(all(row["meaning"] and row["model"] for row in report["param_table"]))
+        self.assertIn("377 steps", report["interpretation"])
+        page = self.client.get(reverse(problem.slug)).content.decode()
+        for marker in ('id="report-example"', 'id="report-param-table"', 'id="report-first-step"'):
+            self.assertIn(marker, page)
+
+    def test_first_step_box_matches_the_numbers_of_the_run(self):
+        problem = PROBLEMS_BY_SLUG["hatanalizicl"]
+        preset = next(p for p in presets_json(problem) if p["id"] == "rc")
+        form = ProblemForm(preset["values"], problem=problem)
+        self.assertTrue(form.is_valid())
+        result, payload = services.run(problem, form.cleaned_data, legacy=False, max_steps=5000, example=preset)
+        lines = payload["report"]["first_step"]["lines"]
+        h0 = result.h[0]
+        self.assertIn(services._tex(h0), lines[1])  # the h0 of the box is the first step of the solution ...
+        self.assertAlmostEqual(payload["rows"][0][1], h0)  # ... and the h0 of the table
+        m0 = 2 * form.cleaned_data["d"] / h0 ** 2
+        self.assertIn(services._tex(m0), lines[0])
+        self.assertAlmostEqual(h0, math.sqrt(2 * 0.001 / m0))
+        self.assertAlmostEqual(h0, 0.02878, places=5)
+
+    def test_own_problem_has_no_model_but_a_parameter_table(self):
+        problem = PROBLEMS_BY_SLUG["hatanalizicl"]
+        values = dict(next(p for p in presets_json(problem) if p["id"] == "rc")["values"], b="2")
+        report = self.client.post(reverse(problem.slug), values, **AJAX).json()["report"]
+        self.assertNotIn("model", report)
+        self.assertTrue(all(row["meaning"] and not row["model"] for row in report["param_table"]))
+
+    def test_interface_uses_delta_l_not_delta(self):
+        bare = re.compile("δ(?!_L)")
+        for slug in ("hatanalizicl", "taylorcl", "sisalgocl1", "nonsisalgocl1"):
+            for language in ("en", "tr"):
+                with translation.override(language):
+                    html = self.client.get(reverse(slug), HTTP_ACCEPT_LANGUAGE=language).content.decode()
+                    self.assertIsNone(bare.search(html), (slug, language, bare.search(html) and html[bare.search(html).start() - 40:bare.search(html).start() + 20]))
+        source = (Path(__file__).resolve().parent / "static/site/js/solver.js").read_text("utf-8")
+        self.assertIsNone(bare.search(source))
 
 
 NOTEBOOKS = Path(__file__).resolve().parent.parent / "notebooks"
@@ -1414,9 +1490,9 @@ class PaletteTests(TestCase):
         for name, style in s.items():
             self.assertEqual(style["width"], 3, name)
         self.assertEqual(palette.PALETTE["chart"]["marker_size"], 7)
-        self.assertNotIn("band", palette.PALETTE)  # the solution chart has no ± δ band
+        self.assertNotIn("band", palette.PALETTE)  # the solution chart has no ± δ_L band
         self.assertEqual({k: palette.PALETTE["delta"][k] for k in ("light", "dark", "dash", "width", "label")},
-                         {"light": "#1A1A1A", "dark": "#F2F2F2", "dash": "dash", "width": 2, "label": "δ"})
+                         {"light": "#1A1A1A", "dark": "#F2F2F2", "dash": "dash", "width": 2, "label": "δ_L"})
         grid = palette.PALETTE["chart"]["grid"]
         self.assertEqual((grid["light"], grid["dark"], grid["width"]), ("#d0d0d0", "#3a4656", 1))
         self.assertEqual(palette.PALETTE["chart"]["report"], {"font": "#1a1a1a", "grid": "#c8c8c8"})
@@ -1477,7 +1553,7 @@ class PaletteTests(TestCase):
             self.assertTrue(set(table["series"]) <= set(palette.SERIES))
             self.assertEqual(len(table["series"]), len(table["rows"]))
             ratio = next(c for c in payload["charts"] if c["id"] == "localerror")
-            self.assertEqual(ratio["hline"]["label"], "δ")  # the reference line has its own legend entry
+            self.assertEqual(ratio["hline"]["label"], "δ_L")  # the reference line has its own legend entry
 
     def test_the_legend_keeps_the_strategy_first(self):
         problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
@@ -1584,9 +1660,9 @@ class ReportLayoutTests(TestCase):
 
     def test_comparison_headings_do_not_break(self):
         self.assertRegex(self.CSS, r"\.compare-table thead th \{ white-space: nowrap; \}")
-        for language, heading in (("en", "Steps > δ"), ("tr", "δ'yı aşan")):
+        for language, heading in (("en", "Steps > δ_L"), ("tr", "δ_L'yı aşan")):
             with translation.override(language):
-                self.assertEqual(gettext("Steps > δ"), heading)
+                self.assertEqual(gettext("Steps > δ_L"), heading)
 
     def test_the_formula_of_picard_and_error_analysis_is_complete(self):
         """The report shows h = min{a, b0/M} and also what b0 is, as the calculation uses it."""
@@ -1689,22 +1765,22 @@ class LessonBoxTests(TestCase):
         lesson, payload = self.lesson("hatanalizicl", "decay")
         self.assertEqual(len(lesson), 2)  # the second: the final error against the exact solution (decay has one)
         lesson = lesson[:1]
-        self.assertRegex(lesson[0], r"^The strategy reached the end in \d+ steps; the local error did not exceed δ in any step "
-                                    r"\(largest: \d+\.\d+% of δ\)\.$")
+        self.assertRegex(lesson[0], r"^The strategy reached the end in \d+ steps; the local error did not exceed δ_L in any step "
+                                    r"\(largest: \d+\.\d+% of δ_L\)\.$")
         steps = int(next(i["value"] for i in payload["summary"] if i["label"] == "Steps"))
         self.assertIn(f"in {steps} steps;", lesson[0])
 
     def test_the_number_is_the_one_of_the_comparison_table(self):
         lesson, payload = self.lesson("hatanalizicl", "decay", **self.cmp(msel="1", m_s="on"))
         peak = float(payload["comparison"]["rows"][0][3])
-        self.assertIn(f"{services._share(peak)}% of δ", lesson[0])
+        self.assertIn(f"{services._share(peak)}% of δ_L", lesson[0])
         self.assertNotIn("lesson_inputs", payload["comparison"])
 
     def test_turkish_has_the_decimal_comma(self):
         tr, _payload = self.lesson("hatanalizicl", "decay", prefix="/tr")
         translation.activate("tr")
-        self.assertRegex(tr[0], r"^Strateji \d+ adımda sona ulaştı; hiçbir adımda yerel hata δ'yı aşmadı "
-                                r"\(en büyük: δ'nın %\d+,\d+ kadarı\)\.$")
+        self.assertRegex(tr[0], r"^Strateji \d+ adımda sona ulaştı; hiçbir adımda yerel hata δ_L'yı aşmadı "
+                                r"\(en büyük: δ_L'nın %\d+,\d+ kadarı\)\.$")
 
     def test_riccati_with_the_users_own_h(self):
         lesson, payload = self.lesson("hatanalizicl", "riccati", **self.cmp(msel="1", m_u="on", m_s="on", m_g="on", hu="0.05"))
@@ -1712,20 +1788,20 @@ class LessonBoxTests(TestCase):
         n = len(payload["comparison"]["rows"])
         mine = next(r for r in payload["comparison"]["rows"] if "your h" in r[0])
         steps, above = int(mine[1]), int(mine[4])
-        expected = (f"With your h = 0.0500, δ was exceeded in {above} of {steps} steps." if above
-                    else f"With your h = 0.0500, δ was never exceeded in the {steps} steps.")
+        expected = (f"With your h = 0.0500, δ_L was exceeded in {above} of {steps} steps." if above
+                    else f"With your h = 0.0500, δ_L was never exceeded in the {steps} steps.")
         self.assertEqual(lesson[1], expected)
         tr, _p = self.lesson("hatanalizicl", "riccati", prefix="/tr", **self.cmp(msel="1", m_u="on", hu="0.05"))
         translation.activate("tr")
-        self.assertIn(f"Senin h = 0,0500 ile {steps} adımın {above} tanesinde δ aşıldı." if above
-                      else f"Senin h = 0,0500 ile {steps} adımda δ hiç aşılmadı.", tr[1])
+        self.assertIn(f"Senin h = 0,0500 ile {steps} adımın {above} tanesinde δ_L aşıldı." if above
+                      else f"Senin h = 0,0500 ile {steps} adımda δ_L hiç aşılmadı.", tr[1])
         self.assertGreater(n, 1)
 
     def test_order_same_steps_then_same_guarantee(self):
         lesson, payload = self.lesson("hatanalizicl", "decay", **self.cmp(msel="1", m_s="on", m_g="on"))
         rows = payload["comparison"]["rows"]
         same = next(r for r in rows if "same step count" in r[0])
-        self.assertTrue(lesson[1].startswith(f"With the same number of equal steps ({same[1]}), δ was "), lesson[1])
+        self.assertTrue(lesson[1].startswith(f"With the same number of equal steps ({same[1]}), δ_L was "), lesson[1])
         only_guarantee, payload = self.lesson("hatanalizicl", "decay", **self.cmp(msel="1", m_g="on"))
         safe = next(r for r in payload["comparison"]["rows"] if "same guarantee" in r[0])
         self.assertEqual(only_guarantee[1], f"Giving the same guarantee with a fixed step takes {safe[1]} steps; "
@@ -1744,16 +1820,16 @@ class LessonBoxTests(TestCase):
     def test_rk_sentence_text(self):
         runs = [{"slot": services.SLOT_RK45, "name": "RK45", "ratio": [0.5, 2.0, 3.0], "h": [1, 1, 1]},
                 {"slot": services.SLOT_DOP853, "name": "DOP853", "ratio": [0.5], "h": [1]}]
-        self.assertEqual(services.comparison_sentences(runs), ["For RK45, δ is a target, not a bound; it exceeded it in 2 steps."])
+        self.assertEqual(services.comparison_sentences(runs), ["For RK45, δ_L is a target, not a bound; it exceeded it in 2 steps."])
         with translation.override("tr"):
-            self.assertEqual(services.comparison_sentences(runs), ["RK45 için δ bir sınır değil hedeftir; 2 adımda aştı."])
+            self.assertEqual(services.comparison_sentences(runs), ["RK45 için δ_L bir sınır değil hedeftir; 2 adımda aştı."])
         self.assertEqual(services.comparison_sentences(runs[1:]), [])
 
     def test_rc_stops_early_with_its_reason_and_the_reached_t(self):
         lesson, payload = self.lesson("pihatacl", "rc")
         self.assertEqual(payload["notice"], lesson[0])
         self.assertTrue(lesson[0].startswith("The integration stopped because the step size became smaller than h*."))
-        self.assertEqual(lesson[-1], "It reached t = 0.687507 of 10 in 4 steps.")  # no δ in this strategy: no local error sentence
+        self.assertEqual(lesson[-1], "It reached t = 0.687507 of 10 in 4 steps.")  # no δ_L in this strategy: no local error sentence
         self.assertNotIn("local error", " ".join(lesson))
         tr, _p = self.lesson("pihatacl", "rc", prefix="/tr")
         translation.activate("tr")
@@ -1775,7 +1851,7 @@ class LessonBoxTests(TestCase):
 
     def test_system_has_a_lesson_too(self):
         lesson, _payload = self.lesson("sisalgocl1", "oscillator")
-        self.assertRegex(lesson[0], r"^The strategy reached the end in \d+ steps; the local error did not exceed δ")
+        self.assertRegex(lesson[0], r"^The strategy reached the end in \d+ steps; the local error did not exceed δ_L")
 
 
 class ExactSolutionTests(TestCase):
@@ -1852,10 +1928,10 @@ class ExactSolutionTests(TestCase):
         self.assertEqual(len(table["columns"]), 7)
         self.assertTrue(all(len(r) == 7 for r in table["rows"]))
         strategy = float(table["rows"][0][-1])
-        self.assertGreater(strategy, 0.01)  # the lesson: every local error is below δ = 0.01, the final error is not
+        self.assertGreater(strategy, 0.01)  # the lesson: every local error is below δ_L = 0.01, the final error is not
         sentence = payload["lesson"][-1]
         self.assertRegex(sentence, r"^Final error against the exact solution: strategy [\d.e+-]+, your h [\d.e+-]+\. "
-                                   r"The local error guarantee does not mean the final error is below δ too\.$")
+                                   r"The local error guarantee does not mean the final error is below δ_L too\.$")
         self.assertIn(f"strategy {float(table['rows'][0][-1]):.3g}", sentence)
 
     def test_turkish(self):
@@ -1863,7 +1939,7 @@ class ExactSolutionTests(TestCase):
         payload = self.post(problem, self.preset(problem, "decay"), prefix="/tr")
         self.assertEqual(payload["lesson"][-1][:33], "Kesin çözüme göre son hata: strat")
         self.assertRegex(payload["lesson"][-1], r"^Kesin çözüme göre son hata: strateji \d,\d+e-\d+\. Yerel hata garantisi, "
-                                                r"son hatanın da δ'dan küçük olacağı anlamına gelmez\.$|strateji [\d,e+-]+\. Yerel")
+                                                r"son hatanın da δ_L'dan küçük olacağı anlamına gelmez\.$|strateji [\d,e+-]+\. Yerel")
         names = [t["name"] for c in payload["charts"] for t in c["traces"]]
         self.assertIn("Kesin çözüm", names)
         translation.activate("en")
@@ -1890,7 +1966,7 @@ class ExactSolutionTests(TestCase):
         payload = self.post(taylor, self.preset(taylor, "rc"))
         self.assertIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]])
         self.assertTrue(payload["lesson"][-1].startswith("Final error against the exact solution: strategy "))
-        picard = self.problem("picardcl")  # no δ: the line yes, the sentence no
+        picard = self.problem("picardcl")  # no δ_L: the line yes, the sentence no
         payload = self.post(picard, self.preset(picard, "rc"))
         self.assertIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]])
         self.assertFalse(any("exact solution" in s for s in payload["lesson"]))
@@ -1951,7 +2027,7 @@ class ExactSolutionTests(TestCase):
 
 
 class ExactBandTests(TestCase):
-    """The exact solution as a dotted line on top (no band), the global error chart with δ, and the Excel columns."""
+    """The exact solution as a dotted line on top (no band), the global error chart with δ_L, and the Excel columns."""
 
     BASE = {"t0": "0", "x0": "1", "a": "1", "b": "1", "hp": "0.00001", "d": "0.001", "f": "t*x"}
 
@@ -1989,11 +2065,11 @@ class ExactBandTests(TestCase):
         line = next(t for t in solution["traces"] if t.get("series") == "exact")
         self.assertEqual(len(line["x"]), 400)  # a dense grid, not only the step points
         self.assertAlmostEqual(line["y"][-1], math.exp(0.5), places=9)
-        self.assertFalse({t.get("flag") for t in solution["traces"]} & {"band", "band_lower"})  # no ± δ band
+        self.assertFalse({t.get("flag") for t in solution["traces"]} & {"band", "band_lower"})  # no ± δ_L band
         self.assertEqual([t["series"] for t in solution["traces"]][-2:], ["strategy", "exact"])  # the exact line on top
         error = self.chart(payload, "globalerror")
-        self.assertEqual(error["hline"], {"y": 0.001, "label": "δ"})
-        self.assertEqual(error["note"], "The strategy bounds the local error by δ; the global error can accumulate.")
+        self.assertEqual(error["hline"], {"y": 0.001, "label": "δ_L"})
+        self.assertEqual(error["note"], "The strategy bounds the local error by δ_L; the global error can accumulate.")
         self.assertEqual(error["yaxis"]["type"], "log")
         steps = len(payload["rows"]) - 1  # the last row is the end point t_N = T
         self.assertEqual(len(error["traces"][0]["y"]), steps)  # one value per step
@@ -2015,7 +2091,7 @@ class ExactBandTests(TestCase):
         payload = self.post(prefix="/tr")
         exact = next(t for t in self.chart(payload, "solution")["traces"] if t.get("series") == "exact")
         self.assertEqual(exact["name"], "Kesin çözüm")
-        self.assertEqual(self.chart(payload, "globalerror")["note"], "Strateji yerel hatayı δ ile sınırlar; global hata birikebilir.")
+        self.assertEqual(self.chart(payload, "globalerror")["note"], "Strateji yerel hatayı δ_L ile sınırlar; global hata birikebilir.")
         none = self.post(prefix="/tr", f="t**2+x**2", x0="0")
         self.assertEqual(none["exact_note"], "Kesin çözüm bulunamadı; karşılaştırma gösterilmiyor.")
 

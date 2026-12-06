@@ -140,7 +140,7 @@ class ProblemForm(forms.Form):
             fields["hp"] = NumberField(label="h^{*}", minimum=0, help_text=minimum)
             if problem.method in ("error", "taylor"):
                 fields["d"] = NumberField(
-                    label=r"\delta", strictly_positive=True,
+                    label=r"\delta_{L}", strictly_positive=True,
                     help_text=gettext_lazy("Desired local error level of every step."),
                 )
             if problem.method == "taylor":

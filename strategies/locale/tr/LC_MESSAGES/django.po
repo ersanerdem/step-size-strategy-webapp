@@ -20,19 +20,19 @@ msgstr ""
 
 #: catalog.py:36
 msgid ""
-"For X' = AX. The step keeps the local error of every Euler step below δ; the"
-" local error is measured with the matrix exponential."
+"For X' = AX. The step keeps the local error of every Euler step below δ_L; "
+"the local error is measured with the matrix exponential."
 msgstr ""
-"X' = AX için. Adım genişliği, her Euler adımının yerel hatasını δ'nın "
+"X' = AX için. Adım genişliği, her Euler adımının yerel hatasını δ_L'nın "
 "altında tutar; yerel hata matris üsteliyle ölçülür."
 
 #: catalog.py:37
 msgid ""
 "For X' = AX + φ(t, X). The step keeps the local error of every Euler step "
-"below δ, using bounds for X, φ and dφ/dt."
+"below δ_L, using bounds for X, φ and dφ/dt."
 msgstr ""
 "X' = AX + φ(t, X) için. Adım genişliği; X, φ ve dφ/dt için sınırlar "
-"kullanarak her Euler adımının yerel hatasını δ'nın altında tutar."
+"kullanarak her Euler adımının yerel hatasını δ_L'nın altında tutar."
 
 #: catalog.py:15 picard.html:4
 msgid "Step Size Strategy Based on Picard Theorem"
@@ -77,9 +77,9 @@ msgstr ""
 #: catalog.py:28
 msgid ""
 "For x' = f(t, x). The step is chosen so that the local error of every Euler "
-"step stays below the tolerance δ."
+"step stays below the tolerance δ_L."
 msgstr ""
-"x' = f(t, x) için. Adım genişliği, her Euler adımının yerel hatası δ "
+"x' = f(t, x) için. Adım genişliği, her Euler adımının yerel hatası δ_L "
 "toleransının altında kalacak şekilde seçilir."
 
 #: catalog.py:29
@@ -93,10 +93,10 @@ msgstr ""
 #: catalog.py:30
 msgid ""
 "For x' = f(t, x). Taylor methods of order 1 to 4: the step keeps the local "
-"error of every step below δ and the solution inside Picard's rectangle."
+"error of every step below δ_L and the solution inside Picard's rectangle."
 msgstr ""
 "x' = f(t, x) için. 1'den 4'e kadar mertebeden Taylor yöntemleri: adım "
-"genişliği, her adımın yerel hatasını δ'nın altında ve çözümü Picard "
+"genişliği, her adımın yerel hatasını δ_L'nın altında ve çözümü Picard "
 "dikdörtgeninin içinde tutar."
 
 #: catalog.py:186
@@ -173,8 +173,8 @@ msgid "About"
 msgstr "Hakkında"
 
 #: charts.py:231
-msgid "Realised local error / δ"
-msgstr "Gerçekleşen yerel hata / δ"
+msgid "Realised local error / δ_L"
+msgstr "Gerçekleşen yerel hata / δ_L"
 
 #: charts.py:100 charts.py:302
 msgid "Numerical solution"
@@ -564,14 +564,15 @@ msgstr "Hata analizi (Euler)"
 #: services.py:783
 msgid ""
 "The strategy chooses every step before taking it, from a bound: no step may "
-"exceed δ. RK45 and DOP853 (atol = δ) choose the step after trying it, from "
-"an error estimate: for them δ is a target, not a bound. Most evaluations of "
-"the strategy come from its bounds on a 50 × 50 grid."
+"exceed δ_L. RK45 and DOP853 (atol = δ_L) choose the step after trying it, "
+"from an error estimate: for them δ_L is a target, not a bound. Most "
+"evaluations of the strategy come from its bounds on a 50 × 50 grid."
 msgstr ""
-"Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ'yı aşamaz. "
-"RK45 ve DOP853 (atol = δ) adımı denedikten sonra bir hata tahminiyle seçer: "
-"onlar için δ bir sınır değil, bir hedeftir. Stratejinin değerlendirmelerinin"
-" çoğu, 50 × 50 noktalık ızgaradaki sınır hesabından gelir."
+"Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ_L'yı "
+"aşamaz. RK45 ve DOP853 (atol = δ_L) adımı denedikten sonra bir hata "
+"tahminiyle seçer: onlar için δ_L bir sınır değil, bir hedeftir. Stratejinin "
+"değerlendirmelerinin çoğu, 50 × 50 noktalık ızgaradaki sınır hesabından "
+"gelir."
 
 #: services.py:348
 msgid "The integration stopped because the step size became smaller than h*."
@@ -623,22 +624,22 @@ msgid "Evaluations"
 msgstr "Değerlendirme"
 
 #: services.py:793
-msgid "Max. LE / δ"
-msgstr "En büyük YH / δ"
+msgid "Max. LE / δ_L"
+msgstr "En büyük YH / δ_L"
 
 #: services.py:793 tests.py:1589
-msgid "Steps > δ"
-msgstr "δ'yı aşan"
+msgid "Steps > δ_L"
+msgstr "δ_L'yı aşan"
 
 #: services.py:819
 msgid ""
-"Evaluations: of f and its derivatives. LE: local error; Max. LE / δ: the "
-"largest local error of a step, divided by δ. Steps > δ: steps whose local "
-"error is above δ."
+"Evaluations: of f and its derivatives. LE: local error; Max. LE / δ_L: the "
+"largest local error of a step, divided by δ_L. Steps > δ_L: steps whose "
+"local error is above δ_L."
 msgstr ""
 "Değerlendirme: f ve türevlerinin değerlendirme sayısı. YH: yerel hata; En "
-"büyük YH / δ: bir adımdaki en büyük yerel hatanın δ'ya oranı. δ'yı aşan: "
-"yerel hatası δ'dan büyük olan adım sayısı."
+"büyük YH / δ_L: bir adımdaki en büyük yerel hatanın δ_L'ya oranı. δ_L'yı "
+"aşan: yerel hatası δ_L'dan büyük olan adım sayısı."
 
 #: services.py:793
 msgid "Time"
@@ -909,18 +910,18 @@ msgstr ""
 #: index.html:12
 msgid ""
 "The strategies here choose the step size in advance, so that the local error"
-" of every step stays below a tolerance δ you set. Each result is compared "
+" of every step stays below a tolerance δ_L you set. Each result is compared "
 "with RK45, DOP853 and the same method at a fixed step; when the exact "
 "solution is known, it is drawn as a dotted line on top of the numerical one,"
-" with the global error below it. A local error below δ does not make the "
+" with the global error below it. A local error below δ_L does not make the "
 "global error small, and the charts show how far apart the two are."
 msgstr ""
 "Buradaki stratejiler adım uzunluğunu, her adımın yerel hatası sizin "
-"seçtiğiniz δ toleransının altında kalacak şekilde önceden belirler. Her "
+"seçtiğiniz δ_L toleransının altında kalacak şekilde önceden belirler. Her "
 "sonuç RK45, DOP853 ve aynı yöntemin sabit adımlı haliyle karşılaştırılır; "
 "kesin çözüm biliniyorsa sayısal çözümün üzerinde noktalı çizgiyle çizilir, "
-"altında da global hata gösterilir. Yerel hatanın δ'dan küçük olması global "
-"hatanın küçük olacağı anlamına gelmez; grafikler ikisinin ne kadar "
+"altında da global hata gösterilir. Yerel hatanın δ_L'dan küçük olması global"
+" hatanın küçük olacağı anlamına gelmez; grafikler ikisinin ne kadar "
 "ayrıştığını gösterir."
 
 #: index.html:13
@@ -973,10 +974,10 @@ msgstr "Varlık ve teklik biliniyor"
 #: index.html:70
 msgid ""
 "The step keeps the next point in Picard's rectangle, or the local error of "
-"every Euler step below δ."
+"every Euler step below δ_L."
 msgstr ""
 "Adım, bir sonraki noktayı Picard dikdörtgeninde ya da her Euler adımının "
-"yerel hatasını δ'nın altında tutar."
+"yerel hatasını δ_L'nın altında tutar."
 
 #: index.html:79
 msgid "Existence is not known"
@@ -996,11 +997,11 @@ msgstr "Daha az, daha büyük adım"
 
 #: index.html:90
 msgid ""
-"Taylor methods of order 2 to 4 reach the same δ with far fewer steps than "
+"Taylor methods of order 2 to 4 reach the same δ_L with far fewer steps than "
 "Euler's method."
 msgstr ""
-"2'den 4'e kadar mertebeden Taylor yöntemleri aynı δ'ya Euler yönteminden çok"
-" daha az adımla ulaşır."
+"2'den 4'e kadar mertebeden Taylor yöntemleri aynı δ_L'ya Euler yönteminden "
+"çok daha az adımla ulaşır."
 
 #: index.html:99
 msgid "A system of equations"
@@ -1012,11 +1013,11 @@ msgstr "X′ = AX ya da X′ = AX + φ(t, X); 2 ile 4 bilinmeyenli."
 
 #: index.html:108
 msgid ""
-"Every solver with a tolerance δ can also solve the same problem with RK45 "
-"and DOP853 and show how far each step stays below δ."
+"Every solver with a tolerance δ_L can also solve the same problem with RK45 "
+"and DOP853 and show how far each step stays below δ_L."
 msgstr ""
-"δ toleransı olan her çözücü aynı problemi RK45 ve DOP853 ile de çözebilir ve"
-" her adımın δ'nın ne kadar altında kaldığını gösterir."
+"δ_L toleransı olan her çözücü aynı problemi RK45 ve DOP853 ile de çözebilir "
+"ve her adımın δ_L'nın ne kadar altında kaldığını gösterir."
 
 #: index.html:109
 msgid "How do they differ?"
@@ -1229,10 +1230,10 @@ msgstr "Her kart, örneği yüklenmiş ve çözülmüş olarak çözücüyü aç
 #: hatanalizi.html:4
 msgid ""
 "Error analysis based step size strategy for Euler's method: each step keeps "
-"the local error below δ. Formula, explanation and a free online solver."
+"the local error below δ_L. Formula, explanation and a free online solver."
 msgstr ""
 "Euler yöntemi için hata analizine dayalı adım genişliği stratejisi: her adım"
-" yerel hatayı δ'nın altında tutar. Formül, açıklama ve ücretsiz online "
+" yerel hatayı δ_L'nın altında tutar. Formül, açıklama ve ücretsiz online "
 "çözücü."
 
 #: hatanalizi.html:11 nonsisalgo1.html:11 picard.html:11 pihata.html:11
@@ -1398,8 +1399,8 @@ msgid "after it is tried, from an estimate"
 msgstr "denendikten sonra, bir tahminle"
 
 #: rkdp.html:86
-msgid "The tolerance δ is"
-msgstr "δ toleransı"
+msgid "The tolerance δ_L is"
+msgstr "δ_L toleransı"
 
 #: rkdp.html:86
 msgid "a bound of the local error"
@@ -1460,11 +1461,11 @@ msgstr ""
 #: taylor.html:4
 msgid ""
 "A priori step size strategy for Taylor methods of order 1 to 4: every step "
-"keeps the local error below δ. Formula, explanation and a free online "
+"keeps the local error below δ_L. Formula, explanation and a free online "
 "solver."
 msgstr ""
 "1'den 4'e kadar mertebeden Taylor yöntemleri için önceden (a priori) adım "
-"genişliği stratejisi: her adım yerel hatayı δ'nın altında tutar. Formül, "
+"genişliği stratejisi: her adım yerel hatayı δ_L'nın altında tutar. Formül, "
 "açıklama ve ücretsiz çevrimiçi çözücü."
 
 #: taylor.html:18
@@ -1908,43 +1909,43 @@ msgstr ""
 #, python-format
 msgid ""
 "With the strategy's smallest step (h = %(h)s), fixed-step %(method)s takes "
-"%(fixed)d steps and the local error exceeds δ in %(above)d of them; the "
+"%(fixed)d steps and the local error exceeds δ_L in %(above)d of them; the "
 "strategy took %(steps)d steps."
 msgstr ""
 "Stratejinin en küçük adımıyla (h = %(h)s) sabit adımlı %(method)s %(fixed)d "
-"adım atar ve bunların %(above)d tanesinde yerel hata δ'yı aşar; strateji "
+"adım atar ve bunların %(above)d tanesinde yerel hata δ_L'yı aşar; strateji "
 "%(steps)d adım attı."
 
 #: services.py:656
 msgid ""
 "With the same number of steps, the local error of the fixed step did not "
-"exceed δ either."
-msgstr "Aynı adım sayısıyla sabit adımda da δ aşılmadı."
+"exceed δ_L either."
+msgstr "Aynı adım sayısıyla sabit adımda da δ_L aşılmadı."
 
 #: services.py:658
 msgid ""
 "The safe fixed step was taken from the strategy's own smallest step; without"
-" the strategy, which fixed step guarantees δ cannot be known in advance."
+" the strategy, which fixed step guarantees δ_L cannot be known in advance."
 msgstr ""
 "Güvenli sabit adım, stratejinin kendi en küçük adımından hesaplandı; "
-"strateji olmadan hangi sabit adımın δ'yı garanti ettiği önceden bilinemez."
+"strateji olmadan hangi sabit adımın δ_L'yı garanti ettiği önceden bilinemez."
 
 #: charts.py:214
-msgid "Local error above δ"
-msgstr "δ'yı aşan yerel hata"
+msgid "Local error above δ_L"
+msgstr "δ_L'yı aşan yerel hata"
 
 #: services.py:651
 #, python-format
 msgid ""
-"With the same number of steps, the local error of the fixed step exceeded δ "
-"in %(count)d step."
+"With the same number of steps, the local error of the fixed step exceeded "
+"δ_L in %(count)d step."
 msgid_plural ""
-"With the same number of steps, the local error of the fixed step exceeded δ "
-"in %(count)d steps."
+"With the same number of steps, the local error of the fixed step exceeded "
+"δ_L in %(count)d steps."
 msgstr[0] ""
-"Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."
+"Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ_L'yı aştı."
 msgstr[1] ""
-"Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."
+"Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ_L'yı aştı."
 
 #: solver.html:159
 msgid ""
@@ -2004,16 +2005,16 @@ msgstr ""
 #, python-format
 msgid ""
 "It reached t = %(t)s of %(end)s in %(steps)d step; the largest local error "
-"was %(percent)s%% of δ."
+"was %(percent)s%% of δ_L."
 msgid_plural ""
 "It reached t = %(t)s of %(end)s in %(steps)d steps; the largest local error "
-"was %(percent)s%% of δ."
+"was %(percent)s%% of δ_L."
 msgstr[0] ""
 "%(steps)d adımda t = %(t)s / %(end)s değerine ulaştı; en büyük yerel hata "
-"δ'nın %%%(percent)s kadarıydı."
+"δ_L'nın %%%(percent)s kadarıydı."
 msgstr[1] ""
 "%(steps)d adımda t = %(t)s / %(end)s değerine ulaştı; en büyük yerel hata "
-"δ'nın %%%(percent)s kadarıydı."
+"δ_L'nın %%%(percent)s kadarıydı."
 
 #: services.py:706
 #, python-format
@@ -2033,51 +2034,51 @@ msgstr[1] "Strateji %(steps)d adımda sona (t = %(t)s) ulaştı."
 #, python-format
 msgid ""
 "The strategy reached the end in %(steps)d step; the local error did not "
-"exceed δ in any step (largest: %(percent)s%% of δ)."
+"exceed δ_L in any step (largest: %(percent)s%% of δ_L)."
 msgid_plural ""
 "The strategy reached the end in %(steps)d steps; the local error did not "
-"exceed δ in any step (largest: %(percent)s%% of δ)."
+"exceed δ_L in any step (largest: %(percent)s%% of δ_L)."
 msgstr[0] ""
-"Strateji %(steps)d adımda sona ulaştı; hiçbir adımda yerel hata δ'yı aşmadı "
-"(en büyük: δ'nın %%%(percent)s kadarı)."
+"Strateji %(steps)d adımda sona ulaştı; hiçbir adımda yerel hata δ_L'yı "
+"aşmadı (en büyük: δ_L'nın %%%(percent)s kadarı)."
 msgstr[1] ""
-"Strateji %(steps)d adımda sona ulaştı; hiçbir adımda yerel hata δ'yı aşmadı "
-"(en büyük: δ'nın %%%(percent)s kadarı)."
+"Strateji %(steps)d adımda sona ulaştı; hiçbir adımda yerel hata δ_L'yı "
+"aşmadı (en büyük: δ_L'nın %%%(percent)s kadarı)."
 
 #: services.py:717
 #, python-format
 msgid ""
-"The strategy reached the end in %(steps)d steps; the local error exceeded δ "
-"in %(count)d of them (largest: %(percent)s%% of δ)."
+"The strategy reached the end in %(steps)d steps; the local error exceeded "
+"δ_L in %(count)d of them (largest: %(percent)s%% of δ_L)."
 msgstr ""
-"Strateji %(steps)d adımda sona ulaştı; %(count)d adımda yerel hata δ'yı aştı"
-" (en büyük: δ'nın %%%(percent)s kadarı)."
+"Strateji %(steps)d adımda sona ulaştı; %(count)d adımda yerel hata δ_L'yı "
+"aştı (en büyük: δ_L'nın %%%(percent)s kadarı)."
 
 #: services.py:732
 #, python-format
-msgid "With your h = %(h)s, δ was exceeded in %(count)d of %(steps)d steps."
-msgstr "Senin h = %(h)s ile %(steps)d adımın %(count)d tanesinde δ aşıldı."
+msgid "With your h = %(h)s, δ_L was exceeded in %(count)d of %(steps)d steps."
+msgstr "Senin h = %(h)s ile %(steps)d adımın %(count)d tanesinde δ_L aşıldı."
 
 #: services.py:734
 #, python-format
-msgid "With your h = %(h)s, δ was never exceeded in the %(steps)d steps."
-msgstr "Senin h = %(h)s ile %(steps)d adımda δ hiç aşılmadı."
+msgid "With your h = %(h)s, δ_L was never exceeded in the %(steps)d steps."
+msgstr "Senin h = %(h)s ile %(steps)d adımda δ_L hiç aşılmadı."
 
 #: services.py:738
 #, python-format
 msgid ""
-"With the same number of equal steps (%(steps)d), δ was exceeded in %(count)d"
-" step."
+"With the same number of equal steps (%(steps)d), δ_L was exceeded in "
+"%(count)d step."
 msgid_plural ""
-"With the same number of equal steps (%(steps)d), δ was exceeded in %(count)d"
-" steps."
-msgstr[0] "Aynı sayıda eşit adımla (%(steps)d) %(count)d adımda δ aşıldı."
-msgstr[1] "Aynı sayıda eşit adımla (%(steps)d) %(count)d adımda δ aşıldı."
+"With the same number of equal steps (%(steps)d), δ_L was exceeded in "
+"%(count)d steps."
+msgstr[0] "Aynı sayıda eşit adımla (%(steps)d) %(count)d adımda δ_L aşıldı."
+msgstr[1] "Aynı sayıda eşit adımla (%(steps)d) %(count)d adımda δ_L aşıldı."
 
 #: services.py:742
 #, python-format
-msgid "With the same number of equal steps (%(steps)d), δ was not exceeded."
-msgstr "Aynı sayıda eşit adımla (%(steps)d) δ aşılmadı."
+msgid "With the same number of equal steps (%(steps)d), δ_L was not exceeded."
+msgstr "Aynı sayıda eşit adımla (%(steps)d) δ_L aşılmadı."
 
 #: services.py:744
 #, python-format
@@ -2091,16 +2092,17 @@ msgstr ""
 #: services.py:748
 #, python-format
 msgid ""
-"For %(name)s, δ is a target, not a bound; it exceeded it in %(count)d steps."
-msgstr "%(name)s için δ bir sınır değil hedeftir; %(count)d adımda aştı."
+"For %(name)s, δ_L is a target, not a bound; it exceeded it in %(count)d "
+"steps."
+msgstr "%(name)s için δ_L bir sınır değil hedeftir; %(count)d adımda aştı."
 
 #: services.py:750
 #, python-format
 msgid ""
-"For %(first)s and %(second)s, δ is a target, not a bound; they exceeded it "
-"in %(count1)d and %(count2)d steps."
+"For %(first)s and %(second)s, δ_L is a target, not a bound; they exceeded it"
+" in %(count1)d and %(count2)d steps."
 msgstr ""
-"%(first)s ve %(second)s için δ bir sınır değil hedeftir; sırasıyla "
+"%(first)s ve %(second)s için δ_L bir sınır değil hedeftir; sırasıyla "
 "%(count1)d ve %(count2)d adımda aştı."
 
 #: charts.py:55 services.py:423 services.py:450
@@ -2111,20 +2113,20 @@ msgstr "Kesin çözüm"
 #, python-format
 msgid ""
 "Final error against the exact solution: strategy %(strategy)s. The local "
-"error guarantee does not mean the final error is below δ too."
+"error guarantee does not mean the final error is below δ_L too."
 msgstr ""
 "Kesin çözüme göre son hata: strateji %(strategy)s. Yerel hata garantisi, son"
-" hatanın da δ'dan küçük olacağı anlamına gelmez."
+" hatanın da δ_L'dan küçük olacağı anlamına gelmez."
 
 #: services.py:501
 #, python-format
 msgid ""
 "Final error against the exact solution: strategy %(strategy)s, your h "
-"%(user)s. The local error guarantee does not mean the final error is below δ"
-" too."
+"%(user)s. The local error guarantee does not mean the final error is below "
+"δ_L too."
 msgstr ""
 "Kesin çözüme göre son hata: strateji %(strategy)s, senin h %(user)s. Yerel "
-"hata garantisi, son hatanın da δ'dan küçük olacağı anlamına gelmez."
+"hata garantisi, son hatanın da δ_L'dan küçük olacağı anlamına gelmez."
 
 #: services.py:408
 msgid "Separable"
@@ -2180,8 +2182,8 @@ msgstr "Kesin çözüm bulunamadı; karşılaştırma gösterilmiyor."
 
 #: charts.py:83
 msgid ""
-"The strategy bounds the local error by δ; the global error can accumulate."
-msgstr "Strateji yerel hatayı δ ile sınırlar; global hata birikebilir."
+"The strategy bounds the local error by δ_L; the global error can accumulate."
+msgstr "Strateji yerel hatayı δ_L ile sınırlar; global hata birikebilir."
 
 #: solver.html:221
 msgid "CSV file (.csv)"
@@ -2209,27 +2211,27 @@ msgstr "Sabit adım – sizin h"
 
 #: catalog.py:189
 msgid ""
-"The local error of every step stays below δ, and the solution stays in "
+"The local error of every step stays below δ_L, and the solution stays in "
 "Picard's rectangle."
 msgstr ""
-"Her adımın yerel hatası δ'nın altında kalır ve çözüm Picard dikdörtgeninin "
-"içinde kalır."
+"Her adımın yerel hatası δ_L'nın altında kalır ve çözüm Picard dikdörtgeninin"
+" içinde kalır."
 
 #: catalog.py:187 catalog.py:190 catalog.py:191
-msgid "The local error of every step stays below δ."
-msgstr "Her adımın yerel hatası δ'nın altında kalır."
+msgid "The local error of every step stays below δ_L."
+msgstr "Her adımın yerel hatası δ_L'nın altında kalır."
 
 #: services.py:878
 msgid ""
 "The strategy chooses every step before taking it, from a bound: no step may "
-"exceed δ. RK45 and DOP853 choose the step after trying it, from an error "
-"estimate: for them δ is a target, not a bound (atol = δ/√N, so that the "
-"target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ)."
+"exceed δ_L. RK45 and DOP853 choose the step after trying it, from an error "
+"estimate: for them δ_L is a target, not a bound (atol = δ_L/√N, so that the "
+"target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L)."
 msgstr ""
-"Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ'yı aşamaz. "
-"RK45 ve DOP853 adımı denedikten sonra bir hata tahminiyle seçer: onlar için "
-"δ bir sınır değil, bir hedeftir (atol = δ/√N alınır; böylece hedef, yerel "
-"hatanın aynı Öklid normudur: ‖LE‖ ≤ δ)."
+"Strateji her adımı atmadan önce bir sınırla seçer: hiçbir adım δ_L'yı "
+"aşamaz. RK45 ve DOP853 adımı denedikten sonra bir hata tahminiyle seçer: "
+"onlar için δ_L bir sınır değil, bir hedeftir (atol = δ_L/√N alınır; böylece "
+"hedef, yerel hatanın aynı Öklid normudur: ‖LE‖ ≤ δ_L)."
 
 #: services.py:798
 #, python-format
@@ -2251,3 +2253,723 @@ msgstr ""
 #: views.py
 msgid "All {rows} steps ({points} points)."
 msgstr "{rows} adımın tamamı ({points} nokta)."
+
+#: strategies/presets.py:209
+msgid "s"
+msgstr "s"
+
+#: strategies/presets.py:215
+msgid ""
+"The linear test problem of the source paper. It models no real system; its "
+"exact solution is known, so it measures how accurate the step size strategy "
+"is."
+msgstr ""
+"Kaynak makaledeki lineer test problemi. Gerçek bir sistemi modellemez; kesin"
+" çözümü bilindiği için adım genişliği stratejisinin ne kadar doğru olduğunu "
+"ölçer."
+
+#: strategies/presets.py:217 strategies/presets.py:258
+#: strategies/presets.py:317
+msgid "independent variable"
+msgstr "bağımsız değişken"
+
+#: strategies/presets.py:217 strategies/presets.py:258
+msgid "unknown function (state)"
+msgstr "bilinmeyen fonksiyon (durum)"
+
+#: strategies/presets.py:218
+msgid "x(0) = 1: the state starts at 1."
+msgstr "x(0) = 1: durum 1 değerinden başlar."
+
+#: strategies/presets.py:219 strategies/presets.py:260
+msgid "the solution is sought on [0, 1]"
+msgstr "çözüm [0, 1] üzerinde aranır"
+
+#: strategies/presets.py:220
+msgid ""
+"the exact solution reaches 2e − 2 ≈ 3.44, so b = 1 is only a search band; "
+"the strategy uses it to bound the derivatives"
+msgstr ""
+"kesin çözüm 2e − 2 ≈ 3,44 değerine ulaşır; bu nedenle b = 1 yalnızca bir "
+"arama bandıdır; strateji bunu türevleri sınırlamak için kullanır"
+
+#: strategies/presets.py:222 strategies/presets.py:262
+msgid "each step may add an error of at most 0.001 (dimensionless)"
+msgstr "her adım en fazla 0,001 hata ekleyebilir (birimsiz)"
+
+#: strategies/presets.py:225
+msgid ""
+"Logistic growth: a population grows fast while resources are plentiful and "
+"levels off at the carrying capacity. x is the population as a fraction of "
+"that capacity."
+msgstr ""
+"Lojistik büyüme: kaynaklar bol olduğu sürece bir popülasyon hızla büyür ve "
+"taşıma kapasitesinde sabitlenir. x, popülasyonun bu kapasiteye oranıdır."
+
+#: strategies/presets.py:227 strategies/presets.py:236
+#: strategies/presets.py:247 strategies/presets.py:267
+#: strategies/presets.py:277 strategies/presets.py:287
+#: strategies/presets.py:297 strategies/presets.py:307
+#: strategies/presets.py:327 strategies/presets.py:337
+#: strategies/presets.py:347 strategies/presets.py:358
+#: strategies/presets.py:368 strategies/presets.py:378
+msgid "time"
+msgstr "zaman"
+
+#: strategies/presets.py:227 strategies/presets.py:247
+#: strategies/presets.py:307 strategies/presets.py:347
+#: strategies/services.py:235
+msgid "time unit"
+msgstr "zaman birimi"
+
+#: strategies/presets.py:227
+msgid "population / carrying capacity"
+msgstr "popülasyon / taşıma kapasitesi"
+
+#: strategies/presets.py:228
+msgid "x(0) = 0.1: the population starts at 10 % of the carrying capacity."
+msgstr "x(0) = 0,1: popülasyon taşıma kapasitesinin %10'u ile başlar."
+
+#: strategies/presets.py:229
+msgid "the first 8 time units of growth"
+msgstr "büyümenin ilk 8 zaman birimi"
+
+#: strategies/presets.py:230
+msgid ""
+"x stays between 0.1 and 1, so a band of ±1 around x₀ contains the whole "
+"solution"
+msgstr ""
+"x, 0,1 ile 1 arasında kalır; bu nedenle x₀ çevresindeki ±1 bandı tüm çözümü "
+"içerir"
+
+#: strategies/presets.py:231
+msgid ""
+"each step may add an error of at most 0.001, i.e. 0.1 % of the carrying "
+"capacity"
+msgstr ""
+"her adım en fazla 0,001 hata ekleyebilir, yani taşıma kapasitesinin %0,1'i "
+"kadar"
+
+#: strategies/presets.py:234
+msgid ""
+"Newton's law of cooling: a body loses heat at a rate proportional to its "
+"temperature difference from the room. x is the body's temperature; 0.3 per "
+"minute is the cooling coefficient."
+msgstr ""
+"Newton soğuma yasası: bir cisim, odasıcaklığından farkıyla orantılı bir "
+"hızda ısı kaybeder. x cismin sıcaklığıdır; dakikada 0,3 soğuma katsayısıdır."
+
+#: strategies/presets.py:236
+msgid "min"
+msgstr "dk"
+
+#: strategies/presets.py:236
+msgid "temperature of the body"
+msgstr "cismin sıcaklığı"
+
+#: strategies/presets.py:236 strategies/presets.py:237
+msgid "°C"
+msgstr "°C"
+
+#: strategies/presets.py:237
+msgid "room temperature"
+msgstr "oda sıcaklığı"
+
+#: strategies/presets.py:237
+msgid "cooling coefficient"
+msgstr "soğuma katsayısı"
+
+#: strategies/presets.py:237
+msgid "1/min"
+msgstr "1/dk"
+
+#: strategies/presets.py:238
+msgid "x(0) = 90: the body is at 90 °C at the start."
+msgstr "x(0) = 90: cisim başlangıçta 90 °C sıcaklıktadır."
+
+#: strategies/presets.py:239
+msgid "the first 15 minutes of cooling"
+msgstr "soğumanın ilk 15 dakikası"
+
+#: strategies/presets.py:240
+msgid ""
+"the temperature falls from 90 °C to about 20.5 °C, a drop of 70 °C; b = 10 "
+"°C is a search band, the solution leaves it"
+msgstr ""
+"sıcaklık 90 °C'den yaklaşık 20,5 °C'ye düşer, yani 70 °C düşüş; b = 10 °C "
+"bir arama bandıdır, çözüm bu bandı terk eder"
+
+#: strategies/presets.py:242
+msgid "each step may add an error of at most 0.01 °C"
+msgstr "her adım en fazla 0,01 °C hata ekleyebilir"
+
+#: strategies/presets.py:245
+msgid ""
+"Radioactive decay: the number of undecayed nuclei falls at a rate "
+"proportional to the number present. x is the amount left; 0.5 per time unit "
+"is the decay constant."
+msgstr ""
+"Radyoaktif bozunma: bozunmamış çekirdek sayısı, mevcut sayıyla orantılı bir "
+"hızda azalır. x kalan miktardır; zaman birimi başına 0,5 bozunma sabitidir."
+
+#: strategies/presets.py:247
+msgid "amount of the substance left"
+msgstr "kalan madde miktarı"
+
+#: strategies/presets.py:247 strategies/presets.py:307
+#: strategies/presets.py:308 strategies/presets.py:347
+#: strategies/presets.py:348 strategies/services.py:235
+msgid "units"
+msgstr "birim"
+
+#: strategies/presets.py:248
+msgid "decay constant"
+msgstr "bozunma sabiti"
+
+#: strategies/presets.py:248
+msgid "1/time unit"
+msgstr "1/zaman birimi"
+
+#: strategies/presets.py:249
+msgid "x(0) = 100: there are 100 units at the start."
+msgstr "x(0) = 100: başlangıçta 100 birim vardır."
+
+#: strategies/presets.py:250
+msgid "the first 10 time units (about 7 half-lives)"
+msgstr "ilk 10 zaman birimi (yaklaşık 7 yarılanma ömrü)"
+
+#: strategies/presets.py:251
+msgid ""
+"the amount falls from 100 to 0.7, a drop of about 99; b = 10 is a search "
+"band, the solution leaves it"
+msgstr ""
+"miktar 100'den 0,7'ye düşer, yani yaklaşık 99 düşüş; b = 10 bir arama "
+"bandıdır, çözüm bu bandı terk eder"
+
+#: strategies/presets.py:253
+msgid "each step may add an error of at most 0.01 units"
+msgstr "her adım en fazla 0,01 birim hata ekleyebilir"
+
+#: strategies/presets.py:256
+msgid ""
+"A classic non-linear test problem without an elementary solution; the "
+"solution can blow up in finite time. It models no particular system and is "
+"used to test step size strategies."
+msgstr ""
+"Elemanter çözümü olmayan klasik bir lineer olmayan test problemi; çözüm "
+"sonlu zamanda patlayabilir. Belirli bir sistemi modellemez, adım genişliği "
+"stratejilerini sınamak için kullanılır."
+
+#: strategies/presets.py:259
+msgid "x(0) = 0: the state starts at zero."
+msgstr "x(0) = 0: durum sıfırdan başlar."
+
+#: strategies/presets.py:261
+msgid "x stays below 0.4 on [0, 1], so b = 1 contains the solution"
+msgstr ""
+"[0, 1] üzerinde x, 0,4 değerinin altında kalır; bu nedenle b = 1 çözümü "
+"içerir"
+
+#: strategies/presets.py:265
+msgid ""
+"An RC circuit driven by a sinusoidal source cos t (Kirchhoff's voltage law)."
+" x is the voltage across the capacitor; the time constant RC is 1 s."
+msgstr ""
+"Sinüzoidal kaynak cos t ile sürülen bir RC devresi (Kirchhoff gerilim "
+"yasası). x, kondansatör uçlarındaki gerilimdir; zaman sabiti RC 1 s'dir."
+
+#: strategies/presets.py:267
+msgid "capacitor voltage"
+msgstr "kondansatör gerilimi"
+
+#: strategies/presets.py:267 strategies/presets.py:268
+#: strategies/presets.py:358
+msgid "V"
+msgstr "V"
+
+#: strategies/presets.py:268
+msgid "time constant"
+msgstr "zaman sabiti"
+
+#: strategies/presets.py:268
+msgid "source voltage"
+msgstr "kaynak gerilimi"
+
+#: strategies/presets.py:269
+msgid "x(0) = 0: the capacitor is empty at t = 0."
+msgstr "x(0) = 0: kondansatör t = 0 anında boştur."
+
+#: strategies/presets.py:270
+msgid "the first 10 seconds of the circuit's operation"
+msgstr "devrenin çalışmasının ilk 10 saniyesi"
+
+#: strategies/presets.py:271
+msgid ""
+"the voltage stays within about ±0.71 V, so |x − x₀| ≤ 1 V contains the "
+"solution"
+msgstr ""
+"gerilim yaklaşık ±0,71 V içinde kalır; bu nedenle |x − x₀| ≤ 1 V çözümü "
+"içerir"
+
+#: strategies/presets.py:272
+msgid "each step may add an error of at most 1 mV"
+msgstr "her adım en fazla 1 mV hata ekleyebilir"
+
+#: strategies/presets.py:275
+msgid ""
+"A harmonic oscillator (a mass on an ideal spring, no friction): u'' + u = 0 "
+"with unit mass and stiffness. It is written as a first-order system."
+msgstr ""
+"Harmonik osilatör (ideal bir yay üzerindeki kütle, sürtünmesiz): birim kütle"
+" ve sertlikle u'' + u = 0. Birinci dereceden bir sistem olarak yazılmıştır."
+
+#: strategies/presets.py:277 strategies/presets.py:287
+#: strategies/presets.py:327
+msgid "m"
+msgstr "m"
+
+#: strategies/presets.py:278 strategies/presets.py:288
+#: strategies/presets.py:328
+msgid "m/s"
+msgstr "m/s"
+
+#: strategies/presets.py:279
+msgid "Position 1, velocity 0: the mass is pulled 1 m aside and released."
+msgstr "Konum 1, hız 0: kütle 1 m yana çekilir ve serbest bırakılır."
+
+#: strategies/presets.py:280
+msgid "one full period (2π ≈ 6.28 s)"
+msgstr "bir tam periyot (2π ≈ 6,28 s)"
+
+#: strategies/presets.py:281
+msgid ""
+"the position stays within ±1 m, so a band of 1 around the start holds the "
+"motion"
+msgstr ""
+"konum ±1 m içinde kalır; bu nedenle başlangıç çevresindeki 1 bandı hareketi "
+"içerir"
+
+#: strategies/presets.py:282
+msgid "each step may add an error of at most 0.001 m (norm of the state)"
+msgstr "her adım en fazla 0,001 m hata ekleyebilir (durum vektörünün normu)"
+
+#: strategies/presets.py:342
+msgid "each step may add an error of at most 0.001 (norm of the state)"
+msgstr "her adım en fazla 0,001 hata ekleyebilir (durum vektörünün normu)"
+
+#: strategies/presets.py:285
+msgid ""
+"A mass–spring–damper: m = 1 kg, damping c = 0.5 N·s/m, stiffness k = 4 N/m. "
+"Friction makes the oscillation die out."
+msgstr ""
+"Kütle–yay–sönümleyici: m = 1 kg, sönüm c = 0,5 N·s/m, sertlik k = 4 N/m. "
+"Sürtünme salınımın sönmesine neden olur."
+
+#: strategies/presets.py:287
+msgid "displacement"
+msgstr "yer değiştirme"
+
+#: strategies/presets.py:289
+msgid ""
+"Displacement 1 m, velocity 0: the spring is stretched 1 m and released."
+msgstr "Yer değiştirme 1 m, hız 0: yay 1 m gerilir ve serbest bırakılır."
+
+#: strategies/presets.py:290 strategies/presets.py:330
+msgid "the first 10 seconds of the motion"
+msgstr "hareketin ilk 10 saniyesi"
+
+#: strategies/presets.py:291
+msgid ""
+"the displacement stays within ±1 m; the velocity reaches about 1.7 m/s, "
+"beyond a band of 1"
+msgstr ""
+"yer değiştirme ±1 m içinde kalır; hız yaklaşık 1,7 m/s'ye ulaşır, bu da 1 "
+"bandının ötesindedir"
+
+#: strategies/presets.py:292 strategies/presets.py:322
+#: strategies/presets.py:332
+msgid "each step may add an error of at most 0.005 (norm of the state)"
+msgstr "her adım en fazla 0,005 hata ekleyebilir (durum vektörünün normu)"
+
+#: strategies/presets.py:295
+msgid ""
+"A series RLC circuit with L = 0.5 H, R = 1 Ω, C = 0.2 F, no source. The "
+"capacitor discharges through the coil and the resistor in a decaying "
+"oscillation."
+msgstr ""
+"L = 0,5 H, R = 1 Ω, C = 0,2 F değerlerine sahip seri RLC devresi, kaynak "
+"yok. Kondansatör, bobin ve direnç üzerinden sönümlü bir salınımla boşalır."
+
+#: strategies/presets.py:297
+msgid "charge on the capacitor"
+msgstr "kondansatör üzerindeki yük"
+
+#: strategies/presets.py:297
+msgid "C"
+msgstr "C"
+
+#: strategies/presets.py:298
+msgid "current"
+msgstr "akım"
+
+#: strategies/presets.py:298
+msgid "A"
+msgstr "A"
+
+#: strategies/presets.py:299
+msgid "q = 1, i = 0: the capacitor is charged and no current flows at t = 0."
+msgstr "q = 1, i = 0: kondansatör dolu ve t = 0 anında akım akmaz."
+
+#: strategies/presets.py:300
+msgid "the first 5 seconds after the circuit is closed"
+msgstr "devre kapatıldıktan sonraki ilk 5 saniye"
+
+#: strategies/presets.py:301
+msgid ""
+"the charge stays within ±1 C; the current reaches about −2.1 A, beyond a "
+"band of 1"
+msgstr ""
+"yük ±1 C içinde kalır; akım yaklaşık −2,1 A'e ulaşır, bu da 1 bandının "
+"ötesindedir"
+
+#: strategies/presets.py:302 strategies/presets.py:353
+#: strategies/presets.py:363
+msgid "each step may add an error of at most 0.01 (norm of the state)"
+msgstr "her adım en fazla 0,01 hata ekleyebilir (durum vektörünün normu)"
+
+#: strategies/presets.py:305
+msgid ""
+"A radioactive decay chain A → B → C with rates k₁ = 1 and k₂ = 0.5 per time "
+"unit. A turns into B, B into the stable substance C."
+msgstr ""
+"k₁ = 1 ve k₂ = 0,5 (zaman birimi başına) hızlarıyla radyoaktif bozunma "
+"zinciri A → B → C. A, B'ye; B, kararlı madde C'ye dönüşür."
+
+#: strategies/presets.py:309
+msgid "Only A is present (1 unit); B and C have not formed yet."
+msgstr "Yalnızca A vardır (1 birim); B ve C henüz oluşmamıştır."
+
+#: strategies/presets.py:310
+msgid "the first 10 time units, until almost everything has become C"
+msgstr "neredeyse her şey C'ye dönüşene kadar ilk 10 zaman birimi"
+
+#: strategies/presets.py:311
+msgid "every amount stays between 0 and 1, so a band of 1 holds them"
+msgstr "her miktar 0 ile 1 arasında kalır; bu nedenle 1 bandı bunları içerir"
+
+#: strategies/presets.py:312
+msgid "each step may add an error of at most 0.001 units"
+msgstr "her adım en fazla 0,001 birim hata ekleyebilir"
+
+#: strategies/presets.py:315
+msgid ""
+"The third-order equation u''' + 3u'' + 3u' + u = 0, critically damped (a "
+"triple root −1). It is written as a first-order system."
+msgstr ""
+"Üçüncü dereceden u''' + 3u'' + 3u' + u = 0 denklemi, kritik sönümlü (üçlü "
+"kök −1). Birinci dereceden bir sistem olarak yazılmıştır."
+
+#: strategies/presets.py:317
+msgid "function"
+msgstr "fonksiyon"
+
+#: strategies/presets.py:318
+msgid "first derivative"
+msgstr "birinci türev"
+
+#: strategies/presets.py:318
+msgid "second derivative"
+msgstr "ikinci türev"
+
+#: strategies/presets.py:319
+msgid "u = 1, u′ = 0, u″ = 0 at t = 0."
+msgstr "u = 1, u′ = 0, u″ = 0 (t = 0 anında)."
+
+#: strategies/presets.py:320
+msgid "the solution is sought on [0, 5]"
+msgstr "çözüm [0, 5] üzerinde aranır"
+
+#: strategies/presets.py:321
+msgid "u and its derivatives stay within about ±1, so a band of 1 holds them"
+msgstr ""
+"u ve türevleri yaklaşık ±1 içinde kalır; bu nedenle 1 bandı bunları içerir"
+
+#: strategies/presets.py:325
+msgid ""
+"Two equal masses between three identical springs (walls at both ends). Their"
+" motions are coupled, so energy passes back and forth."
+msgstr ""
+"Üç özdeş yay arasında iki eşit kütle (her iki uçta duvarlar). Hareketleri "
+"birbirine bağlıdır, bu nedenle enerji iki yön arasında gidip gelir."
+
+#: strategies/presets.py:327
+msgid "positions of the masses"
+msgstr "kütlelerin konumları"
+
+#: strategies/presets.py:328
+msgid "velocities of the masses"
+msgstr "kütlelerin hızları"
+
+#: strategies/presets.py:329
+msgid ""
+"Mass 1 is displaced by 1 m, mass 2 is at rest in place; both start at zero "
+"velocity."
+msgstr ""
+"Kütle 1, 1 m yer değiştirir; kütle 2 yerinde durur; her ikisi de sıfır hızla"
+" başlar."
+
+#: strategies/presets.py:331
+msgid "the displacements stay within ±1 m, so a band of 1 holds them"
+msgstr ""
+"yer değiştirmeler ±1 m içinde kalır; bu nedenle 1 bandı bunları içerir"
+
+#: strategies/presets.py:335
+msgid ""
+"A damped pendulum, θ'' + 0.2θ' + sin θ = 0: gravity pulls it back, friction "
+"slows it, and sin θ (not θ) makes the equation non-linear."
+msgstr ""
+"Sönümlü sarkaç, θ'' + 0,2θ' + sin θ = 0: yerçekimi onu geri çeker, sürtünme "
+"yavaşlatır ve denklemi lineer olmayan yapan sin θ'dır (θ değil)."
+
+#: strategies/presets.py:337
+msgid "angle from the vertical"
+msgstr "düşeyden açı"
+
+#: strategies/presets.py:337
+msgid "rad"
+msgstr "rad"
+
+#: strategies/presets.py:338
+msgid "angular velocity"
+msgstr "açısal hız"
+
+#: strategies/presets.py:338
+msgid "rad/s"
+msgstr "rad/s"
+
+#: strategies/presets.py:339
+msgid "θ = 1 rad, θ′ = 0: the pendulum is released from rest at about 57°."
+msgstr ""
+"θ = 1 rad, θ′ = 0: sarkaç yaklaşık 57°'lik açıdan durgun halden serbest "
+"bırakılır."
+
+#: strategies/presets.py:340
+msgid "the first 10 seconds of the swing"
+msgstr "sallanmanın ilk 10 saniyesi"
+
+#: strategies/presets.py:341
+msgid ""
+"the angle stays within ±1 rad and the angular velocity within about ±0.8 "
+"rad/s"
+msgstr "açı ±1 rad içinde, açısal hız yaklaşık ±0,8 rad/s içinde kalır"
+
+#: strategies/presets.py:345
+msgid ""
+"Lotka–Volterra predator–prey: prey multiply on their own and are eaten, "
+"predators die out without prey. The two populations rise and fall in turn."
+msgstr ""
+"Lotka–Volterra avcı–av: avlar kendi başına çoğalır ve yenir, avcılar av "
+"olmadan yok olur. İki popülasyon sırayla yükselir ve alçalır."
+
+#: strategies/presets.py:347
+msgid "prey population"
+msgstr "av popülasyonu"
+
+#: strategies/presets.py:348
+msgid "predator population"
+msgstr "avcı popülasyonu"
+
+#: strategies/presets.py:349
+msgid "2 prey and 1 predator at the start."
+msgstr "Başlangıçta 2 av ve 1 avcı."
+
+#: strategies/presets.py:350
+msgid "the first 5 time units of the populations' cycle"
+msgstr "popülasyonların döngüsünün ilk 5 zaman birimi"
+
+#: strategies/presets.py:351
+msgid ""
+"the prey rise to about 4.3 and the predators to 3.5; b = 1 is a search band,"
+" the solution leaves it"
+msgstr ""
+"avlar yaklaşık 4,3'e, avcılar 3,5'e yükselir; b = 1 bir arama bandıdır, "
+"çözüm bu bandı terk eder"
+
+#: strategies/presets.py:356
+msgid ""
+"The Van der Pol oscillator (μ = 1) from electronics: it feeds energy in at "
+"small amplitudes and removes it at large ones, so it settles into a self-"
+"sustained oscillation (limit cycle)."
+msgstr ""
+"Elektronikten Van der Pol osilatörü (μ = 1): küçük genliklerde enerji verir,"
+" büyük genliklerde enerji alır; bu nedenle kendiliğinden sürdürülen bir "
+"salınıma (limit döngüsü) yerleşir."
+
+#: strategies/presets.py:358
+msgid "voltage / displacement"
+msgstr "gerilim / yer değiştirme"
+
+#: strategies/presets.py:359
+msgid "its rate of change"
+msgstr "değişim hızı"
+
+#: strategies/presets.py:359
+msgid "V/s"
+msgstr "V/s"
+
+#: strategies/presets.py:360
+msgid "u = 1, u′ = 0 at t = 0."
+msgstr "u = 1, u′ = 0 (t = 0 anında)."
+
+#: strategies/presets.py:361
+msgid "the first 3 seconds, before the limit cycle is reached"
+msgstr "limit döngüsüne ulaşılmadan önceki ilk 3 saniye"
+
+#: strategies/presets.py:362
+msgid ""
+"u stays within about ±2 and u′ within about ±2.1; b = 1 is only a search "
+"band"
+msgstr ""
+"u yaklaşık ±2 içinde, u′ yaklaşık ±2,1 içinde kalır; b = 1 yalnızca bir "
+"arama bandıdır"
+
+#: strategies/presets.py:366
+msgid ""
+"The SIR epidemic model: the population is split into susceptible, infected "
+"and recovered people (as fractions). Infection rate β = 0.5 per day, "
+"recovery rate γ = 0.1 per day."
+msgstr ""
+"SIR salgın modeli: popülasyon duyarlı, enfekte ve iyileşmiş kişilere (oran "
+"olarak) ayrılır. Bulaşma hızı β = 0,5 (gün başına), iyileşme hızı γ = 0,1 "
+"(gün başına)."
+
+#: strategies/presets.py:368 strategies/presets.py:378
+msgid "susceptible fraction"
+msgstr "duyarlı oran"
+
+#: strategies/presets.py:369 strategies/presets.py:379
+msgid "infected fraction"
+msgstr "enfekte oran"
+
+#: strategies/presets.py:369 strategies/presets.py:380
+msgid "recovered fraction"
+msgstr "iyileşmiş oran"
+
+#: strategies/presets.py:370
+msgid ""
+"99 % susceptible, 1 % infected, nobody recovered: the epidemic has just "
+"started."
+msgstr "%99 duyarlı, %1 enfekte, iyileşen yok: salgın yeni başlamıştır."
+
+#: strategies/presets.py:371 strategies/presets.py:382
+msgid "the first 40 days of the epidemic"
+msgstr "salgının ilk 40 günü"
+
+#: strategies/presets.py:372 strategies/presets.py:383
+msgid ""
+"all fractions are between 0 and 1, so a band of 1 holds the whole solution"
+msgstr "tüm oranlar 0 ile 1 arasındadır; bu nedenle 1 bandı tüm çözümü içerir"
+
+#: strategies/presets.py:373 strategies/presets.py:384
+msgid "each step may add an error of at most 0.01, i.e. 1 % of the population"
+msgstr "her adım en fazla 0,01 hata ekleyebilir, yani popülasyonun %1'i kadar"
+
+#: strategies/presets.py:376
+msgid ""
+"The SEIR epidemic model: SIR with a latent (exposed) stage between catching "
+"the disease and being infectious. β = 0.5, incubation rate σ = 0.2, recovery"
+" rate γ = 0.1 per day."
+msgstr ""
+"SEIR salgın modeli: hastalığa yakalanma ile bulaştırıcı olma arasında gizli "
+"(maruz kalmış) bir evresi olan SIR. β = 0,5, kuluçka hızı σ = 0,2, iyileşme "
+"hızı γ = 0,1 (gün başına)."
+
+#: strategies/presets.py:379
+msgid "exposed fraction"
+msgstr "maruz kalmış oran"
+
+#: strategies/presets.py:381
+msgid "99 % susceptible, none exposed, 1 % infected, nobody recovered."
+msgstr "%99 duyarlı, maruz kalan yok, %1 enfekte, iyileşen yok."
+
+#: strategies/services.py:244
+msgid "Initial time, at which the state is known."
+msgstr "Durumun bilindiği başlangıç zamanı."
+
+#: strategies/services.py:245
+#, python-format
+msgid "The observation starts at t = %(t0)s%(unit)s."
+msgstr "Gözlem t = %(t0)s%(unit)s anında başlar."
+
+#: strategies/services.py:246
+msgid "Length of the interval: the solution is sought on [t₀, t₀ + a]."
+msgstr "Aralığın uzunluğu: çözüm [t₀, t₀ + a] üzerinde aranır."
+
+#: strategies/services.py:248
+msgid ""
+"Half-height of the search rectangle R: |x − x₀| ≤ b; the derivative bounds M"
+" are taken in R."
+msgstr ""
+"Arama dikdörtgeni R'nin yarı yüksekliği: |x − x₀| ≤ b; türev sınırları M, R "
+"içinde alınır."
+
+#: strategies/services.py:250
+msgid ""
+"Radius of the search region around X₀; the bounds on X, φ and dφ/dt are "
+"taken in it."
+msgstr ""
+"X₀ çevresindeki arama bölgesinin yarıçapı; X, φ ve dφ/dt üzerindeki sınırlar"
+" bu bölgede alınır."
+
+#: strategies/services.py:251
+msgid ""
+"Smallest admissible step; the integration stops if the step falls below it."
+msgstr ""
+"En küçük kabul edilebilir adım; adım bunun altına düşerse integrasyon durur."
+
+#: strategies/services.py:252
+#, python-format
+msgid "If the step would fall below %(hp)s%(unit)s, the run stops there."
+msgstr "Adım %(hp)s%(unit)s değerinin altına düşecekse çalışma orada durur."
+
+#: strategies/services.py:256
+msgid "Local error allowed in one step."
+msgstr "Bir adımda izin verilen yerel hata."
+
+#: strategies/services.py:258
+msgid "Order of the Taylor method."
+msgstr "Taylor yönteminin mertebesi."
+
+#: strategies/services.py:310
+msgid "First step"
+msgstr "İlk adım"
+
+#: strategies/templates/site/solver.html:245
+msgid "Model"
+msgstr "Model"
+
+#: strategies/templates/site/solver.html:248
+msgid "Unit"
+msgstr "Birim"
+
+#: strategies/templates/site/solver.html:256
+msgid "Value"
+msgstr "Değer"
+
+#: strategies/templates/site/solver.html:256
+msgid "In this model"
+msgstr "Bu modelde"
+
+#: strategies/templates/site/solver.html:253
+msgid "Mathematical problem"
+msgstr "Matematiksel problem"
+
+#: strategies/services.py:287
+#, python-format
+msgid "At t = %(t)s%(tunit)s: %(values)s. The strategy used %(steps)d step."
+msgid_plural ""
+"At t = %(t)s%(tunit)s: %(values)s. The strategy used %(steps)d steps."
+msgstr[0] ""
+"t = %(t)s%(tunit)s anında: %(values)s. Strateji %(steps)d adım kullandı."
+msgstr[1] ""
+"t = %(t)s%(tunit)s anında: %(values)s. Strateji %(steps)d adım kullandı."

@@ -83,14 +83,14 @@ error estimate, and how this differs from the a priori strategies of the site. N
         </thead>
         <tbody>
           <tr><th scope="row">{% translate "The step is chosen" %}</th><td>{% translate "before it is taken, from a bound" %}</td><td>{% translate "after it is tried, from an estimate" %}</td></tr>
-          <tr><th scope="row">{% translate "The tolerance δ is" %}</th><td>{% translate "a bound of the local error" %}</td><td>{% translate "a target for the estimated error" %}</td></tr>
+          <tr><th scope="row">{% translate "The tolerance δ_L is" %}</th><td>{% translate "a bound of the local error" %}</td><td>{% translate "a target for the estimated error" %}</td></tr>
           <tr><th scope="row">{% translate "Needs" %}</th><td>{% translate "bounds of f or of its derivatives on a rectangle" %}</td><td>{% translate "only values of f" %}</td></tr>
           <tr><th scope="row">{% translate "Rejected steps" %}</th><td>{% translate "none" %}</td><td>{% translate "possible" %}</td></tr>
           <tr><th scope="row">{% translate "Typical cost" %}</th><td>{% translate "more steps and many evaluations for the bounds" %}</td><td>{% translate "few steps and few evaluations" %}</td></tr>
         </tbody>
       </table>
     </div>
-    <p>{% if LANG == "tr" %}Kısacası: gömülü çiftler çok verimlidir ama toleransı bir hedef olarak kullanır; tek tek adımlar onu biraz aşabilir. Bu sitedeki stratejiler ise sınırlar geçerli olduğu sürece her adımda hatanın δ'nın altında kalacağını garanti eder; bunun bedeli daha temkinli adımlar ve sınırların hesabıdır.{% else %}In short: embedded pairs are very efficient but use the tolerance as a target, so single steps may exceed it slightly. The strategies on this site guarantee, as long as their bounds hold, that the error of every step stays below δ; the price is more cautious steps and the work for the bounds.{% endif %}</p>
+    <p>{% if LANG == "tr" %}Kısacası: gömülü çiftler çok verimlidir ama toleransı bir hedef olarak kullanır; tek tek adımlar onu biraz aşabilir. Bu sitedeki stratejiler ise sınırlar geçerli olduğu sürece her adımda hatanın δ_L'nın altında kalacağını garanti eder; bunun bedeli daha temkinli adımlar ve sınırların hesabıdır.{% else %}In short: embedded pairs are very efficient but use the tolerance as a target, so single steps may exceed it slightly. The strategies on this site guarantee, as long as their bounds hold, that the error of every step stays below δ_L; the price is more cautious steps and the work for the bounds.{% endif %}</p>
 
     <h2>{% translate "How the comparison in the solvers works" %}</h2>
     <ul>
