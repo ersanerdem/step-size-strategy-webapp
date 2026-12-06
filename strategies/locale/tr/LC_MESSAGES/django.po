@@ -946,15 +946,15 @@ msgid ""
 "The strategies here choose the step size in advance, so that the local error"
 " of every step stays below a tolerance δ you set. Each result is compared "
 "with RK45, DOP853 and the same method at a fixed step; when the exact "
-"solution is known, it is drawn as a band y(t) ± δ around the numerical one, "
+"solution is known, it is drawn as a dotted line on top of the numerical one, "
 "with the global error below it. A local error below δ does not make the "
 "global error small, and the charts show how far apart the two are."
 msgstr ""
 "Buradaki stratejiler adım uzunluğunu, her adımın yerel hatası sizin "
 "seçtiğiniz δ toleransının altında kalacak şekilde önceden belirler. Her "
 "sonuç RK45, DOP853 ve aynı yöntemin sabit adımlı haliyle karşılaştırılır; "
-"kesin çözüm biliniyorsa sayısal çözümün çevresinde y(t) ± δ bandı olarak "
-"çizilir, altında da global hata gösterilir. Yerel hatanın δ'dan küçük olması"
+"kesin çözüm biliniyorsa sayısal çözümün üzerinde noktalı çizgiyle çizilir, "
+"altında da global hata gösterilir. Yerel hatanın δ'dan küçük olması"
 " global hatanın küçük olacağı anlamına gelmez; grafikler ikisinin ne kadar "
 "ayrıştığını gösterir."
 
@@ -2131,10 +2131,6 @@ msgstr "Global hata |xᵢ − x(tᵢ)|"
 #: charts.py:226
 msgid "Global error ‖Xᵢ − X(tᵢ)‖∞"
 msgstr "Global hata ‖Xᵢ − X(tᵢ)‖∞"
-
-#: charts.py:0
-msgid "Exact solution ± δ"
-msgstr "Kesin çözüm ± δ"
 
 #: services.py:0
 msgid "No exact solution was found; the comparison is not shown."

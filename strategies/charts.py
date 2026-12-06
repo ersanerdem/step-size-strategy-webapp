@@ -39,43 +39,24 @@ def _line(x, y, name: str, *, mode: str = "lines+markers", series: str = "strate
 
 
 def _strategy_on_top(traces: list[dict]) -> list[dict]:
-    """The strategy is drawn last, so that its curve lies over every other. The legend keeps the order given
-    here (``legendrank``)."""
+    """The strategy is drawn over every other curve, and the exact solution (dotted) over the strategy, so that it
+    stays visible. The legend keeps the order given here (``legendrank``): the exact solution last."""
     ranked = [{**trace, "legendrank": 1000 + i} for i, trace in enumerate(traces)]
     for trace in ranked:
-        if trace.get("series") == "exact" or trace.get("flag") == "band":
+        if trace.get("series") == "exact":
             trace["legendrank"] = 1900  # after every method
-    def under(trace):  # the exact curve and its band are drawn first: below all others
-        return trace.get("series") == "exact" or trace.get("flag") in BAND_FLAGS
-    return ([t for t in ranked if under(t)] + [t for t in ranked if not under(t) and t.get("series") != "strategy"]
-            + [t for t in ranked if not under(t) and t.get("series") == "strategy"])
-
-
-BAND_FLAGS = ("band_lower", "band")
+    return ([t for t in ranked if t.get("series") not in ("strategy", "exact")]
+            + [t for t in ranked if t.get("series") == "strategy"] + [t for t in ranked if t.get("series") == "exact"])
 
 
 def exact_trace(t, y, *, legend: bool = True) -> dict:
-    """The closed-form solution: a thin line in the palette's colour of ``exact``, drawn below every other curve and
-    last in the legend."""
+    """The closed-form solution: a dotted line in the palette's colour of ``exact``, drawn on top of every other curve
+    and last in the legend."""
     trace = _line(t, y, _("Exact solution"), mode="lines", series="exact")
     trace["thin"] = True
     if not legend:
         trace["showlegend"] = False
     return trace
-
-
-def band_traces(t, y, delta: float, name: str, series: str, group: str) -> list[dict]:
-    """The band ``y(t) ± δ`` around an exact curve: two traces, the upper one filled down to the lower one (the page
-    script gives the fill the colour of ``series`` with the palette's alpha). One legend entry, ``name``."""
-    lower = {**_line(t, [v - delta for v in y], name, mode="lines", series=series), "flag": "band_lower",
-             "showlegend": False, "legendgroup": group, "hoverinfo": "skip"}
-    upper = {**_line(t, [v + delta for v in y], name, mode="lines", series=series), "flag": "band", "fill": "tonexty",
-             "legendgroup": group, "hoverinfo": "skip", "legendrank": 1900}
-    return [lower, upper]
-
-
-def exact_band_label() -> str:
-    return _("Exact solution ± δ")
 
 
 def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: str, *, log_y: bool = False,
@@ -102,12 +83,9 @@ def global_error_note() -> str:
     return _("The strategy bounds the local error by δ; the global error can accumulate.")
 
 
-def exact_curve_traces(exact: tuple, delta: float | None, *, component: int = 0) -> list[dict]:
-    """The exact solution of a scalar problem: its line, and the band ± δ when the strategy has a tolerance."""
-    t, y = exact[0], exact[1][component]
-    if not delta:
-        return [exact_trace(t, y)]
-    return band_traces(t, y, delta, exact_band_label(), "exact", "exact") + [exact_trace(t, y, legend=False)]
+def exact_curve_traces(exact: tuple, delta: float | None = None, *, component: int = 0) -> list[dict]:
+    """The exact solution of a scalar problem: its line (``delta`` is accepted for the callers; no band is drawn)."""
+    return [exact_trace(exact[0], exact[1][component])]
 
 
 def scalar_charts(result: ScalarResult, exact: tuple | None = None, global_error: list[float] | None = None,
@@ -141,10 +119,6 @@ def system_charts(result: SystemResult, *, with_local_error: bool, meanings: lis
     names = [component_label(j, meanings) for j in range(result.n)]
     components = [_line(result.t, result.comps[j], names[j], mode="lines", series=palette.COMPONENT_SERIES[j])
                   for j in range(result.n)]
-    if exact and delta:  # a band y_j(t) ± δ for every component, in the colour of the component (the norm has none)
-        for j in range(result.n):
-            components += band_traces(exact[0], exact[1][j], delta, f"{exact_band_label()}: {names[j]}",
-                                      palette.COMPONENT_SERIES[j], f"exact{j}")
     charts = [
         _chart("components", _("Components of the solution"), components, "t", "xⱼ(t)"),
         _chart("norm", _("Norm of the numerical solution"),
