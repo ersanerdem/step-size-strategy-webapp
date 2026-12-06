@@ -136,6 +136,10 @@
      colour-blind readers, and none is near the teal of the site. Line style and marker follow the series too,
      so they can be told apart without colour. */
   var PALETTE = config.palette || { series: {}, delta: {}, alert: {}, chart: {}, surface: {} };
+  if (PALETTE.surface && PALETTE.surface.light) { /* the sticky first column of the tables */
+    document.documentElement.style.setProperty("--sticky-bg", PALETTE.surface.light);
+    document.documentElement.style.setProperty("--sticky-bg-dark", PALETTE.surface.dark);
+  }
   var CHART = PALETTE.chart || {};
 
   function seriesStyle(name, light) {
@@ -194,7 +198,7 @@
       }
       if (trace.flag === "exceed") { /* the steps above δ: red crosses, however many there are */
         copy.mode = "markers";
-        copy.marker = { color: c.alert, size: 7, symbol: "x", line: { color: c.alert, width: 2 } };
+        copy.marker = { color: c.alert, size: 5, symbol: "x", line: { color: c.alert, width: 1.5 } };
         return copy;
       }
       var style = seriesStyle(trace.series, light);
@@ -253,7 +257,7 @@
         title: { text: (spec && spec.title) || "" },
         type: (spec && spec.type) || "linear",
         gridcolor: c.grid, gridwidth: c.gridWidth, zerolinecolor: c.grid, zerolinewidth: c.gridWidth,
-        linecolor: c.font, tickfont: { color: c.font }, automargin: true
+        linecolor: c.font, tickfont: { color: c.font, size: 11 }, automargin: true
       };
     };
     var layout = {
@@ -293,7 +297,7 @@
         });
         if (chart.hline) { low = Math.min(low, chart.hline.y); high = Math.max(high, chart.hline.y); }
         var decades = isFinite(low) ? Math.log10(high) - Math.log10(low) : 0;
-        layout.yaxis.dtick = decades > 8 ? 2 : 1;
+        layout.yaxis.dtick = decades > 8 ? 4 : decades > 4 ? 2 : 1; /* 10⁻¹⁶, 10⁻¹², 10⁻⁸, 10⁻⁴, 1 */
         if (chart.hline) {
           /* the local error / δ chart spans many decades: a label every 4 (1, 10⁻⁴, 10⁻⁸ …), and the range always
              holds the line at 1 (a shape does not widen the axis by itself) */
@@ -379,7 +383,7 @@
       block.appendChild(img);
       appendNote(block, chart);
       els.charts.appendChild(block);
-      var height = chartHeight(chart, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH);
+      var height = reportChartHeight();
       img.height = height;
       var layout = chartLayout(chart, true, PRINT_CHART_WIDTH);
       layout.paper_bgcolor = PALETTE.surface.light;
@@ -484,7 +488,8 @@
       var tr = document.createElement("tr");
       row.forEach(function (value, index) {
         var td = document.createElement("td");
-        td.textContent = formatNumber(value, index === 0);
+        var column = state.columns[index] || {};
+        td.textContent = column.sci && typeof value === "number" ? value.toExponential(3) : formatNumber(value, index === 0);
         tr.appendChild(td);
       });
       fragment.appendChild(tr);
@@ -657,6 +662,12 @@
   var REPORT_STEPS = config.family === "scalar" ? 6 : 8;
   var PRINT_CHART_WIDTH = 680;  /* px; fits A4 and Letter with the default margins */
   var PRINT_CHART_HEIGHT = 215;
+  /* every chart of the report has the height of the tallest one (the legend rows differ), so they look alike */
+  function reportChartHeight() {
+    return Math.max.apply(null, [PRINT_CHART_HEIGHT].concat(state.charts.map(function (chart) {
+      return chartHeight(chart, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH);
+    })));
+  }
   var printState = null;
 
   function renderReport(report) {
@@ -697,6 +708,8 @@
       tr.appendChild(th);
     });
     head.appendChild(tr);
+    table.classList.toggle("cols-many", state.columns.length > 8); /* a wide table gets a smaller font, no column is dropped */
+    table.classList.toggle("cols-very-many", state.columns.length > 11);
     var rows = state.rows;
     var cut = rows.length > 2 * REPORT_STEPS;
     var shown = cut ? rows.slice(0, REPORT_STEPS).concat([null], rows.slice(-REPORT_STEPS)) : rows;
@@ -711,7 +724,8 @@
       } else {
         row.forEach(function (value, index) {
           var td = document.createElement("td");
-          td.textContent = formatNumber(value, index === 0);
+          td.textContent = (state.columns[index] || {}).sci && typeof value === "number"
+            ? value.toExponential(3) : formatNumber(value, index === 0);
           line.appendChild(td);
         });
       }
@@ -743,7 +757,7 @@
     if (window.Plotly) {
       Array.prototype.forEach.call(els.charts.querySelectorAll(".chart"), function (div, index) {
         window.Plotly.relayout(div, { width: PRINT_CHART_WIDTH,
-          height: chartHeight(state.charts[index] || {}, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH) });
+          height: reportChartHeight() });
       });
     }
   }
