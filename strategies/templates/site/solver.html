@@ -236,12 +236,14 @@
           <div class="d-none" id="results">
             <header class="report-only report-head">
               <span id="report-url" hidden></span>{# the address: filled by the script and copied by the "Copy the link" button; never printed #}
+              <div class="report-band">
               <h1 class="h4 mb-1">{{ problem.title }}{% if problem.size_label %} ({{ problem.size_label }}){% endif %}</h1>
               <div id="report-example"{% if not report_example %} class="d-none"{% endif %}>
                 <p class="report-example mb-1"><strong>{% translate "Example" %}:</strong> <span id="report-example-title">{{ report_example.title }}</span></p>
                 <p class="small mb-1" id="report-example-description">{{ report_example.description }}</p>
               </div>
               <p class="small mb-3">{% translate "Created on" %} <span id="report-date"></span></p>
+              </div>
               <h2 class="report-h">{% translate "Problem" %}</h2>
               <div id="report-problem" class="mb-2"></div>
               <p class="mb-2"><span class="report-label">{% translate "Parameters" %}</span> <span id="report-params"></span></p>
