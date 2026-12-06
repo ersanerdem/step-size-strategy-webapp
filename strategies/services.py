@@ -277,6 +277,25 @@ def summary(problem: Problem, result, data: dict, elapsed: float) -> list[dict]:
     return items
 
 
+def table_rows(problem: Problem, result) -> list[dict]:
+    """The rows of the table, CSV and Excel file: the N steps and the end point ``i = N`` (``t_N = T``, ``x_N``),
+    N + 1 points in all. The end point has no step (``hi`` is ``None``: "—" on the page, empty in the CSV) and no
+    bound or local error; those cells stay ``None``."""
+    rows = list(result.rows)
+    n = len(rows)
+    if not n or len(result.t) <= n:
+        return rows
+    last = {"ite": n, "hi": None, "ti": result.t[n]}
+    if problem.family == "scalar":
+        last["xi"] = result.x[n]
+    else:
+        if len(result.norm) > n:
+            last["Xti"] = result.norm[n]
+        for j, comp in enumerate(result.comps):
+            last[f"x{j + 1}ti"] = comp[n]
+    return rows + [last]
+
+
 def table_columns(problem: Problem, meanings: list[str] | None = None) -> list[dict]:
     """Columns of the table, CSV and Excel file. A component column names the symbol of the formulas
     and, for a ready-made example, what it stands for: ``x1(t_i) (x: prey)``."""
@@ -327,9 +346,10 @@ def xlsx_table(problem: Problem, result, meanings: list[str] | None = None) -> t
     system) of every row, at the row's ``tᵢ``."""
     columns = xlsx_columns(problem, meanings)
     fn = getattr(result, "exact_fn", None)
-    if fn is None or not result.rows:
-        return result.rows, columns
-    t = result.t[:len(result.rows)]  # row i holds t_i and x_i (the last point of the run is no row)
+    table = table_rows(problem, result)
+    if fn is None or not table:
+        return table, columns
+    t = result.t[:len(table)]  # row i holds t_i and x_i; the last row is the end point t_N = T
     reference = np.asarray(fn(np.asarray(t, dtype=float)), dtype=float)  # (n, rows)
     if problem.family == "scalar":
         state = np.asarray([result.x[:len(t)]], dtype=float)
@@ -338,7 +358,7 @@ def xlsx_table(problem: Problem, result, meanings: list[str] | None = None) -> t
     error = np.max(np.abs(state - reference), axis=0)
     names = ["y_exact"] if len(reference) == 1 else [f"y_exact_{j + 1}" for j in range(len(reference))]
     rows = [{**row, **{name: float(reference[j][i]) for j, name in enumerate(names)}, "global_error": float(error[i])}
-            for i, row in enumerate(result.rows)]
+            for i, row in enumerate(table)]
     return rows, columns + [(name, name, name) for name in names] + [("global_error", "global_error", "global_error")]
 
 
@@ -368,14 +388,15 @@ def result_payload(problem: Problem, result, data: dict, elapsed: float, meaning
         chart_list = charts.system_charts(result, with_local_error=problem.family == "linear", meanings=meanings,
                                           exact=exact, global_error=gerr, delta=delta)
     notice = _stop_notice(problem, result)
-    extra_columns, extra_values = exact_table_columns(problem, result.rows, exact_fn)
+    table = table_rows(problem, result)
+    extra_columns, extra_values = exact_table_columns(problem, table, exact_fn)
     return {
         "ok": True,
         "notice": notice,
         "summary": summary(problem, result, data, elapsed),
         "columns": table_columns(problem, meanings) + extra_columns,
-        "rows": [[row[key] for key in keys] + extra_values[i] if extra_values else [row[key] for key in keys]
-                 for i, row in enumerate(result.rows)],
+        "rows": [[row.get(key) for key in keys] + extra_values[i] if extra_values else [row.get(key) for key in keys]
+                 for i, row in enumerate(table)],
         "charts": chart_list,
     }
 

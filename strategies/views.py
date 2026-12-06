@@ -178,11 +178,11 @@ class ProblemView(View):
         if result is None and example in {p["id"] for p in config["presets"]}:
             config["initialPreset"] = example  # opened from an example card: load and solve it
         text = {
-            "pageInfo": _("Page {page} of {pages} · {rows} steps"),
+            "pageInfo": _("Page {page} of {pages} · {rows} steps, {points} points"),
             "network": _("Connection problem. Please check your internet connection and try again."),
             "server": _("The server could not complete the request. Please try again."),
-            "reportSteps": _("The first {first} and the last {last} of {rows} steps. The full table is on the page and in the Excel file."),
-            "reportAll": _("All {rows} steps."),
+            "reportSteps": _("The first {first} and the last {last} of {rows} steps ({points} points). The full table is on the page and in the Excel file."),
+            "reportAll": _("All {rows} steps ({points} points)."),
             "colabExample": _("Opens the cell of this example in the examples notebook. Run it to get the numbers above."),
             "colabOwn": _("Copies the code and opens an empty notebook in Colab."),
             "colabCopied": _("Code copied. In Colab paste it into the second cell and run."),

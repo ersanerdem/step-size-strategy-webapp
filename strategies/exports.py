@@ -15,7 +15,7 @@ def rows_to_xlsx(rows: Sequence[dict], columns: Sequence[tuple[str, str, str]]) 
     sheet.title = "Euler Method"
     sheet.append([header for _key, header, _latex in columns])  # numbers stay numbers
     for row in rows:
-        sheet.append([row[key] for key, _header, _latex in columns])
+        sheet.append([row.get(key) for key, _header, _latex in columns])
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
