@@ -401,8 +401,8 @@ msgstr "Tam çözümü bilinen doğrusal bir sınama problemi: x(t) = 2eᵗ − 
 
 #: presets.py
 msgid ""
-"Capacitor voltage: x' = cos(t) − x (RC = 1 s). On this page it stops early on "
-"purpose (h < h*): the search radius shrinks like h², so the step size "
+"Capacitor voltage: x' = cos(t) − x (RC = 1 s). On this page it stops early "
+"on purpose (h < h*): the search radius shrinks like h², so the step size "
 "collapses; b of about 10⁴ would be needed to reach t = a."
 msgstr ""
 "Kondansatör gerilimi: x' = cos(t) − x (RC = 1 s). Bu sayfada kasıtlı olarak "
@@ -654,8 +654,14 @@ msgstr "En büyük YH / δ"
 msgid "Steps > δ"
 msgstr "δ'yı aşan"
 
-msgid "Evaluations: of f and its derivatives. LE: local error; Max. LE / δ: the largest local error of a step, divided by δ. Steps > δ: steps whose local error is above δ."
-msgstr "Değerlendirme: f ve türevlerinin değerlendirme sayısı. YH: yerel hata; En büyük YH / δ: bir adımdaki en büyük yerel hatanın δ'ya oranı. δ'yı aşan: yerel hatası δ'dan büyük olan adım sayısı."
+msgid ""
+"Evaluations: of f and its derivatives. LE: local error; Max. LE / δ: the "
+"largest local error of a step, divided by δ. Steps > δ: steps whose local "
+"error is above δ."
+msgstr ""
+"Değerlendirme: f ve türevlerinin değerlendirme sayısı. YH: yerel hata; En "
+"büyük YH / δ: bir adımdaki en büyük yerel hatanın δ'ya oranı. δ'yı aşan: "
+"yerel hatası δ'dan büyük olan adım sayısı."
 
 #: services.py:165
 msgid "Time"
@@ -854,8 +860,12 @@ msgstr "Ekip"
 msgid "Publications behind the methods"
 msgstr "Sitedeki yöntemlerin dayandığı yayınlar"
 
-msgid "The step size strategies on this site are based mainly on the following work by Gülnur Çelik Kızılkan and co-authors."
-msgstr "Bu sitedeki adım uzunluğu stratejileri, ağırlıklı olarak Gülnur Çelik Kızılkan ve çalışma arkadaşlarının aşağıdaki çalışmalarına dayanır."
+msgid ""
+"The step size strategies on this site are based mainly on the following work"
+" by Gülnur Çelik Kızılkan and co-authors."
+msgstr ""
+"Bu sitedeki adım uzunluğu stratejileri, ağırlıklı olarak Gülnur Çelik "
+"Kızılkan ve çalışma arkadaşlarının aşağıdaki çalışmalarına dayanır."
 
 msgid "Publications"
 msgstr "Yayınlar"
@@ -923,15 +933,34 @@ msgid "Online ODE solver · Euler's method"
 msgstr "Online diferansiyel denklem çözücü · Euler yöntemi"
 
 #: index.html:11
-msgid "Solve ordinary differential equations and systems with step size strategies that choose every step in advance, from a bound — and see every step."
-msgstr "Adi diferansiyel denklemleri ve sistemleri, her adımı bir sınırdan önceden seçen adım uzunluğu stratejileriyle çöz; her adımı gör."
+msgid ""
+"Solve ordinary differential equations and systems with step size strategies "
+"that choose every step in advance, from a bound — and see every step."
+msgstr ""
+"Adi diferansiyel denklemleri ve sistemleri, her adımı bir sınırdan önceden "
+"seçen adım uzunluğu stratejileriyle çöz; her adımı gör."
 
-msgid "Strategies based on Picard's theorem, on error analysis and on Taylor methods (orders 1–4). The error analysis and Taylor strategies guarantee that no local error exceeds the tolerance δ. Compare each strategy with the same method at a fixed step — including a step size you choose — and with RK45 and DOP853."
-msgstr "Picard teoremine, hata analizine ve Taylor yöntemlerine (1–4. mertebe) dayanan stratejiler. Hata analizi ve Taylor stratejileri hiçbir adımda yerel hatanın δ toleransını aşmamasını garanti eder. Her stratejiyi aynı yöntemin sabit adımlı haliyle (kendi seçtiğin adım dahil) ve RK45, DOP853 ile karşılaştır."
+msgid ""
+"Strategies based on Picard's theorem, on error analysis and on Taylor "
+"methods (orders 1–4). The error analysis and Taylor strategies guarantee "
+"that no local error exceeds the tolerance δ. Compare each strategy with the "
+"same method at a fixed step — including a step size you choose — and with "
+"RK45 and DOP853."
+msgstr ""
+"Picard teoremine, hata analizine ve Taylor yöntemlerine (1–4. mertebe) "
+"dayanan stratejiler. Hata analizi ve Taylor stratejileri hiçbir adımda yerel"
+" hatanın δ toleransını aşmamasını garanti eder. Her stratejiyi aynı yöntemin"
+" sabit adımlı haliyle (kendi seçtiğin adım dahil) ve RK45, DOP853 ile "
+"karşılaştır."
 
 #, python-format
-msgid "Repeat any result with the stepsize-strategies %(pypi)sPython package</a>, try it in %(colab)sGoogle Colab</a>, and save it as a %(report)sPDF report</a>."
-msgstr "Her sonucu stepsize-strategies %(pypi)sPython paketiyle</a> tekrarla, %(colab)sGoogle Colab</a>'da dene, %(report)sPDF rapor</a> olarak kaydet."
+msgid ""
+"Repeat any result with the stepsize-strategies %(pypi)sPython package</a>, "
+"try it in %(colab)sGoogle Colab</a>, and save it as a %(report)sPDF "
+"report</a>."
+msgstr ""
+"Her sonucu stepsize-strategies %(pypi)sPython paketiyle</a> tekrarla, "
+"%(colab)sGoogle Colab</a>'da dene, %(report)sPDF rapor</a> olarak kaydet."
 
 #: index.html:14
 msgid "Start solving"
@@ -1781,8 +1810,12 @@ msgstr "Google Colab'da dene"
 msgid "Try the package in Google Colab (nothing to install)"
 msgstr "Paketi Google Colab'da dene (kurulum gerekmez)"
 
-msgid "Opens the cell of this example in the examples notebook. Run it to get the numbers above."
-msgstr "Bu örneğin hücresini hazır örnekler defterinde açar. Çalıştırınca yukarıdaki sayıları verir."
+msgid ""
+"Opens the cell of this example in the examples notebook. Run it to get the "
+"numbers above."
+msgstr ""
+"Bu örneğin hücresini hazır örnekler defterinde açar. Çalıştırınca yukarıdaki"
+" sayıları verir."
 
 msgid "Copies the code and opens an empty notebook in Colab."
 msgstr "Kodu kopyalar ve Colab'da boş bir defter açar."
@@ -1793,17 +1826,29 @@ msgstr "Kod kopyalandı. Colab'da ikinci hücreye yapıştırıp çalıştır."
 msgid "Try in Colab"
 msgstr "Colab'da dene"
 
-msgid "A notebook with the code of the problem entered on the left. In Colab: File → Upload notebook."
-msgstr "Soldaki problemin koduyla hazır bir defter. Colab'da: Dosya → Not defteri yükle."
+msgid ""
+"A notebook with the code of the problem entered on the left. In Colab: File "
+"→ Upload notebook."
+msgstr ""
+"Soldaki problemin koduyla hazır bir defter. Colab'da: Dosya → Not defteri "
+"yükle."
 
 msgid "Download .ipynb"
 msgstr ".ipynb indir"
 
-msgid "Code generated by stepsizestrategies.pythonanywhere.com for the problem you entered."
-msgstr "stepsizestrategies.pythonanywhere.com sitesinde girdiğin problem için üretilen kod."
+msgid ""
+"Code generated by stepsizestrategies.pythonanywhere.com for the problem you "
+"entered."
+msgstr ""
+"stepsizestrategies.pythonanywhere.com sitesinde girdiğin problem için "
+"üretilen kod."
 
-msgid "If an address shows in the header or footer, turn off “Headers and footers” in the print window."
-msgstr "Üst ve alt bilgide adres görünürse yazdırma penceresinde “Üstbilgi ve altbilgi” seçeneğini kapat."
+msgid ""
+"If an address shows in the header or footer, turn off “Headers and footers” "
+"in the print window."
+msgstr ""
+"Üst ve alt bilgide adres görünürse yazdırma penceresinde “Üstbilgi ve "
+"altbilgi” seçeneğini kapat."
 
 #, python-format
 msgid "Taylor k = %(k)d"
@@ -1837,40 +1882,56 @@ msgid "(the same number)"
 msgstr "(aynı sayıda)"
 
 #, python-format
-msgid "Fixed-step %(method)s would give the same guarantee with h = %(h)s in %(fixed)d steps; the strategy took %(steps)d steps %(tail)s."
-msgstr "Aynı garantiyi sabit adımlı %(method)s h = %(h)s ile %(fixed)d adımda sağlardı; strateji %(steps)d adım attı %(tail)s."
+msgid ""
+"Fixed-step %(method)s would give the same guarantee with h = %(h)s in "
+"%(fixed)d steps; the strategy took %(steps)d steps %(tail)s."
+msgstr ""
+"Aynı garantiyi sabit adımlı %(method)s h = %(h)s ile %(fixed)d adımda "
+"sağlardı; strateji %(steps)d adım attı %(tail)s."
 
 #, python-format
-msgid "With the strategy's smallest step (h = %(h)s), fixed-step %(method)s takes %(fixed)d steps and the local error exceeds δ in %(above)d of them; the strategy took %(steps)d steps."
-msgstr "Stratejinin en küçük adımıyla (h = %(h)s) sabit adımlı %(method)s %(fixed)d adım atar ve bunların %(above)d tanesinde yerel hata δ'yı aşar; strateji %(steps)d adım attı."
+msgid ""
+"With the strategy's smallest step (h = %(h)s), fixed-step %(method)s takes "
+"%(fixed)d steps and the local error exceeds δ in %(above)d of them; the "
+"strategy took %(steps)d steps."
+msgstr ""
+"Stratejinin en küçük adımıyla (h = %(h)s) sabit adımlı %(method)s %(fixed)d "
+"adım atar ve bunların %(above)d tanesinde yerel hata δ'yı aşar; strateji "
+"%(steps)d adım attı."
 
-msgid "With the same number of steps, the local error of the fixed step did not exceed δ either."
+msgid ""
+"With the same number of steps, the local error of the fixed step did not "
+"exceed δ either."
 msgstr "Aynı adım sayısıyla sabit adımda da δ aşılmadı."
 
-msgid "The safe fixed step was taken from the strategy's own smallest step; without the strategy, which fixed step guarantees δ cannot be known in advance."
-msgstr "Güvenli sabit adım, stratejinin kendi en küçük adımından hesaplandı; strateji olmadan hangi sabit adımın δ'yı garanti ettiği önceden bilinemez."
+msgid ""
+"The safe fixed step was taken from the strategy's own smallest step; without"
+" the strategy, which fixed step guarantees δ cannot be known in advance."
+msgstr ""
+"Güvenli sabit adım, stratejinin kendi en küçük adımından hesaplandı; "
+"strateji olmadan hangi sabit adımın δ'yı garanti ettiği önceden bilinemez."
 
 msgid "Local error above δ"
 msgstr "δ'yı aşan yerel hata"
 
 #, python-format
-msgid "With the same number of steps, the local error of the fixed step exceeded δ in %(count)d step."
-msgid_plural "With the same number of steps, the local error of the fixed step exceeded δ in %(count)d steps."
-msgstr[0] "Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."
-msgstr[1] "Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."
+msgid ""
+"With the same number of steps, the local error of the fixed step exceeded δ "
+"in %(count)d step."
+msgid_plural ""
+"With the same number of steps, the local error of the fixed step exceeded δ "
+"in %(count)d steps."
+msgstr[0] ""
+"Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."
+msgstr[1] ""
+"Aynı adım sayısıyla sabit adımda %(count)d adımda yerel hata δ'yı aştı."
 
-msgid "This site computes orders 1–4. For orders 5–8, use the stepsize-strategies Python package."
-msgstr "Bu sitede 1–4. mertebeler hesaplanır. 5–8. mertebeler için stepsize-strategies Python paketini kullanın."
-
-#, python-format
-msgid "With your chosen h = %(h)s, %(steps)d steps were taken; the local error exceeded δ in %(count)d step."
-msgid_plural "With your chosen h = %(h)s, %(steps)d steps were taken; the local error exceeded δ in %(count)d steps."
-msgstr[0] "Senin seçtiğin h = %(h)s ile %(steps)d adım atıldı; %(count)d adımda yerel hata δ'yı aştı."
-msgstr[1] "Senin seçtiğin h = %(h)s ile %(steps)d adım atıldı; %(count)d adımda yerel hata δ'yı aştı."
-
-#, python-format
-msgid "With your chosen h = %(h)s, %(steps)d steps were taken; δ was not exceeded."
-msgstr "Senin seçtiğin h = %(h)s ile %(steps)d adım atıldı; δ aşılmadı."
+msgid ""
+"This site computes orders 1–4. For orders 5–8, use the stepsize-strategies "
+"Python package."
+msgstr ""
+"Bu sitede 1–4. mertebeler hesaplanır. 5–8. mertebeler için stepsize-"
+"strategies Python paketini kullanın."
 
 msgid "Your fixed step h (optional)"
 msgstr "Kendi sabit adımın h (isteğe bağlı)"
@@ -1883,8 +1944,12 @@ msgid "The step h must not be longer than the interval (a = %(a)s)."
 msgstr "Adım h, aralığın uzunluğundan (a = %(a)s) büyük olamaz."
 
 #, python-format
-msgid "This h needs %(steps)s steps; at most %(max)s are allowed. Choose a larger h."
-msgstr "Bu h %(steps)s adım gerektiriyor; en fazla %(max)s adıma izin verilir. Daha büyük bir h seç."
+msgid ""
+"This h needs %(steps)s steps; at most %(max)s are allowed. Choose a larger "
+"h."
+msgstr ""
+"Bu h %(steps)s adım gerektiriyor; en fazla %(max)s adıma izin verilir. Daha "
+"büyük bir h seç."
 
 msgid "Fixed step (same guarantee)"
 msgstr "Sabit adım (aynı garanti)"
@@ -1898,5 +1963,100 @@ msgstr "Sabit adım (kendi h'm)"
 msgid "Methods to compare with the strategy"
 msgstr "Stratejiyle karşılaştırılacak yöntemler"
 
-msgid "The strategy is always shown. “My own h” can be ticked once you enter a step below."
-msgstr "Strateji her zaman gösterilir. “Kendi h'm” kutusu, aşağıya bir adım yazınca işaretlenebilir."
+msgid ""
+"The strategy is always shown. “My own h” can be ticked once you enter a step"
+" below."
+msgstr ""
+"Strateji her zaman gösterilir. “Kendi h'm” kutusu, aşağıya bir adım yazınca "
+"işaretlenebilir."
+
+#, python-format
+msgid ""
+"It reached t = %(t)s of %(end)s in %(steps)d step; the largest local error "
+"was %(percent)s%% of δ."
+msgid_plural ""
+"It reached t = %(t)s of %(end)s in %(steps)d steps; the largest local error "
+"was %(percent)s%% of δ."
+msgstr[0] ""
+"%(steps)d adımda t = %(t)s / %(end)s değerine ulaştı; en büyük yerel hata "
+"δ'nın %%%(percent)s kadarıydı."
+msgstr[1] ""
+"%(steps)d adımda t = %(t)s / %(end)s değerine ulaştı; en büyük yerel hata "
+"δ'nın %%%(percent)s kadarıydı."
+
+#, python-format
+msgid "It reached t = %(t)s of %(end)s in %(steps)d step."
+msgid_plural "It reached t = %(t)s of %(end)s in %(steps)d steps."
+msgstr[0] "%(steps)d adımda t = %(t)s / %(end)s değerine ulaştı."
+msgstr[1] "%(steps)d adımda t = %(t)s / %(end)s değerine ulaştı."
+
+#, python-format
+msgid "The strategy reached the end (t = %(t)s) in %(steps)d step."
+msgid_plural "The strategy reached the end (t = %(t)s) in %(steps)d steps."
+msgstr[0] "Strateji %(steps)d adımda sona (t = %(t)s) ulaştı."
+msgstr[1] "Strateji %(steps)d adımda sona (t = %(t)s) ulaştı."
+
+#, python-format
+msgid ""
+"The strategy reached the end in %(steps)d step; the local error did not "
+"exceed δ in any step (largest: %(percent)s%% of δ)."
+msgid_plural ""
+"The strategy reached the end in %(steps)d steps; the local error did not "
+"exceed δ in any step (largest: %(percent)s%% of δ)."
+msgstr[0] ""
+"Strateji %(steps)d adımda sona ulaştı; hiçbir adımda yerel hata δ'yı aşmadı "
+"(en büyük: δ'nın %%%(percent)s kadarı)."
+msgstr[1] ""
+"Strateji %(steps)d adımda sona ulaştı; hiçbir adımda yerel hata δ'yı aşmadı "
+"(en büyük: δ'nın %%%(percent)s kadarı)."
+
+#, python-format
+msgid ""
+"The strategy reached the end in %(steps)d steps; the local error exceeded δ "
+"in %(count)d of them (largest: %(percent)s%% of δ)."
+msgstr ""
+"Strateji %(steps)d adımda sona ulaştı; %(count)d adımda yerel hata δ'yı aştı"
+" (en büyük: δ'nın %%%(percent)s kadarı)."
+
+#, python-format
+msgid "With your h = %(h)s, δ was exceeded in %(count)d of %(steps)d steps."
+msgstr "Senin h = %(h)s ile %(steps)d adımın %(count)d tanesinde δ aşıldı."
+
+#, python-format
+msgid "With your h = %(h)s, δ was never exceeded in the %(steps)d steps."
+msgstr "Senin h = %(h)s ile %(steps)d adımda δ hiç aşılmadı."
+
+#, python-format
+msgid ""
+"With the same number of equal steps (%(steps)d), δ was exceeded in %(count)d"
+" step."
+msgid_plural ""
+"With the same number of equal steps (%(steps)d), δ was exceeded in %(count)d"
+" steps."
+msgstr[0] "Aynı sayıda eşit adımla (%(steps)d) %(count)d adımda δ aşıldı."
+msgstr[1] "Aynı sayıda eşit adımla (%(steps)d) %(count)d adımda δ aşıldı."
+
+#, python-format
+msgid "With the same number of equal steps (%(steps)d), δ was not exceeded."
+msgstr "Aynı sayıda eşit adımla (%(steps)d) δ aşılmadı."
+
+#, python-format
+msgid ""
+"Giving the same guarantee with a fixed step takes %(steps)d steps; that h "
+"can only be known after the strategy has run."
+msgstr ""
+"Aynı garantiyi sabit adımla sağlamak %(steps)d adım gerektirir; bu h ancak "
+"strateji çalıştıktan sonra bilinebilir."
+
+#, python-format
+msgid ""
+"For %(name)s, δ is a target, not a bound; it exceeded it in %(count)d steps."
+msgstr "%(name)s için δ bir sınır değil hedeftir; %(count)d adımda aştı."
+
+#, python-format
+msgid ""
+"For %(first)s and %(second)s, δ is a target, not a bound; they exceeded it "
+"in %(count1)d and %(count2)d steps."
+msgstr ""
+"%(first)s ve %(second)s için δ bir sınır değil hedeftir; sırasıyla "
+"%(count1)d ve %(count2)d adımda aştı."

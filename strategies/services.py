@@ -295,6 +295,19 @@ def xlsx_columns(problem: Problem, meanings: list[str] | None = None) -> list[tu
     return [(c["key"], c["plain"], c["latex"]) for c in table_columns(problem, meanings)]
 
 
+def _stop_notice(problem: Problem, result) -> str | None:
+    """Why the integration ended early (or that no step was taken); ``None`` when it reached the end."""
+    if result.stopped_by_hp:
+        notice = _("The integration stopped because the step size became smaller than h*.")
+        if problem.method == "pi":
+            notice += " " + _("In this strategy the search radius shrinks like h², so the step size can collapse "
+                              "quadratically. A larger b lets the integration go further.")
+        return notice
+    if not result.rows:
+        return _("No step was taken.")
+    return None
+
+
 def result_payload(problem: Problem, result, data: dict, elapsed: float, meanings: list[str] | None = None) -> dict:
     """Everything the page needs to show a result, as JSON-ready data."""
     keys = [key for key, _plain, _latex in problem.columns]
@@ -302,14 +315,7 @@ def result_payload(problem: Problem, result, data: dict, elapsed: float, meaning
         chart_list = charts.scalar_charts(result)
     else:
         chart_list = charts.system_charts(result, with_local_error=problem.family == "linear", meanings=meanings)
-    notice = None
-    if result.stopped_by_hp:
-        notice = _("The integration stopped because the step size became smaller than h*.")
-        if problem.method == "pi":
-            notice += " " + _("In this strategy the search radius shrinks like h², so the step size can collapse "
-                              "quadratically. A larger b lets the integration go further.")
-    elif not result.rows:
-        notice = _("No step was taken.")
+    notice = _stop_notice(problem, result)
     return {
         "ok": True,
         "notice": notice,
@@ -472,21 +478,102 @@ def fixed_step_summary(problem: Problem, data: dict, runs: list[dict]) -> str:
                 count) % {"count": count})
         else:
             parts.append(_("With the same number of steps, the local error of the fixed step did not exceed δ either."))
-    mine = next((r for r in runs if r.get("slot") == SLOT_FIXED_USER), None)
-    if mine is not None:
-        count = sum(1 for v in mine["ratio"] if v > 1.0)
-        values = {"h": _h_text(mine["h_fixed"]), "steps": len(mine["h"]), "count": count}
-        if count:
-            parts.append(ngettext(
-                "With your chosen h = %(h)s, %(steps)d steps were taken; the local error exceeded δ in %(count)d step.",
-                "With your chosen h = %(h)s, %(steps)d steps were taken; the local error exceeded δ in %(count)d steps.",
-                count) % values)
-        else:
-            parts.append(_("With your chosen h = %(h)s, %(steps)d steps were taken; δ was not exceeded.") % values)
     if guarantee is not None:
         parts.append(_("The safe fixed step was taken from the strategy's own smallest step; without the strategy, "
                        "which fixed step guarantees δ cannot be known in advance."))
     return " ".join(parts)
+
+
+def _loc(value: float) -> str:
+    """A number as in the cards (6 significant digits), with the decimal separator of the language."""
+    return _fmt(value).replace(".", get_format("DECIMAL_SEPARATOR"))
+
+
+def _share(ratio: float) -> str:
+    """``ratio`` (local error / δ) as a percentage with two significant digits, without an exponent."""
+    percent = ratio * 100
+    if percent <= 0:
+        return number_format(0, decimal_pos=1)
+    decimals = min(6, max(1, 1 - math.floor(math.log10(percent))))
+    return number_format(round(percent, decimals), decimal_pos=decimals)
+
+
+def strategy_ratios(problem: Problem, data: dict, result) -> list[float]:
+    """The realised local error of every step of the strategy, divided by δ (the same numbers as the
+    column "Max. LE / δ" of the comparison)."""
+    delta = data["d"]
+    if problem.family == "scalar":
+        f = sp.lambdify((_T, _X), data["f"], modules="numpy")
+        errors = numerics.realised_local_errors(f, result.t, result.x)
+    else:
+        _point, vectorised = _system_functions(problem, data)
+        errors = numerics.realised_local_errors_system(vectorised, result.t, np.array(result.comps, dtype=float))
+    return [float(v) / delta for v in errors]
+
+
+def lesson_sentences(problem: Problem, data: dict, result, ratio: list[float] | None) -> list[str]:
+    """The first sentences of the lesson box: how the strategy ended, from the numbers of this result.
+    ``ratio``: local error / δ of every step (``None`` for a strategy without δ)."""
+    steps = len(result.h)
+    values = {"steps": steps, "t": _loc(result.t[-1]), "end": _loc(data["t0"] + data["a"])}
+    if ratio:
+        values["percent"] = _share(max(ratio))
+        values["count"] = sum(1 for v in ratio if v > 1.0)
+    if result.stopped_by_hp:
+        sentences = [_stop_notice(problem, result)]
+        if ratio:
+            sentences.append(ngettext(
+                "It reached t = %(t)s of %(end)s in %(steps)d step; the largest local error was %(percent)s%% of δ.",
+                "It reached t = %(t)s of %(end)s in %(steps)d steps; the largest local error was %(percent)s%% of δ.",
+                steps) % values)
+        else:
+            sentences.append(ngettext("It reached t = %(t)s of %(end)s in %(steps)d step.",
+                                      "It reached t = %(t)s of %(end)s in %(steps)d steps.", steps) % values)
+        return sentences
+    if not ratio:
+        return [ngettext("The strategy reached the end (t = %(t)s) in %(steps)d step.",
+                         "The strategy reached the end (t = %(t)s) in %(steps)d steps.", steps) % values]
+    if values["count"] == 0:
+        return [ngettext(
+            "The strategy reached the end in %(steps)d step; the local error did not exceed δ in any step (largest: %(percent)s%% of δ).",
+            "The strategy reached the end in %(steps)d steps; the local error did not exceed δ in any step (largest: %(percent)s%% of δ).",
+            steps) % values]
+    return [_("The strategy reached the end in %(steps)d steps; the local error exceeded δ in %(count)d of them (largest: %(percent)s%% of δ).") % values]
+
+
+def comparison_sentences(runs: list[dict]) -> list[str]:
+    """What the comparison adds to the lesson: one sentence about the fixed steps (the user's own h first,
+    then the same number of steps, then the same guarantee) and one about RK45 / DOP853 when they exceeded δ."""
+    def above(run: dict) -> int:
+        return sum(1 for v in run["ratio"] if v > 1.0)
+
+    by_slot = {r.get("slot"): r for r in runs}
+    sentences = []
+    mine, same, safe = by_slot.get(SLOT_FIXED_USER), by_slot.get(SLOT_FIXED_STEPS), by_slot.get(SLOT_FIXED_GUARANTEE)
+    if mine is not None:
+        k, n, h = above(mine), len(mine["h"]), _h_text(mine["h_fixed"])
+        if k:
+            sentences.append(_("With your h = %(h)s, δ was exceeded in %(count)d of %(steps)d steps.") % {"h": h, "count": k, "steps": n})
+        else:
+            sentences.append(_("With your h = %(h)s, δ was never exceeded in the %(steps)d steps.") % {"h": h, "steps": n})
+    elif same is not None:
+        k, n = above(same), len(same["h"])
+        if k:
+            sentences.append(ngettext("With the same number of equal steps (%(steps)d), δ was exceeded in %(count)d step.",
+                                      "With the same number of equal steps (%(steps)d), δ was exceeded in %(count)d steps.",
+                                      k) % {"steps": n, "count": k})
+        else:
+            sentences.append(_("With the same number of equal steps (%(steps)d), δ was not exceeded.") % {"steps": n})
+    elif safe is not None:
+        sentences.append(_("Giving the same guarantee with a fixed step takes %(steps)d steps; that h can only be known after the strategy has run.")
+                         % {"steps": len(safe["h"])})
+    over = [(r["name"], above(r)) for r in runs if r.get("slot") in (SLOT_RK45, SLOT_DOP853) and above(r)]
+    if len(over) == 1:
+        sentences.append(_("For %(name)s, δ is a target, not a bound; it exceeded it in %(count)d steps.") % {"name": over[0][0], "count": over[0][1]})
+    elif over:
+        sentences.append(_("For %(first)s and %(second)s, δ is a target, not a bound; they exceeded it in %(count1)d and %(count2)d steps.")
+                         % {"first": over[0][0], "second": over[1][0], "count1": over[0][1], "count2": over[1][1]})
+    return sentences
 
 
 def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: float) -> tuple[list[dict], dict]:
@@ -541,6 +628,8 @@ def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str,
         "note": _("Evaluations: of f and its derivatives. LE: local error; Max. LE / δ: the largest local error of a "
                   "step, divided by δ. Steps > δ: steps whose local error is above δ.") + " " + note,
         "notes": skipped + [item["name"] + ": " + item["message"] for item in runs if item["message"]],
+        # taken out again by run(): the lesson box of the page is made from it
+        "lesson_inputs": {"ratio": runs[0]["ratio"], "sentences": comparison_sentences(runs)},
     }
 
 
@@ -608,9 +697,15 @@ def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
     compare = bool(data.get("cmp")) and supports_comparison(problem) and bool(result.rows)
     payload["python"] = python_code(problem, data, legacy=legacy, compare=compare)
     payload["report"] = report_data(problem, data)
+    ratio, extra = None, []
     if compare:
         if problem.family == "scalar":
             payload["charts"], payload["comparison"] = comparison(problem, result, data, elapsed)
         else:
             payload["charts"], payload["comparison"] = system_comparison(problem, result, data, elapsed, meanings)
+        inputs = payload["comparison"].pop("lesson_inputs")
+        ratio, extra = inputs["ratio"], inputs["sentences"]
+    elif result.rows and supports_comparison(problem):
+        ratio = strategy_ratios(problem, data, result)
+    payload["lesson"] = lesson_sentences(problem, data, result, ratio) + extra if result.rows else []
     return result, payload

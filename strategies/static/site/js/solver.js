@@ -19,6 +19,7 @@
     empty: document.getElementById("results-empty"),
     results: document.getElementById("results"),
     notice: document.getElementById("result-notice"),
+    lesson: document.getElementById("result-lesson"),
     summary: document.getElementById("result-summary"),
     charts: document.getElementById("charts"),
     tableHead: document.querySelector("#result-table thead"),
@@ -519,7 +520,11 @@
     els.empty.classList.remove("d-flex");
     els.results.classList.remove("d-none");
 
-    if (result.notice) {
+    var lesson = result.lesson || [];
+    els.lesson.textContent = lesson.join(" ");
+    els.lesson.classList.toggle("d-none", lesson.length === 0);
+    /* the lesson already carries the reason for an early stop: the notice stays for a result without one */
+    if (result.notice && lesson.length === 0) {
       els.notice.textContent = result.notice;
       els.notice.classList.remove("d-none");
     } else {

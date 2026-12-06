@@ -887,21 +887,13 @@ class FixedStepComparisonTests(TestCase):
         self.assertIn("exceeds δ in 2 of them", broken)  # the smallest step did not hold the bound: not called a guarantee
         self.assertNotIn("would give", broken)
 
-    def test_summary_names_the_users_step(self):
+    def test_summary_no_longer_repeats_the_users_step(self):
+        """The sentence about the user's own h is in the lesson box now, not under the table."""
         problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
-        mine = lambda above: {**self.runs(5, 6, 5)[0], "slot": 5, "h": [0.05] * 20, "h_fixed": 0.05,
-                              "ratio": [2.0] * above + [0.5] * (20 - above)}
-        some = services.fixed_step_summary(problem, {}, [*self.runs(5, 6, 5), mine(12)])
-        self.assertIn("With your chosen h = 0.0500, 20 steps were taken; the local error exceeded δ in 12 steps.", some)
-        none = services.fixed_step_summary(problem, {}, [*self.runs(5, 6, 5), mine(0)])
-        self.assertIn("With your chosen h = 0.0500, 20 steps were taken; δ was not exceeded.", none)
-        self.assertTrue(none.endswith(self.FRAME_EN))
-        with translation.override("tr"):
-            text = services.fixed_step_summary(problem, {}, [*self.runs(5, 6, 5), mine(12)])
-            clean = services.fixed_step_summary(problem, {}, [*self.runs(5, 6, 5), mine(0)])
-        self.assertIn("Senin seçtiğin h = 0,0500 ile 20 adım atıldı; 12 adımda yerel hata δ'yı aştı.", text)
-        self.assertIn("Senin seçtiğin h = 0,0500 ile 20 adım atıldı; δ aşılmadı.", clean)
-
+        mine = {**self.runs(5, 6, 5)[0], "slot": 5, "h": [0.05] * 20, "h_fixed": 0.05, "ratio": [2.0] * 12 + [0.5] * 8}
+        text = services.fixed_step_summary(problem, {}, [*self.runs(5, 6, 5), mine])
+        self.assertNotIn("With your chosen", text)
+        self.assertTrue(text.endswith(self.FRAME_EN))
 
     def test_summary_sentence_in_turkish(self):
         problem = next(p for p in PROBLEMS if p.slug == "taylorcl")
@@ -959,7 +951,7 @@ class UserStepTests(TestCase):
             self.assertEqual(rows[3][1], str(steps))
             self.assertEqual(table["series"], ["strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853"])
             self.assertEqual(table["methods"], ["m_g", "m_s", "m_u", "m_r", "m_d"])
-            self.assertIn(f"With your chosen h = {float(h):#.3g}, {steps} steps were taken;", table["summary"])
+            self.assertNotIn("With your chosen", table["summary"])
             self.assertTrue(table["summary"].endswith(FixedStepComparisonTests.FRAME_EN))
             charts = {c["id"]: c for c in payload["charts"]}
             user = [t for t in charts["stepsize"]["traces"] if t["series"] == "fixed_user"][0]
@@ -1651,6 +1643,115 @@ class PicardErrorExamplesTests(TestCase):
         self.assertAlmostEqual(sum(sol.h), 1.0, places=9)
         self.assertTrue(all(h <= 1 for h in sol.h))
         self.assertLess(sol.h[1], sol.h[0])  # b0 shrank after the first step
+
+
+class LessonBoxTests(TestCase):
+    """The lesson sentences at the top of a result (and of the PDF report): made from the numbers of the result."""
+
+    def tearDown(self):
+        translation.activate("en")
+
+    def lesson(self, slug, preset_id, prefix="", **extra):
+        problem = next(p for p in PROBLEMS if p.slug == slug)
+        values = next(x for x in presets_for(problem) if x["id"] == preset_id)["values"]
+        payload = self.client.post(prefix + reverse(slug), {**values, **extra}, **AJAX).json()
+        self.assertTrue(payload["ok"], payload)
+        translation.activate("en")
+        return payload["lesson"], payload
+
+    def cmp(self, **extra):
+        return {"cmp": "on", **extra}
+
+    def test_decay_reached_the_end_and_names_the_peak(self):
+        lesson, payload = self.lesson("hatanalizicl", "decay")
+        self.assertEqual(len(lesson), 1)
+        self.assertRegex(lesson[0], r"^The strategy reached the end in \d+ steps; the local error did not exceed δ in any step "
+                                    r"\(largest: \d+\.\d+% of δ\)\.$")
+        steps = int(next(i["value"] for i in payload["summary"] if i["label"] == "Steps"))
+        self.assertIn(f"in {steps} steps;", lesson[0])
+
+    def test_the_number_is_the_one_of_the_comparison_table(self):
+        lesson, payload = self.lesson("hatanalizicl", "decay", **self.cmp(msel="1", m_s="on"))
+        peak = float(payload["comparison"]["rows"][0][3])
+        self.assertIn(f"{services._share(peak)}% of δ", lesson[0])
+        self.assertNotIn("lesson_inputs", payload["comparison"])
+
+    def test_turkish_has_the_decimal_comma(self):
+        tr, _payload = self.lesson("hatanalizicl", "decay", prefix="/tr")
+        translation.activate("tr")
+        self.assertRegex(tr[0], r"^Strateji \d+ adımda sona ulaştı; hiçbir adımda yerel hata δ'yı aşmadı "
+                                r"\(en büyük: δ'nın %\d+,\d+ kadarı\)\.$")
+
+    def test_riccati_with_the_users_own_h(self):
+        lesson, payload = self.lesson("hatanalizicl", "riccati", **self.cmp(msel="1", m_u="on", m_s="on", m_g="on", hu="0.05"))
+        self.assertEqual(len(lesson), 2)  # the user's h wins over the same number of steps and the same guarantee
+        n = len(payload["comparison"]["rows"])
+        mine = next(r for r in payload["comparison"]["rows"] if "your h" in r[0])
+        steps, above = int(mine[1]), int(mine[4])
+        expected = (f"With your h = 0.0500, δ was exceeded in {above} of {steps} steps." if above
+                    else f"With your h = 0.0500, δ was never exceeded in the {steps} steps.")
+        self.assertEqual(lesson[1], expected)
+        tr, _p = self.lesson("hatanalizicl", "riccati", prefix="/tr", **self.cmp(msel="1", m_u="on", hu="0.05"))
+        translation.activate("tr")
+        self.assertIn(f"Senin h = 0,0500 ile {steps} adımın {above} tanesinde δ aşıldı." if above
+                      else f"Senin h = 0,0500 ile {steps} adımda δ hiç aşılmadı.", tr[1])
+        self.assertGreater(n, 1)
+
+    def test_order_same_steps_then_same_guarantee(self):
+        lesson, payload = self.lesson("hatanalizicl", "decay", **self.cmp(msel="1", m_s="on", m_g="on"))
+        rows = payload["comparison"]["rows"]
+        same = next(r for r in rows if "same number of steps" in r[0])
+        self.assertTrue(lesson[1].startswith(f"With the same number of equal steps ({same[1]}), δ was "), lesson[1])
+        only_guarantee, payload = self.lesson("hatanalizicl", "decay", **self.cmp(msel="1", m_g="on"))
+        safe = next(r for r in payload["comparison"]["rows"] if "same guarantee" in r[0])
+        self.assertEqual(only_guarantee[1], f"Giving the same guarantee with a fixed step takes {safe[1]} steps; "
+                                            "that h can only be known after the strategy has run.")
+        tr, _p = self.lesson("hatanalizicl", "decay", prefix="/tr", **self.cmp(msel="1", m_g="on"))
+        translation.activate("tr")
+        self.assertEqual(tr[1], f"Aynı garantiyi sabit adımla sağlamak {safe[1]} adım gerektirir; "
+                                "bu h ancak strateji çalıştıktan sonra bilinebilir.")
+
+    def test_rk_sentence_only_when_delta_was_exceeded(self):
+        lesson, payload = self.lesson("hatanalizicl", "decay", **self.cmp(msel="1", m_r="on", m_d="on"))
+        for name in ("RK45", "DOP853"):
+            row = next(r for r in payload["comparison"]["rows"] if r[0] == name)
+            self.assertEqual(any(name in s and "target, not a bound" in s for s in lesson), int(row[4]) > 0, name)
+
+    def test_rk_sentence_text(self):
+        runs = [{"slot": services.SLOT_RK45, "name": "RK45", "ratio": [0.5, 2.0, 3.0], "h": [1, 1, 1]},
+                {"slot": services.SLOT_DOP853, "name": "DOP853", "ratio": [0.5], "h": [1]}]
+        self.assertEqual(services.comparison_sentences(runs), ["For RK45, δ is a target, not a bound; it exceeded it in 2 steps."])
+        with translation.override("tr"):
+            self.assertEqual(services.comparison_sentences(runs), ["RK45 için δ bir sınır değil hedeftir; 2 adımda aştı."])
+        self.assertEqual(services.comparison_sentences(runs[1:]), [])
+
+    def test_rc_stops_early_with_its_reason_and_the_reached_t(self):
+        lesson, payload = self.lesson("pihatacl", "rc")
+        self.assertEqual(payload["notice"], lesson[0])
+        self.assertTrue(lesson[0].startswith("The integration stopped because the step size became smaller than h*."))
+        self.assertEqual(lesson[-1], "It reached t = 0.687507 of 10 in 4 steps.")  # no δ in this strategy: no local error sentence
+        self.assertNotIn("local error", " ".join(lesson))
+        tr, _p = self.lesson("pihatacl", "rc", prefix="/tr")
+        translation.activate("tr")
+        self.assertEqual(tr[-1], "4 adımda t = 0,687507 / 10 değerine ulaştı.")
+
+    def test_picard_only_has_no_local_error_sentence(self):
+        lesson, payload = self.lesson("picardcl", "decay")
+        steps = len(payload["rows"])
+        self.assertEqual(lesson, [f"The strategy reached the end (t = 10) in {steps} steps."])
+        tr, _p = self.lesson("picardcl", "decay", prefix="/tr")
+        translation.activate("tr")
+        self.assertEqual(tr, [f"Strateji {steps} adımda sona (t = 10) ulaştı."])
+
+    def test_page_has_the_box_and_the_old_sentence_is_gone(self):
+        html = self.client.get(reverse("hatanalizicl")).content.decode()
+        self.assertIn('id="result-lesson"', html)
+        _lesson, payload = self.lesson("hatanalizicl", "decay", **self.cmp(msel="1", m_u="on", hu="0.05"))
+        self.assertNotIn("With your chosen", payload["comparison"]["summary"])
+
+    def test_system_has_a_lesson_too(self):
+        lesson, _payload = self.lesson("sisalgocl1", "oscillator")
+        self.assertRegex(lesson[0], r"^The strategy reached the end in \d+ steps; the local error did not exceed δ")
 
 
 class CodeHasNoSiteLimitsTests(TestCase):
