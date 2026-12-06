@@ -133,7 +133,8 @@ class ProblemView(View):
             language = translation.get_language() or ""
             if request.POST.get("action") == "download":
                 usage.record("excel", self.problem.slug, language)
-                response = HttpResponse(rows_to_xlsx(result.rows, services.xlsx_columns(self.problem, (example or {}).get("components"))), content_type=XLSX_CONTENT_TYPE)
+                rows, columns = services.xlsx_table(self.problem, result, (example or {}).get("components"))
+                response = HttpResponse(rows_to_xlsx(rows, columns), content_type=XLSX_CONTENT_TYPE)
                 response["Content-Disposition"] = f'attachment; filename="{self.problem.sim_slug}.xlsx"'
                 return response
             usage.record("solve", self.problem.slug, language)

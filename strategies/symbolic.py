@@ -84,6 +84,26 @@ def _type_of(hints: tuple) -> tuple[str | None, str | None]:
     return None, None
 
 
+def normalise(f_text: str) -> str:
+    """``f`` in a form that does not depend on spelling (spaces, ``^`` or ``**``, ``0.5`` or ``1/2``, the order of the
+    terms), for the cache key. The text itself when SymPy cannot read it."""
+    try:
+        return str(sp.nsimplify(sp.sympify(f_text.replace("^", "**"), locals={"t": _T, "x": _X}), rational=True))
+    except Exception:  # noqa: BLE001
+        return f_text
+
+
+def warm_up(equations=()) -> None:
+    """At start-up: load the parts of SymPy a search needs (``dsolve``'s solvers load on first use) and work out the
+    type of every given equation (``classify`` is cached). Never raises."""
+    try:
+        _compute("x", 0.0, 1.0, 1.0)
+        for f_text in equations:
+            classify(f_text)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 @lru_cache(maxsize=64)
 def classify(f_text: str) -> str | None:
     """The type key of ``x' = f(t, x)`` (for the ready-made examples, whose solution is written by hand)."""
@@ -277,7 +297,7 @@ def _run_process(f_text: str, t0: float, x0: float, a: float, timeout: float) ->
 def solve(f_text: str, t0: float, x0: float, a: float, *, timeout: float | None = None) -> Symbolic:
     """The closed-form solution of ``x' = f(t, x)`` (``f_text``: SymPy text in t and x), ``x(t0) = x0``, checked on
     ``[t0, t0 + a]``. Never raises."""
-    key = (f_text, float(t0), float(x0), float(a))
+    key = (normalise(f_text), float(t0), float(x0), float(a))  # "not found" and "timeout" are cached too
     with _lock:
         if key in _cache:
             _cache.move_to_end(key)

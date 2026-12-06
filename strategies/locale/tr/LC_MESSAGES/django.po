@@ -943,27 +943,20 @@ msgstr ""
 
 #: index.html:11
 msgid ""
-"Most differential equations have no closed-form solution, so they must be "
-"solved numerically, and then everything depends on one question: how large "
-"may the next step be? The strategies here answer it before the step is "
-"taken, from Picard's theorem, from error analysis and from Taylor methods "
-"(orders 1–4); the error analysis and Taylor strategies guarantee that no "
-"local error exceeds the tolerance δ. Compare each strategy with the same "
-"method at a fixed step, including a step you choose, and with RK45 and "
-"DOP853. When a closed-form solution exists, it is shown with its type and "
-"drawn beside the numerical solutions, so you can see the error, not just "
-"read it."
+"The strategies here choose the step size in advance, so that the local error"
+" of every step stays below a tolerance δ you set. Each result is compared "
+"with RK45, DOP853 and the same method at a fixed step; when the exact "
+"solution is known, it is drawn as a band y(t) ± δ around the numerical one, "
+"with the global error below it. A local error below δ does not make the "
+"global error small, and the charts show how far apart the two are."
 msgstr ""
-"Diferansiyel denklemlerin çoğunun kapalı biçimde çözümü yoktur. Bu yüzden "
-"sayısal olarak çözülmeleri gerekir ve o zaman her şey tek bir soruya "
-"bağlanır: bir sonraki adım ne kadar büyük olabilir? Buradaki stratejiler bu "
-"soruyu adım atılmadan önce yanıtlar: Picard teoremiyle, hata analiziyle ve "
-"Taylor yöntemleriyle (1–4. mertebe). Hata analizi ve Taylor stratejileri, "
-"hiçbir yerel hatanın δ toleransını aşmayacağını garanti eder. Her stratejiyi"
-" aynı yöntemin sabit adımlı haliyle (kendi seçtiğiniz bir adım dahil), RK45 "
-"ve DOP853 ile karşılaştırın. Kapalı biçimde çözüm varsa türüyle birlikte "
-"gösterilir ve sayısal çözümlerin yanına çizilir; hatayı yalnızca "
-"okumazsınız, görürsünüz."
+"Buradaki stratejiler adım uzunluğunu, her adımın yerel hatası sizin "
+"seçtiğiniz δ toleransının altında kalacak şekilde önceden belirler. Her "
+"sonuç RK45, DOP853 ve aynı yöntemin sabit adımlı haliyle karşılaştırılır; "
+"kesin çözüm biliniyorsa sayısal çözümün çevresinde y(t) ± δ bandı olarak "
+"çizilir, altında da global hata gösterilir. Yerel hatanın δ'dan küçük olması"
+" global hatanın küçük olacağı anlamına gelmez; grafikler ikisinin ne kadar "
+"ayrıştığını gösterir."
 
 #, python-format
 msgid ""
@@ -2075,21 +2068,21 @@ msgstr ""
 "%(count1)d ve %(count2)d adımda aştı."
 
 msgid "Exact solution"
-msgstr "Gerçek çözüm"
+msgstr "Kesin çözüm"
 
 msgid "Final error |x(T) − x_exact(T)|"
-msgstr "Son hata |x(T) − x_gerçek(T)|"
+msgstr "Son hata |x(T) − x_kesin(T)|"
 
-msgid "Final error ‖X(T) − X_exact(T)‖"
-msgstr "Son hata ‖X(T) − X_gerçek(T)‖"
+msgid "Final error ‖X(T) − X_exact(T)‖∞"
+msgstr "Son hata ‖X(T) − X_kesin(T)‖∞"
 
 #, python-format
 msgid ""
 "Final error against the exact solution: strategy %(strategy)s. The local "
 "error guarantee does not mean the final error is below δ too."
 msgstr ""
-"Gerçek çözüme göre son hata: strateji %(strategy)s. Yerel hata garantisi, "
-"son hatanın da δ'dan küçük olacağı anlamına gelmez."
+"Kesin çözüme göre son hata: strateji %(strategy)s. Yerel hata garantisi, son"
+" hatanın da δ'dan küçük olacağı anlamına gelmez."
 
 #, python-format
 msgid ""
@@ -2097,7 +2090,7 @@ msgid ""
 "%(user)s. The local error guarantee does not mean the final error is below δ"
 " too."
 msgstr ""
-"Gerçek çözüme göre son hata: strateji %(strategy)s, senin h %(user)s. Yerel "
+"Kesin çözüme göre son hata: strateji %(strategy)s, senin h %(user)s. Yerel "
 "hata garantisi, son hatanın da δ'dan küçük olacağı anlamına gelmez."
 
 msgid "Separable"
@@ -2136,5 +2129,18 @@ msgid "Global error |xᵢ − x(tᵢ)|"
 msgstr "Global hata |xᵢ − x(tᵢ)|"
 
 #: charts.py:226
-msgid "Global error ‖Xᵢ − X(tᵢ)‖"
-msgstr "Global hata ‖Xᵢ − X(tᵢ)‖"
+msgid "Global error ‖Xᵢ − X(tᵢ)‖∞"
+msgstr "Global hata ‖Xᵢ − X(tᵢ)‖∞"
+
+#: charts.py:0
+msgid "Exact solution ± δ"
+msgstr "Kesin çözüm ± δ"
+
+#: services.py:0
+msgid "No exact solution was found; the comparison is not shown."
+msgstr "Kesin çözüm bulunamadı; karşılaştırma gösterilmiyor."
+
+#: charts.py:0
+msgid ""
+"The strategy bounds the local error by δ; the global error can accumulate."
+msgstr "Strateji yerel hatayı δ ile sınırlar; global hata birikebilir."

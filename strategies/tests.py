@@ -207,14 +207,17 @@ class PageTests(TestCase):
     def test_home_intro_text_with_its_three_links(self):
         html = self.client.get(reverse("index")).content.decode()
         self.assertIn("with step size strategies that choose every step in advance, from a bound — and see every step.", html)
-        self.assertIn("including a step you choose, and with RK45 and DOP853. When a closed-form solution exists, it is shown with its type and drawn beside the numerical solutions, so you can see the error, not just read it.", html)
+        self.assertIn("choose the step size in advance, so that the local error of every step stays below a tolerance δ you set.", html)
+        self.assertIn("compared with RK45, DOP853 and the same method at a fixed step; when the exact solution is known, it is drawn as a band y(t) ± δ around the numerical one, with the global error below it.", html)
+        self.assertIn("A local error below δ does not make the global error small", html)
         self.assertIn('<a href="https://pypi.org/project/stepsize-strategies/" target="_blank" rel="noopener">Python package</a>', html)
         self.assertIn('stepsize_strategies_demo.ipynb" target="_blank" rel="noopener">Google Colab</a>', html)
         self.assertIn(f'<a href="{reverse("hatanalizicl")}?example=logistic">PDF report</a>', html)
         self.assertIn("Open in Colab", html)  # the badge stays
         tr = self.client.get("/tr/").content.decode()
         self.assertIn("Adımların her birini önceden, bir sınırdan seçen adım genişliği stratejileriyle adi diferansiyel denklemleri ve sistemleri çözün; her adımı görün.", tr)
-        self.assertIn("hatayı yalnızca okumazsınız, görürsünüz.", tr)
+        self.assertIn("her adımın yerel hatası sizin seçtiğiniz δ toleransının altında kalacak şekilde önceden belirler.", tr)
+        self.assertIn("kesin çözüm biliniyorsa sayısal çözümün çevresinde y(t) ± δ bandı olarak çizilir, altında da global hata gösterilir.", tr)
         self.assertIn("Python paketiyle</a> tekrarlayın", tr)
         self.assertIn("PDF rapor</a> olarak kaydedin.", tr)
         self.assertIn("Ersan ERDEM", tr)
@@ -1117,7 +1120,7 @@ class ReportComparisonLayoutTests(TestCase):
         self.assertIn("Steps > δ: steps whose local error is above δ.", table["note"])
         tr = self.client.post("/tr/hatanalizicl/", self.values, **AJAX).json()["comparison"]
         self.assertEqual(tr["columns"], ["Yöntem", "Adım sayısı", "Değerlendirme", "En büyük YH / δ", "δ'yı aşan", "Süre",
-                                         "Son hata |x(T) − x_gerçek(T)|"])
+                                         "Son hata |x(T) − x_kesin(T)|"])
         self.assertIn("δ'yı aşan: yerel hatası δ'dan büyük olan adım sayısı.", tr["note"])
 
     def test_parameter_line_has_a_label(self):
@@ -1399,24 +1402,24 @@ class PaletteTests(TestCase):
         self.assertEqual((s["rk45"]["marker"], s["dop853"]["marker"]), ("circle", "square"))
         self.assertEqual((s["rk45"]["light"], s["rk45"]["dark"]), ("#000000", "#F0F0F0"))  # black would vanish on the dark card
         self.assertEqual(s["strategy"]["light"], "#0072B2")
-        # the exact solution is a wide semi-transparent band below the curves, not a line
-        self.assertEqual((s["exact"]["dash"], s["exact"]["width"]), ("solid", 10))
-        self.assertEqual((s["exact"]["light"], s["exact"]["dark"]), ("rgba(120,120,120,0.35)", "rgba(200,200,200,0.35)"))
+        # the exact solution is a thin line in its own colour; its band y ± δ is the same colour with the palette's alpha
+        self.assertEqual((s["exact"]["dash"], s["exact"]["width"]), ("solid", 2))
+        self.assertEqual((s["exact"]["light"], s["exact"]["dark"]), ("#009E73", "#009E73"))
+        self.assertEqual(palette.PALETTE["band"], {"alpha": 0.25})
         self.assertEqual({k: palette.PALETTE["delta"][k] for k in ("light", "dark", "label")},
                          {"light": "#555555", "dark": "#AAAAAA", "label": "δ"})
 
     def test_every_line_has_3_to_1_contrast_in_both_themes(self):
         from . import palette
         surface = palette.PALETTE["surface"]
-        lines = {**{k: v for k, v in palette.SERIES.items() if k != "exact"},  # "exact" is a translucent band
-                 "delta": palette.PALETTE["delta"], "alert": palette.PALETTE["alert"]}
+        lines = {**palette.SERIES, "delta": palette.PALETTE["delta"], "alert": palette.PALETTE["alert"]}
         for name, style in lines.items():
             for theme in ("light", "dark"):
                 self.assertGreaterEqual(self.contrast(style[theme], surface[theme]), 3.0, (name, theme, style[theme]))
 
     def test_hues_of_the_series_of_a_chart_are_30_degrees_apart(self):
         from . import palette
-        groups = (("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "dop853"),  # the comparison (RK45 is black/white)
+        groups = (("strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "dop853", "exact"),  # the comparison (RK45 is black/white)
                   ("x1", "x2", "x3", "x4"))  # the components of a system
         for group in groups:
             for theme in ("light", "dark"):
@@ -1427,7 +1430,7 @@ class PaletteTests(TestCase):
                         self.assertGreaterEqual(self.gap(hues[first], hues[second]), 30, (theme, first, second, hues))
         for theme in ("light", "dark"):  # a colour keeps its hue between the themes
             for name, style in palette.SERIES.items():
-                if name != "exact" and self.hue(style["light"]) is not None:
+                if self.hue(style["light"]) is not None:
                     self.assertLess(self.gap(self.hue(style["light"]), self.hue(style["dark"])), 8, name)
 
     def test_no_colour_near_the_sites_teal(self):
@@ -1435,7 +1438,7 @@ class PaletteTests(TestCase):
         for brand in ("#138a72", "#2bb894"):
             for name, style in palette.SERIES.items():
                 if name == "exact":
-                    continue
+                    continue  # Okabe-Ito bluish green (#009E73) by decision: the exact solution is the one series allowed near the teal
                 for theme in ("light", "dark"):
                     h = self.hue(style[theme])
                     if h is not None:
@@ -1831,7 +1834,7 @@ class ExactSolutionTests(TestCase):
         problem = self.problem("hatanalizicl")
         payload = self.post(problem, self.preset(problem, "decay"), cmp="on", msel="1", m_s="on", m_u="on", m_r="on", hu="0.05")
         solution = next(c for c in payload["charts"] if c["id"] == "solution")
-        exact = [t for t in solution["traces"] if t.get("series") == "exact"]
+        exact = [t for t in solution["traces"] if t.get("series") == "exact" and "flag" not in t]  # the line (not the band)
         self.assertEqual(len(exact), 1)
         self.assertEqual(exact[0]["name"], "Exact solution")
         self.assertEqual(solution["traces"][0]["series"], "exact")  # drawn first: below the strategy curve
@@ -1852,15 +1855,15 @@ class ExactSolutionTests(TestCase):
     def test_turkish(self):
         problem = self.problem("hatanalizicl")
         payload = self.post(problem, self.preset(problem, "decay"), prefix="/tr")
-        self.assertEqual(payload["lesson"][-1][:34], "Gerçek çözüme göre son hata: strat")
-        self.assertRegex(payload["lesson"][-1], r"^Gerçek çözüme göre son hata: strateji \d,\d+e-\d+\. Yerel hata garantisi, "
+        self.assertEqual(payload["lesson"][-1][:33], "Kesin çözüme göre son hata: strat")
+        self.assertRegex(payload["lesson"][-1], r"^Kesin çözüme göre son hata: strateji \d,\d+e-\d+\. Yerel hata garantisi, "
                                                 r"son hatanın da δ'dan küçük olacağı anlamına gelmez\.$|strateji [\d,e+-]+\. Yerel")
         names = [t["name"] for c in payload["charts"] for t in c["traces"]]
-        self.assertIn("Gerçek çözüm", names)
+        self.assertIn("Kesin çözüm", names)
         translation.activate("en")
         data = {**self.preset(problem, "decay")["values"], "cmp": "on", "msel": "1", "m_s": "on"}
         table = self.client.post("/tr" + reverse(problem.slug), data, **AJAX).json()["comparison"]
-        self.assertEqual(table["columns"][-1], "Son hata |x(T) − x_gerçek(T)|")
+        self.assertEqual(table["columns"][-1], "Son hata |x(T) − x_kesin(T)|")
 
     def test_no_exact_no_column_no_line_no_sentence(self):
         problem = self.problem("hatanalizicl")
@@ -1902,7 +1905,7 @@ class ExactSolutionTests(TestCase):
                                 if "series" in t})  # every method of the comparison, in its own palette series
         self.assertEqual(chart["traces"][-1]["series"], "strategy")
         self.assertTrue(any(v for v in chart["traces"][-1]["y"] if v))
-        self.assertIsNone(chart["traces"][-1]["y"][0])  # the error at t0 is 0: not on a log axis
+        self.assertEqual(len(chart["traces"][-1]["y"]), len(chart["traces"][-1]["x"]))  # one value per step, at t₁ … tₙ
 
     def test_global_error_chart_of_a_single_run_and_of_a_system(self):
         problem = self.problem("hatanalizicl")
@@ -1911,7 +1914,7 @@ class ExactSolutionTests(TestCase):
         system = self.problem("sisalgocl1")
         payload = self.post(system, self.preset(system, "oscillator"), cmp="on", msel="1", m_s="on", m_r="on")
         chart = next(c for c in payload["charts"] if c["id"] == "globalerror")
-        self.assertEqual(chart["title"], "Global error ‖Xᵢ − X(tᵢ)‖")
+        self.assertEqual(chart["title"], "Global error ‖Xᵢ − X(tᵢ)‖∞")
         single = [c["id"] for c in self.post(system, self.preset(system, "oscillator"))["charts"]]
         self.assertEqual(single[single.index("localerror") + 1], "globalerror")
 
@@ -1925,7 +1928,7 @@ class ExactSolutionTests(TestCase):
         problem = self.problem("sisalgocl1")
         payload = self.post(problem, self.preset(problem, "oscillator"), cmp="on", msel="1", m_s="on", m_r="on")
         table = payload["comparison"]
-        self.assertEqual(table["columns"][-1], "Final error ‖X(T) − X_exact(T)‖")
+        self.assertEqual(table["columns"][-1], "Final error ‖X(T) − X_exact(T)‖∞")
         norm = next(c for c in payload["charts"] if c["id"] == "norm")
         exact = next(t for t in norm["traces"] if t.get("series") == "exact")
         self.assertAlmostEqual(exact["y"][0], 1.0)  # |(cos 0, -sin 0)|
@@ -1939,6 +1942,267 @@ class ExactSolutionTests(TestCase):
         payload = self.post(problem, self.preset(problem, "lotka"), cmp="on", msel="1", m_s="on")
         self.assertEqual(len(payload["comparison"]["columns"]), 6)
         self.assertNotIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]])
+
+
+class ExactBandTests(TestCase):
+    """The exact solution as a band y(t) ± δ, the global error chart with δ, and the Excel columns."""
+
+    BASE = {"t0": "0", "x0": "1", "a": "1", "b": "1", "hp": "0.00001", "d": "0.001", "f": "t*x"}
+
+    def setUp(self):
+        from . import symbolic
+        self.symbolic = symbolic
+        symbolic._cache.clear()
+        for name, value in (("TIMEOUT", 120), ("INTEGRAL_GRACE", 30)):  # a slow machine; the limit itself is tested below
+            patch = mock.patch.object(symbolic, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.addCleanup(symbolic._cache.clear)
+        self.addCleanup(translation.activate, "en")
+
+    def post(self, prefix="", slug="hatanalizicl", **extra):
+        translation.activate("en")
+        payload = self.client.post(prefix + reverse(slug), {**self.BASE, **extra}, **AJAX).json()
+        self.assertTrue(payload["ok"], payload)
+        return payload
+
+    @staticmethod
+    def chart(payload, chart_id):
+        return next(c for c in payload["charts"] if c["id"] == chart_id)
+
+    @staticmethod
+    def preset(slug, pid):
+        problem = next(p for p in PROBLEMS if p.slug == slug)
+        return problem, next(x for x in presets_for(problem) if x["id"] == pid)
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_t_times_x_band_and_one_global_error_per_step(self):
+        payload = self.post()
+        self.assertEqual(payload["exact_box"]["latex"], r"x{\left(t \right)} = e^{\frac{t^{2}}{2}}")
+        solution = self.chart(payload, "solution")
+        lower, upper = (next(t for t in solution["traces"] if t.get("flag") == f) for f in ("band_lower", "band"))
+        line = next(t for t in solution["traces"] if t.get("series") == "exact" and "flag" not in t)
+        self.assertEqual(len(line["x"]), 400)  # a dense grid, not only the step points
+        self.assertAlmostEqual(line["y"][-1], math.exp(0.5), places=9)
+        for lo, hi, y in zip(lower["y"], upper["y"], line["y"]):
+            self.assertAlmostEqual(hi - y, 0.001, places=12)
+            self.assertAlmostEqual(y - lo, 0.001, places=12)
+        self.assertEqual((upper["name"], upper["fill"], upper["series"]), ("Exact solution ± δ", "tonexty", "exact"))
+        self.assertFalse(lower["showlegend"])
+        self.assertEqual(solution["traces"][-1]["series"], "strategy")  # the band lies below the numerical curve
+        self.assertLess(solution["traces"].index(upper), [t["series"] for t in solution["traces"]].index("strategy"))
+        error = self.chart(payload, "globalerror")
+        self.assertEqual(error["hline"], {"y": 0.001, "label": "δ"})
+        self.assertEqual(error["note"], "The strategy bounds the local error by δ; the global error can accumulate.")
+        self.assertEqual(error["yaxis"]["type"], "log")
+        steps = len(payload["rows"])
+        self.assertEqual(len(error["traces"][0]["y"]), steps)  # one value per step
+        self.assertEqual(len(error["traces"][0]["x"]), steps)
+        self.assertNotIn("exact_note", payload)
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_the_band_is_in_the_comparison_too_and_fixed_step_is_a_second_series(self):
+        payload = self.post(cmp="on", msel="1", m_s="on", m_r="on")
+        solution = self.chart(payload, "solution")
+        self.assertIn("band", [t.get("flag") for t in solution["traces"]])
+        error = self.chart(payload, "globalerror")
+        self.assertGreaterEqual(len({t["series"] for t in error["traces"]}), 3)  # strategy, fixed step, RK45
+        self.assertEqual(error["hline"]["y"], 0.001)
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_turkish_legend_and_sentences(self):
+        payload = self.post(prefix="/tr")
+        upper = next(t for t in self.chart(payload, "solution")["traces"] if t.get("flag") == "band")
+        self.assertEqual(upper["name"], "Kesin çözüm ± δ")
+        self.assertEqual(self.chart(payload, "globalerror")["note"], "Strateji yerel hatayı δ ile sınırlar; global hata birikebilir.")
+        none = self.post(prefix="/tr", f="t**2+x**2", x0="0")
+        self.assertEqual(none["exact_note"], "Kesin çözüm bulunamadı; karşılaştırma gösterilmiyor.")
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_riccati_has_no_band_no_global_error_and_a_note(self):
+        payload = self.post(f="t**2+x**2", x0="0")
+        self.assertEqual(payload["exact_note"], "No exact solution was found; the comparison is not shown.")
+        self.assertEqual(payload["charts"][0]["note"], payload["exact_note"])  # under the first chart
+        flags = {t.get("flag") for c in payload["charts"] for t in c["traces"]}
+        self.assertFalse(flags & {"band", "band_lower"})
+        self.assertNotIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]])
+        self.assertNotIn("globalerror", [c["id"] for c in payload["charts"]])
+
+    def test_without_a_symbolic_attempt_there_is_no_band_either(self):  # STEPSIZE_SYMBOLIC is off in the tests
+        payload = self.post()
+        self.assertNotIn("globalerror", [c["id"] for c in payload["charts"]])
+        self.assertIn("exact_note", payload)
+
+    def test_a_system_has_a_band_for_every_component_and_none_on_the_norm(self):
+        problem, preset = self.preset("sisalgocl1", "spring")
+        delta = float(preset["values"]["d"])
+        payload = self.client.post(reverse(problem.slug), preset["values"], **AJAX).json()
+        components = self.chart(payload, "components")
+        bands = [t for t in components["traces"] if t.get("flag") == "band"]
+        self.assertEqual([t["series"] for t in bands], ["x1", "x2"])  # each in the colour of its component
+        self.assertTrue(all(t["name"].startswith("Exact solution ± δ: ") for t in bands))
+        for t in components["traces"]:
+            if t.get("flag") == "band":
+                lower = next(u for u in components["traces"] if u.get("flag") == "band_lower" and u["series"] == t["series"])
+                self.assertAlmostEqual(t["y"][5] - lower["y"][5], 2 * delta, places=12)
+        norm = self.chart(payload, "norm")
+        self.assertFalse({t.get("flag") for t in norm["traces"]} & {"band", "band_lower"})
+        self.assertIn("exact", [t.get("series") for t in norm["traces"]])  # the exact norm is a line
+        error = self.chart(payload, "globalerror")
+        self.assertEqual(error["title"], "Global error ‖Xᵢ − X(tᵢ)‖∞")
+        self.assertEqual(error["hline"]["y"], delta)
+        # the maximum norm of the components, at t₁ … tₙ
+        values = ProblemForm(preset["values"], problem=problem)
+        self.assertTrue(values.is_valid())
+        result, _payload = services.run(problem, values.cleaned_data, legacy=False, max_steps=5000, meanings=preset["components"],
+                                        exact=preset["exact"])
+        exact = np.asarray(result.exact_fn(np.asarray(result.t[1:])))
+        expected = np.max(np.abs(np.asarray(result.comps)[:, 1:] - exact), axis=0)
+        drawn = [v for v in error["traces"][0]["y"]]
+        self.assertEqual(len(drawn), len(result.rows))
+        for got, want in zip(drawn, expected):
+            if got is not None:
+                self.assertAlmostEqual(got, want, places=12)
+
+    def test_the_norm_chart_of_a_system_without_an_exact_solution_has_no_band(self):
+        problem, preset = self.preset("nonsisalgocl1", "lotka")
+        payload = self.client.post(reverse(problem.slug), preset["values"], **AJAX).json()
+        self.assertFalse({t.get("flag") for c in payload["charts"] for t in c["traces"]} & {"band", "band_lower"})
+        self.assertNotIn("globalerror", [c["id"] for c in payload["charts"]])
+        self.assertIn("exact_note", payload)
+
+    @staticmethod
+    def sheet(response):
+        from openpyxl import load_workbook
+        return list(load_workbook(io.BytesIO(response.content)).active.values)
+
+    def test_excel_has_y_exact_and_global_error(self):
+        problem, preset = self.preset("hatanalizicl", "decay")
+        response = self.client.post(reverse(problem.slug), {**preset["values"], "action": "download"})
+        rows = self.sheet(response)
+        header, body = rows[0], rows[1:]
+        self.assertEqual(header[-2:], ("y_exact", "global_error"))
+        payload = self.client.post(reverse(problem.slug), preset["values"], **AJAX).json()
+        self.assertEqual(len(body), len(payload["rows"]))  # one value per row
+        for row in body[:20]:
+            self.assertAlmostEqual(row[-2], 100 * math.exp(-0.5 * row[2]), places=9)  # y(tᵢ) of the row
+            self.assertAlmostEqual(row[-1], abs(row[3] - row[-2]), places=9)
+        self.assertEqual((body[0][-2], body[0][-1]), (100.0, 0.0))
+
+    def test_excel_of_a_system_has_a_column_per_component_and_one_error(self):
+        problem, preset = self.preset("sisalgocl1", "spring")
+        header = self.sheet(self.client.post(reverse(problem.slug), {**preset["values"], "action": "download"}))[0]
+        self.assertEqual(header[-3:], ("y_exact_1", "y_exact_2", "global_error"))
+
+    def test_excel_has_no_new_columns_without_an_exact_solution(self):
+        problem, preset = self.preset("hatanalizicl", "riccati")
+        header = self.sheet(self.client.post(reverse(problem.slug), {**preset["values"], "action": "download"}))[0]
+        self.assertFalse({"y_exact", "global_error"} & set(header))
+
+
+class SymbolicSetupTests(TestCase):
+    """Time limit from the settings, the cache key, the start-up work, the examples and the benchmark command."""
+
+    def setUp(self):
+        from . import symbolic
+        self.symbolic = symbolic
+        symbolic._cache.clear()
+        self.addCleanup(symbolic._cache.clear)
+
+    def test_the_limit_comes_from_settings_and_the_environment(self):
+        from django.apps import apps
+        with override_settings(SYMBOLIC_TIMEOUT=7.5), mock.patch.object(self.symbolic, "TIMEOUT", 3.0):
+            apps.get_app_config("strategies").ready()
+            self.assertEqual(self.symbolic.TIMEOUT, 7.5)
+        self.assertEqual(settings.SYMBOLIC_TIMEOUT, 3.0)  # the default
+        source = (Path(settings.BASE_DIR) / "stepsizestrategies" / "settings.py").read_text(encoding="utf-8")
+        self.assertIn('SYMBOLIC_TIMEOUT = float(env("SYMBOLIC_TIMEOUT", "3"))', source)
+
+    def test_the_cache_key_does_not_depend_on_the_spelling(self):
+        n = self.symbolic.normalise
+        self.assertEqual(n("t*x"), n("x * t"))
+        self.assertEqual(n("2*x*(1-x)"), n("2*x*(1 - x)"))
+        self.assertEqual(n("x**2 - t"), n("x^2 - t"))
+        self.assertEqual(n("0.5*x"), n("x/2"))
+        self.assertNotEqual(n("t*x"), n("t*x + 1"))
+
+    def test_a_second_ask_never_reaches_sympy_not_even_for_not_found(self):
+        calls = []
+        real = self.symbolic._run_process
+        def counting(*args):
+            calls.append(args)
+            return real(*args)
+        with mock.patch.object(self.symbolic, "_run_process", counting):
+            first = self.symbolic.solve("t**2+x**2", 0, 0, 1)
+            again = self.symbolic.solve("x**2 + t**2", 0, 0, 1)  # the same equation, spelled differently
+            other = self.symbolic.solve("t**2+x**2", 0, 1, 1)  # another initial condition
+        self.assertEqual(first.status, "none")
+        self.assertIs(first, again)
+        self.assertEqual(len(calls), 2)
+        self.assertIsNot(first, other)
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_ready_made_examples_never_reach_sympy(self):
+        from .presets import scalar_example_equations
+        equations = scalar_example_equations()
+        self.assertTrue(equations)
+        self.symbolic.warm_up(equations)  # what start-up does
+        for slug in ("hatanalizicl", "taylorcl", "picardcl"):
+            problem = next(p for p in PROBLEMS if p.slug == slug)
+            for preset in presets_for(problem):
+                if not preset.get("exact"):
+                    continue
+                with mock.patch.object(self.symbolic, "solve", side_effect=AssertionError("dsolve")),                         mock.patch.object(self.symbolic, "_hints", side_effect=AssertionError("classify_ode")),                         mock.patch("sympy.classify_ode", side_effect=AssertionError("classify_ode")):
+                    payload = self.client.post(reverse(slug), preset["values"], **AJAX).json()
+                self.assertTrue(payload["ok"], (slug, preset["id"], payload))
+                self.assertIn("exact", [t.get("series") for c in payload["charts"] for t in c["traces"]], (slug, preset["id"]))
+
+    def test_warm_up_never_raises(self):
+        with mock.patch.object(self.symbolic, "_compute", side_effect=RuntimeError("x")):
+            self.symbolic.warm_up(["t*x"])
+
+    def test_the_benchmark_command_prints_a_row_per_problem(self):
+        from django.core.management import call_command
+        out = io.StringIO()
+        with mock.patch.object(self.symbolic, "_run_process", return_value=self.symbolic.Symbolic(reason="not_found")):
+            call_command("symbolic_bench", "--timeout", "2", stdout=out)
+        text = out.getvalue()
+        self.assertIn("time limit: 2 s", text)
+        self.assertIn("t^2 + x^2 (Riccati)", text)
+        self.assertEqual(text.count("none (not_found)"), len(__import__("strategies.management.commands.symbolic_bench", fromlist=["CASES"]).CASES))
+        self.assertNotIn("NOT cached", text)
+
+
+class SymbolicTimeLimitTests(TestCase):
+    """The real time limit (not patched): a Riccati equation must come back at once as "not found"."""
+
+    def setUp(self):
+        from . import symbolic
+        self.symbolic = symbolic
+        symbolic._cache.clear()
+        self.addCleanup(symbolic._cache.clear)
+
+    def test_the_limit_is_a_few_seconds(self):
+        self.assertLessEqual(self.symbolic.TIMEOUT, 5)
+
+    def test_riccati_is_not_found_within_the_limit(self):
+        for f in ("t**2+x**2", "x**2-t"):
+            found = self.symbolic.solve(f, 0, 0, 1)
+            self.assertEqual(found.status, "none", f)
+            self.assertIn(found.reason, ("not_found", "timeout", "invalid"), f)
+            self.assertLessEqual(found.compute_seconds, self.symbolic.TIMEOUT + 0.5, f)  # the clock starts when the process is ready
+
+    @override_settings(STEPSIZE_SYMBOLIC=True)
+    def test_the_answer_for_riccati_has_no_exact_chart_and_does_not_hang(self):
+        problem = next(p for p in PROBLEMS if p.slug == "hatanalizicl")
+        data = {"t0": "0", "x0": "0", "a": "1", "b": "1", "hp": "0.00001", "d": "0.001", "f": "t**2+x**2"}
+        started = time.monotonic()
+        payload = self.client.post(reverse(problem.slug), data, **AJAX).json()
+        elapsed = time.monotonic() - started
+        self.assertTrue(payload["ok"], payload)
+        self.assertNotIn("globalerror", [c["id"] for c in payload["charts"]])
+        self.assertLess(elapsed, self.symbolic.START_LIMIT)  # never waits for dsolve beyond the limit (the process start is extra)
+        self.assertIn("exact_note", payload)
 
 
 class SymbolicSolutionTests(TestCase):
@@ -2015,7 +2279,7 @@ class SymbolicSolutionTests(TestCase):
         tr = self.post("t**2+x**2", prefix="/tr", x0="0")["exact_box"]
         self.assertEqual(tr["message"], "Bu denklemin kapalı biçimde çözümü bulunamadı. Gerçek problemlerin çoğu böyledir; "
                                         "bu yüzden sayısal yöntemler ve güvenilir adım seçimi gerekir.")
-        self.assertEqual(tr["title"], "Gerçek çözüm")
+        self.assertEqual(tr["title"], "Kesin çözüm")
 
     @override_settings(STEPSIZE_SYMBOLIC=True)
     def test_turkish_type_and_label(self):

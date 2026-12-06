@@ -298,6 +298,27 @@ def xlsx_columns(problem: Problem, meanings: list[str] | None = None) -> list[tu
     return [(c["key"], c["plain"], c["latex"]) for c in table_columns(problem, meanings)]
 
 
+def xlsx_table(problem: Problem, result, meanings: list[str] | None = None) -> tuple[list[dict], list[tuple[str, str, str]]]:
+    """``(rows, columns)`` of the Excel file: the table of steps and, when the problem has an exact solution,
+    the columns ``y_exact`` (``y_exact_1 …`` for a system: one per component) and ``global_error`` (‖·‖∞ for a
+    system) of every row, at the row's ``tᵢ``."""
+    columns = xlsx_columns(problem, meanings)
+    fn = getattr(result, "exact_fn", None)
+    if fn is None or not result.rows:
+        return result.rows, columns
+    t = result.t[:len(result.rows)]  # row i holds t_i and x_i (the last point of the run is no row)
+    reference = np.asarray(fn(np.asarray(t, dtype=float)), dtype=float)  # (n, rows)
+    if problem.family == "scalar":
+        state = np.asarray([result.x[:len(t)]], dtype=float)
+    else:
+        state = np.asarray([c[:len(t)] for c in result.comps], dtype=float)
+    error = np.max(np.abs(state - reference), axis=0)
+    names = ["y_exact"] if len(reference) == 1 else [f"y_exact_{j + 1}" for j in range(len(reference))]
+    rows = [{**row, **{name: float(reference[j][i]) for j, name in enumerate(names)}, "global_error": float(error[i])}
+            for i, row in enumerate(result.rows)]
+    return rows, columns + [(name, name, name) for name in names] + [("global_error", "global_error", "global_error")]
+
+
 def _stop_notice(problem: Problem, result) -> str | None:
     """Why the integration ended early (or that no step was taken); ``None`` when it reached the end."""
     if result.stopped_by_hp:
@@ -315,13 +336,14 @@ def result_payload(problem: Problem, result, data: dict, elapsed: float, meaning
                    exact: tuple | None = None, exact_fn=None) -> dict:
     """Everything the page needs to show a result, as JSON-ready data."""
     keys = [key for key, _plain, _latex in problem.columns]
+    delta = data.get("d")
     if problem.family == "scalar":
-        gerr = global_errors(exact_fn, result.t, [result.x])
-        chart_list = charts.scalar_charts(result, exact, gerr)
+        gerr = step_global_errors(exact_fn, result.t, [result.x])
+        chart_list = charts.scalar_charts(result, exact, gerr, delta)
     else:
-        gerr = global_errors(exact_fn, result.t, result.comps)
+        gerr = step_global_errors(exact_fn, result.t, result.comps)
         chart_list = charts.system_charts(result, with_local_error=problem.family == "linear", meanings=meanings,
-                                          exact=exact, global_error=gerr)
+                                          exact=exact, global_error=gerr, delta=delta)
     notice = _stop_notice(problem, result)
     return {
         "ok": True,
@@ -416,18 +438,24 @@ def exact_curve(fn, t0: float, t_end: float) -> tuple[list[float], list[list[flo
 
 
 def global_errors(fn, t, comps) -> list[float] | None:
-    """``|x(tᵢ) - x_exact(tᵢ)|`` at every step point (the Euclidean norm for a system); ``comps``: one list of values
-    per component. ``None`` when there is no exact solution."""
+    """``|x(tᵢ) - x_exact(tᵢ)|`` at the points ``t`` (the maximum norm ‖·‖∞ over the components for a system);
+    ``comps``: one list of values per component. ``None`` when there is no exact solution."""
     if fn is None or len(t) == 0:
         return None
     reference = np.asarray(fn(np.asarray(t, dtype=float)), dtype=float)
-    return [float(v) for v in np.linalg.norm(np.asarray(comps, dtype=float) - reference, axis=0)]
+    return [float(v) for v in np.max(np.abs(np.asarray(comps, dtype=float) - reference), axis=0)]
+
+
+def step_global_errors(fn, t, comps) -> list[float] | None:
+    """The global error after every step: at ``t₁ … tₙ``, so one value per step (the error at ``t₀`` is 0 and not
+    a result of a step). ``t``, ``comps``: the whole run, ``t₀`` included."""
+    return global_errors(fn, t[1:], [list(c)[1:] for c in comps])
 
 
 def _final_error(fn, t_end: float, state) -> float:
-    """``|x(T) - x_exact(T)|`` (the Euclidean norm for a system); ``state``: the final value(s) of a run."""
+    """``|x(T) - x_exact(T)|`` (the maximum norm for a system); ``state``: the final value(s) of a run."""
     reference = fn(np.array([t_end]))[:, 0]
-    return float(np.linalg.norm(np.atleast_1d(np.asarray(state, dtype=float)) - reference))
+    return float(np.max(np.abs(np.atleast_1d(np.asarray(state, dtype=float)) - reference)))
 
 
 def _run_final_error(fn, run: dict) -> float:
@@ -723,7 +751,7 @@ def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: floa
         })
     for item in runs:
         item["ratio"] = [float(v) for v in numerics.realised_local_errors(f, item["t"], item["x"]) / delta]
-        gerr = global_errors(exact_fn, item["t"], [item["x"]])
+        gerr = step_global_errors(exact_fn, item["t"], [item["x"]])
         if gerr is not None:
             item["gerr"] = gerr
 
@@ -731,7 +759,7 @@ def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: floa
              "(atol = δ) choose the step after trying it, from an error estimate: for them δ is a target, not a bound. "
              "Most evaluations of the strategy come from its bounds on a 50 × 50 grid.")
     curve = exact_curve(exact_fn, data["t0"], result.t[-1])
-    return charts.comparison_charts(runs, curve), _comparison_table(problem, data, runs, note, skipped, exact_fn)
+    return charts.comparison_charts(runs, curve, delta), _comparison_table(problem, data, runs, note, skipped, exact_fn)
 
 
 def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str, skipped: list[str], exact_fn=None) -> dict:
@@ -742,7 +770,7 @@ def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str,
     final = None
     if exact_fn is not None:  # a ready-made example with a closed-form solution: the error at the end of every run
         final = [_run_final_error(exact_fn, item) for item in runs]
-        columns.append(_("Final error ‖X(T) − X_exact(T)‖") if problem.family != "scalar"
+        columns.append(_("Final error ‖X(T) − X_exact(T)‖∞") if problem.family != "scalar"
                        else _("Final error |x(T) − x_exact(T)|"))
     return {
         "columns": columns,
@@ -814,14 +842,14 @@ def system_comparison(problem: Problem, result: SystemResult, data: dict, elapse
         X = np.array(item["comps"], dtype=float)
         item["norm"] = [float(v) for v in np.linalg.norm(X, axis=0)]
         item["ratio"] = [float(v) for v in numerics.realised_local_errors_system(vectorised, item["t"], X) / delta]
-        gerr = global_errors(exact_fn, item["t"], X)
+        gerr = step_global_errors(exact_fn, item["t"], X)
         if gerr is not None:
             item["gerr"] = gerr
     note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 "
              "choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound "
              "(atol = δ_L/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L).")
     curve = exact_curve(exact_fn, data["t0"], result.t[-1])
-    return charts.system_comparison_charts(runs, meanings, curve), _comparison_table(problem, data, runs, note, skipped, exact_fn)
+    return charts.system_comparison_charts(runs, meanings, curve, delta), _comparison_table(problem, data, runs, note, skipped, exact_fn)
 
 
 def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
@@ -854,5 +882,10 @@ def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
         lesson.append(exact_sentence(_final_error(exact_fn, result.t[-1], final), user_error))
     payload["lesson"] = lesson
     payload["exact_box"] = exact_box
+    if exact_fn is None and result.rows and not (found and found.reason == "busy"):
+        note = _("No exact solution was found; the comparison is not shown.")
+        payload["exact_note"] = note  # under the first chart
+        payload["charts"][0]["note"] = note
+    result.exact_fn = exact_fn  # for the Excel file: y_exact and global_error of every row
     result.exact_integral = found.integral_latex if found else None  # kept for later use, not shown
     return result, payload

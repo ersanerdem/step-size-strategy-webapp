@@ -223,6 +223,19 @@ def presets_for(problem: Problem) -> list[dict]:
     return table.get(problem.n, [])
 
 
+def scalar_example_equations() -> list[str]:
+    """The right-hand sides f(t, x) (text) of the scalar examples that have a closed-form solution written by hand."""
+    from .catalog import PROBLEMS
+
+    found = []
+    for problem in PROBLEMS:
+        if problem.family == "scalar" and not problem.is_calc:
+            for preset in presets_for(problem):
+                if preset.get("exact") and preset["values"].get("f") not in found:
+                    found.append(preset["values"]["f"])
+    return found
+
+
 def presets_json(problem: Problem) -> list[dict]:
     """JSON-ready presets (lazy translations evaluated in the current language)."""
     return [
