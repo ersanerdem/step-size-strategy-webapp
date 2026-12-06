@@ -828,8 +828,8 @@ class FixedStepComparisonTests(TestCase):
                 method = f"Taylor k = {preset['values']['k']}" if problem.method == "taylor" else "Euler"
                 rows = table["rows"]
                 names = [r[0] for r in rows]
-                self.assertRegex(names[1], rf"^Fixed step {method} \(same guarantee, h = [0-9.e-]+\)$", label)
-                self.assertRegex(names[2], rf"^Fixed step {method} \(same number of steps, h = [0-9.e-]+\)$", label)
+                self.assertRegex(names[1], r"^Fixed step – same guarantee \(h = [0-9.e-]+\)$", label)
+                self.assertRegex(names[2], r"^Fixed step – same step count \(h = [0-9.e-]+\)$", label)
                 self.assertEqual([names[0], *names[3:]], [rows[0][0], "RK45", "DOP853"], label)
                 self.assertEqual(rows[1][4], "0", label)  # with the strategy's smallest step the bound holds everywhere
                 self.assertEqual(rows[2][1], rows[0][1], label)  # as many steps as the strategy took
@@ -956,7 +956,7 @@ class UserStepTests(TestCase):
             table = payload["comparison"]
             rows = table["rows"]
             self.assertEqual(len(rows), 6)
-            self.assertEqual(rows[3][0], f"Fixed step Euler (your h = {float(h):#.3g})")
+            self.assertEqual(rows[3][0], f"Fixed step – your h (h = {float(h):#.3g})")
             self.assertEqual(rows[3][1], str(steps))
             self.assertEqual(table["series"], ["strategy", "fixed_guarantee", "fixed_steps", "fixed_user", "rk45", "dop853"])
             self.assertEqual(table["methods"], ["m_g", "m_s", "m_u", "m_r", "m_d"])
@@ -1034,7 +1034,7 @@ class MethodSelectionTests(TestCase):
 
     def test_default_is_the_fixed_step_with_the_same_guarantee_and_rk45(self):
         payload = self.post()  # no choice made: an old link, a plain post
-        self.assertEqual(self.names(payload), ["Error analysis", "Fixed step Euler", "Fixed step Euler", "RK45"])
+        self.assertEqual(self.names(payload), ["Error analysis", "Fixed step – same guarantee", "Fixed step – same step count", "RK45"])
         self.assertIn("same guarantee", payload["comparison"]["rows"][1][0])
         self.assertTrue(payload["comparison"]["summary"].endswith(FixedStepComparisonTests.FRAME_EN))
         self.assertIn("With the same number of steps", payload["comparison"]["summary"])
@@ -1042,11 +1042,11 @@ class MethodSelectionTests(TestCase):
     def test_only_the_ticked_methods_are_shown_everywhere(self):
         payload = self.post(msel="1", m_s="on", m_d="on")
         table = payload["comparison"]
-        self.assertEqual(self.names(payload), ["Error analysis", "Fixed step Euler", "DOP853"])
+        self.assertEqual(self.names(payload), ["Error analysis", "Fixed step – same step count", "DOP853"])
         self.assertEqual(table["series"], ["strategy", "fixed_steps", "dop853"])
         self.assertEqual(table["methods"], ["m_s", "m_d"])
         self.assertEqual(table["highlight"], [[1, 4]])
-        self.assertIn("same number of steps", table["rows"][1][0])
+        self.assertIn("same step count", table["rows"][1][0])
         self.assertIn("With the same number of steps", table["summary"])
         self.assertNotIn("same guarantee", table["summary"])
         self.assertNotIn("safe fixed step", table["summary"])  # there is no safe fixed step in the table
@@ -1396,20 +1396,23 @@ class PaletteTests(TestCase):
     def test_the_agreed_styles(self):
         from . import palette
         s = palette.SERIES
-        light = {"strategy": "#0057B8", "fixed_guarantee": "#B84A00", "rk45": "#C8106E", "dop853": "#6A3DB8",
-                 "exact": "#00875A", "reference": "#1A1A1A"}
-        dark = {"strategy": "#5AA9FF", "fixed_guarantee": "#FF8C42", "rk45": "#FF5FA2", "dop853": "#B98CFF",
-                "exact": "#3EDB9B", "reference": "#F2F2F2"}
+        light = {"strategy": "#0057B8", "fixed_guarantee": "#B84A00", "fixed_steps": "#6B7A00", "fixed_user": "#00875A",
+                 "rk45": "#C8106E", "dop853": "#6A3DB8", "exact": "#1A1A1A"}
+        dark = {"strategy": "#5AA9FF", "fixed_guarantee": "#FF8C42", "fixed_steps": "#C8D94A", "fixed_user": "#3EDB9B",
+                "rk45": "#FF5FA2", "dop853": "#B98CFF", "exact": "#F2F2F2"}
         self.assertEqual({k: s[k]["light"] for k in light}, light)
         self.assertEqual({k: s[k]["dark"] for k in dark}, dark)
         self.assertEqual(s["strategy"]["dash"], "solid")
         self.assertEqual(s["exact"]["dash"], "3px,5px")  # dotted
+        self.assertEqual((s["fixed_steps"]["dash"], s["fixed_steps"]["marker"]), ("12px,4px,3px,4px", "triangle-down"))
+        self.assertEqual((s["fixed_user"]["dash"], s["fixed_user"]["marker"]), ("16px,6px", "x"))
+        self.assertEqual(s["rk45"]["dash"], "6px,3px,2px,3px")
         self.assertEqual(s["fixed_guarantee"]["dash"], "10px,6px")
         self.assertEqual(s["dop853"]["dash"], "6px,4px")
         self.assertEqual((s["rk45"]["marker"], s["dop853"]["marker"], s["strategy"]["marker"]), ("triangle-up", "diamond", "circle"))
         self.assertIsNone(s["exact"]["marker"])
         for name, style in s.items():
-            self.assertEqual(style["width"], 2 if name == "reference" else 3, name)
+            self.assertEqual(style["width"], 3, name)
         self.assertEqual(palette.PALETTE["chart"]["marker_size"], 7)
         self.assertNotIn("band", palette.PALETTE)  # the solution chart has no ± δ band
         self.assertEqual({k: palette.PALETTE["delta"][k] for k in ("light", "dark", "dash", "width", "label")},
@@ -1437,8 +1440,10 @@ class PaletteTests(TestCase):
                 for i, first in enumerate(group):
                     for second in group[i + 1:]:
                         a, b = palette.SERIES[first], palette.SERIES[second]
-                        same_hue = self.gap(self.hue(a[theme]), self.hue(b[theme])) < 30
-                        if same_hue:  # the same colour family: the line style or the marker must tell them apart
+                        self.assertNotEqual((a[theme], a["dash"], a["marker"]), (b[theme], b["dash"], b["marker"]), (theme, first, second))
+                        if self.hue(a[theme]) is not None and self.hue(b[theme]) is not None:  # coloured series: 40 degrees apart
+                            self.assertGreaterEqual(self.gap(self.hue(a[theme]), self.hue(b[theme])), 40, (theme, first, second))
+                        else:  # the grey exact line differs in line style and marker
                             self.assertNotEqual((a["dash"], a["marker"]), (b["dash"], b["marker"]), (theme, first, second))
         for name, style in palette.SERIES.items():  # a colour keeps its hue between the themes (a grey has none)
             if self.hue(style["light"]) is not None:
@@ -1507,7 +1512,7 @@ class MethodBoxesFollowTheResultTests(TestCase):
     def test_the_table_lists_the_methods_it_has(self):
         payload = self.client.post(reverse("hatanalizicl"), self.values(), **AJAX).json()
         table = payload["comparison"]
-        self.assertEqual([r[0][:20] for r in table["rows"]], ["Error analysis (Eule", "Fixed step Euler (yo", "RK45"])
+        self.assertEqual([r[0][:20] for r in table["rows"]], ["Error analysis (Eule", "Fixed step – your h ", "RK45"])
         self.assertEqual(table["methods"], ["m_u", "m_r"])
 
     def test_a_method_left_out_for_too_many_steps_is_not_listed(self):
@@ -1719,7 +1724,7 @@ class LessonBoxTests(TestCase):
     def test_order_same_steps_then_same_guarantee(self):
         lesson, payload = self.lesson("hatanalizicl", "decay", **self.cmp(msel="1", m_s="on", m_g="on"))
         rows = payload["comparison"]["rows"]
-        same = next(r for r in rows if "same number of steps" in r[0])
+        same = next(r for r in rows if "same step count" in r[0])
         self.assertTrue(lesson[1].startswith(f"With the same number of equal steps ({same[1]}), δ was "), lesson[1])
         only_guarantee, payload = self.lesson("hatanalizicl", "decay", **self.cmp(msel="1", m_g="on"))
         safe = next(r for r in payload["comparison"]["rows"] if "same guarantee" in r[0])

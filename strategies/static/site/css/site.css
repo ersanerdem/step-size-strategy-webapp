@@ -457,3 +457,42 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
   .report-view .report-steps-box { overflow: visible; }
   .report-view mjx-container[display="true"] { overflow: visible; max-width: none; }
 }
+
+/* Report colours (printed page and the report page, which looks the same). Colours must print: print-color-adjust. */
+.report-view, .report-view * , .report-view *::before, .report-view *::after { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+@media print {
+  * , *::before, *::after { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+.report-view .results-col { border: 1px solid #0B3C6E; margin: 0 0 1rem; padding: 10mm; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.report-view .report-band { background: #0B3C6E; color: #fff; padding: 0.7rem 1rem; margin-bottom: 0.8rem; }
+.report-view .report-band h1 { color: #fff; margin: 0; }
+.report-view .report-band p, .report-view .report-band .small { color: #FFD7A8; margin: 0.2rem 0 0; }
+.report-view .report-band strong { color: #FFD7A8; }
+.report-view .report-h { color: #0B3C6E; border-left: 4px solid #B84A00; padding-left: 0.5rem; }
+.report-view .lesson-box { background: #FFF4E5 !important; border-left: 4px solid #B84A00; border-radius: 0; padding: 0.4rem 0.8rem; }
+.report-view .summary-item { background: #EAF2FB !important; border-radius: 0.3rem; padding: 0.3rem 0.6rem; }
+.report-view .summary-item .label { color: #0B3C6E; }
+.report-view .summary-item .value { color: #1A1A1A; }
+.report-view .compare-table thead th { background: #0B3C6E !important; color: #fff !important; }
+.report-view .compare-table tbody tr:nth-child(even) > * { background: #F5F8FC !important; }
+.report-view .exact-box { border: 2px solid #00875A; }
+.report-view .chart-block { break-inside: avoid; }
+.report-view .chart-image { width: 100% !important; max-width: none; }
+@media print {
+  .report-view mjx-container[display="true"] { overflow: visible; }
+  .results-col, .report-view .results-col { margin: 8mm !important; padding: 10mm !important; width: auto !important;
+    border: 1px solid #0B3C6E !important; }
+  .report-band { background: #0B3C6E !important; color: #fff !important; padding: 0.7rem 1rem; margin-bottom: 0.8rem; }
+  .report-band h1 { color: #fff !important; margin: 0; }
+  .report-band p, .report-band .small, .report-band strong { color: #FFD7A8 !important; margin: 0.2rem 0 0; }
+  .report-h { color: #0B3C6E !important; border-left: 4px solid #B84A00; padding-left: 0.5rem; }
+  .lesson-box { background: #FFF4E5 !important; border-left: 4px solid #B84A00 !important; padding: 0.4rem 0.8rem !important; }
+  .summary-item { background: #EAF2FB !important; border-radius: 0.3rem; padding: 0.3rem 0.6rem !important; }
+  .summary-item .label { color: #0B3C6E !important; }
+  .summary-item .value { color: #1A1A1A !important; }
+  .compare-table thead th { background: #0B3C6E !important; color: #fff !important; }
+  .compare-table tbody tr:nth-child(even) > * { background: #F5F8FC !important; }
+  .exact-box { border: 2px solid #00875A !important; }
+  .chart-block { break-inside: avoid; }
+  .report-view .chart-image, .chart-image { width: 100% !important; max-width: none !important; }
+}

@@ -203,9 +203,10 @@
       if (many) { copy.mode = "lines"; }
       if (trace.thin) { copy.mode = "lines"; } /* a curve without markers: a fixed step, SciPy's continuous curve */
       copy.line = { color: style.color, width: style.width, dash: style.dash };
+      var lineMarker = style.marker === "x" || style.marker === "cross"; /* drawn by their stroke: it keeps the series colour */
       copy.marker = {
         color: style.color, size: CHART.marker_size || 7, symbol: style.marker,
-        line: { color: c.surface, width: 1 }
+        line: lineMarker ? { color: style.color, width: 2 } : { color: c.surface, width: 1 }
       };
       return copy;
     });
@@ -220,8 +221,8 @@
     return drawn;
   }
 
-  /* The legend of a chart with many series (the comparison has up to six) wraps onto several lines;
-     every extra line needs LEGEND_ROW px more above the plot, or the plot shrinks to a strip. */
+  /* The legend sits under the plot, in one horizontal block that wraps onto rows; the plot keeps the full width.
+     Every row needs LEGEND_ROW px more below the plot. */
   var LEGEND_ROW = 22;
 
   /* the traces that have an entry in the legend (the step points of a curve share the curve's; δ has its own) */
@@ -241,19 +242,8 @@
     return rows;
   }
 
-  function chartHeight(chart, base, width, sideLegend) {
-    if (sideLegend) {
-      /* a legend column taller than the plot would be cut off (the last entry, "Exact solution", vanished from the
-         report): the chart is as tall as the column needs */
-      return base + 30 * Math.max(0, legendTraces(chart).length - 4); /* the plot fits four entries; 30 px for each more */
-    }
+  function chartHeight(chart, base, width) {
     return legendTraces(chart).length > 1 ? base + LEGEND_ROW * (legendRows(chart, width) - 1) : base;
-  }
-
-  /* In the report (images of a fixed width) a chart with many series keeps its legend in a column on the
-     right: a legend of three lines above the plot would squeeze the plot into a strip. */
-  function sideLegendFor(chart, reportWidth) {
-    return !!reportWidth && legendTraces(chart).length > 3;
   }
 
   function chartLayout(chart, light, width) {
@@ -273,17 +263,10 @@
       font: { color: c.font, family: "Inter, system-ui, sans-serif" },
       margin: { l: 60, r: 20, t: 48, b: 48 },
       hovermode: "closest",
-      legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom", font: { color: c.font, size: 11 } }
+      legend: { orientation: "h", x: 0, xanchor: "left", y: 0, yref: "container", yanchor: "bottom", font: { color: c.font, size: 11 } }
     };
-    if (sideLegendFor(chart, width)) {
-      var longest = 0;
-      legendTraces(chart).forEach(function (trace) { longest = Math.max(longest, String(trace.name || "").length); });
-      layout.legend = { orientation: "v", x: 1.02, xanchor: "left", y: 1, yanchor: "top", font: { color: c.font, size: 11 } };
-      layout.margin.r = Math.round(40 + 5.9 * longest);
-    } else if (legendTraces(chart).length > 1) {
-      layout.margin.t = 48 + LEGEND_ROW * legendRows(chart, width || screenChartWidth()); /* room for the legend under the title */
-      layout.title.y = 0.97;
-      layout.title.yanchor = "top";
+    if (legendTraces(chart).length > 1) {
+      layout.margin.b = 64 + LEGEND_ROW * legendRows(chart, width || screenChartWidth()); /* ticks, axis title, then the legend */
     }
     if (chart.hline) {
       var d = deltaStyle(light);
@@ -396,7 +379,7 @@
       block.appendChild(img);
       appendNote(block, chart);
       els.charts.appendChild(block);
-      var height = chartHeight(chart, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH, sideLegendFor(chart, PRINT_CHART_WIDTH));
+      var height = chartHeight(chart, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH);
       img.height = height;
       var layout = chartLayout(chart, true, PRINT_CHART_WIDTH);
       layout.paper_bgcolor = PALETTE.surface.light;

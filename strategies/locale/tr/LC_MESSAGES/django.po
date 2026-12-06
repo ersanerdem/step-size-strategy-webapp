@@ -1865,16 +1865,16 @@ msgid "Taylor (k = %(k)d)"
 msgstr "Taylor (k = %(k)d)"
 
 #, python-format
-msgid "Fixed step %(method)s (same guarantee, h = %(h)s)"
-msgstr "Sabit adım %(method)s (aynı garanti, h = %(h)s)"
+msgid "Fixed step – same guarantee (h = %(h)s)"
+msgstr "Sabit adım – aynı garanti (h = %(h)s)"
 
 #, python-format
-msgid "Fixed step %(method)s (same number of steps, h = %(h)s)"
-msgstr "Sabit adım %(method)s (aynı adım sayısı, h = %(h)s)"
+msgid "Fixed step – same step count (h = %(h)s)"
+msgstr "Sabit adım – aynı adım sayısı (h = %(h)s)"
 
 #, python-format
-msgid "Fixed step %(method)s (your h = %(h)s)"
-msgstr "Sabit adım %(method)s (senin h = %(h)s)"
+msgid "Fixed step – your h (h = %(h)s)"
+msgstr "Sabit adım – senin h (h = %(h)s)"
 
 #, python-format
 msgid "(%(percent)s%% fewer)"

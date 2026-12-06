@@ -558,13 +558,13 @@ def _fixed_runs(problem: Problem, data: dict, result) -> tuple[list[dict], list[
     h_safe = sss.baselines.guaranteed_fixed_step(result.solution) if chosen["m_g"] else None
     specs = []
     if chosen["m_g"]:
-        specs.append((_("Fixed step %(method)s (same guarantee, h = %(h)s)") % {"method": method, "h": _h_text(h_safe)},
+        specs.append((_("Fixed step – same guarantee (h = %(h)s)") % {"h": _h_text(h_safe)},
                       SLOT_FIXED_GUARANTEE, h_safe, FIXED_MAX_STEPS))
     if chosen["m_s"]:
-        specs.append((_("Fixed step %(method)s (same number of steps, h = %(h)s)") % {"method": method, "h": _h_text(h_same)},
+        specs.append((_("Fixed step – same step count (h = %(h)s)") % {"h": _h_text(h_same)},
                       SLOT_FIXED_STEPS, h_same, FIXED_MAX_STEPS))
     if chosen["m_u"]:
-        specs.append((_("Fixed step %(method)s (your h = %(h)s)") % {"method": method, "h": _h_text(data["hu"])},
+        specs.append((_("Fixed step – your h (h = %(h)s)") % {"h": _h_text(data["hu"])},
                       SLOT_FIXED_USER, data["hu"], MAX_USER_STEPS + 1))  # one step of room for rounding noise
     runs, notes = [], []
     for name, slot, h, limit in specs:
