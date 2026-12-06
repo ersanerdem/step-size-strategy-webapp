@@ -43,22 +43,43 @@ def _strategy_on_top(traces: list[dict]) -> list[dict]:
     here (``legendrank``)."""
     ranked = [{**trace, "legendrank": 1000 + i} for i, trace in enumerate(traces)]
     for trace in ranked:
-        if trace.get("series") == "exact":
+        if trace.get("series") == "exact" or trace.get("flag") == "band":
             trace["legendrank"] = 1900  # after every method
-    under = [t for t in ranked if t.get("series") == "exact"]  # the exact curve is drawn first: below all others
-    return under + [t for t in ranked if t.get("series") not in ("strategy", "exact")] + [t for t in ranked if t.get("series") == "strategy"]
+    def under(trace):  # the exact curve and its band are drawn first: below all others
+        return trace.get("series") == "exact" or trace.get("flag") in BAND_FLAGS
+    return ([t for t in ranked if under(t)] + [t for t in ranked if not under(t) and t.get("series") != "strategy"]
+            + [t for t in ranked if not under(t) and t.get("series") == "strategy"])
 
 
-def exact_trace(t, y) -> dict:
-    """The closed-form solution: a thick, semi-transparent band (width and colour in the palette), drawn below every
-    other curve and last in the legend."""
+BAND_FLAGS = ("band_lower", "band")
+
+
+def exact_trace(t, y, *, legend: bool = True) -> dict:
+    """The closed-form solution: a thin line in the palette's colour of ``exact``, drawn below every other curve and
+    last in the legend."""
     trace = _line(t, y, _("Exact solution"), mode="lines", series="exact")
     trace["thin"] = True
+    if not legend:
+        trace["showlegend"] = False
     return trace
 
 
+def band_traces(t, y, delta: float, name: str, series: str, group: str) -> list[dict]:
+    """The band ``y(t) ± δ`` around an exact curve: two traces, the upper one filled down to the lower one (the page
+    script gives the fill the colour of ``series`` with the palette's alpha). One legend entry, ``name``."""
+    lower = {**_line(t, [v - delta for v in y], name, mode="lines", series=series), "flag": "band_lower",
+             "showlegend": False, "legendgroup": group, "hoverinfo": "skip"}
+    upper = {**_line(t, [v + delta for v in y], name, mode="lines", series=series), "flag": "band", "fill": "tonexty",
+             "legendgroup": group, "hoverinfo": "skip", "legendrank": 1900}
+    return [lower, upper]
+
+
+def exact_band_label() -> str:
+    return _("Exact solution ± δ")
+
+
 def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: str, *, log_y: bool = False,
-           hline: dict | None = None) -> dict:
+           hline: dict | None = None, note: str | None = None) -> dict:
     chart = {
         "id": chart_id,
         "title": title,
@@ -68,15 +89,35 @@ def _chart(chart_id: str, title: str, traces: list[dict], xtitle: str, ytitle: s
     }
     if hline:
         chart["hline"] = hline  # a horizontal reference line with a legend entry, e.g. y = 1 for δ
+    if note:
+        chart["note"] = note  # a sentence under the chart
     return chart
 
 
-def scalar_charts(result: ScalarResult, exact: tuple | None = None, global_error: list[float] | None = None) -> list[dict]:
-    """``exact``: ``(t, comps)`` of the closed-form solution, or ``None``; ``global_error``: ``|xᵢ − x(tᵢ)|`` of the run."""
+def _delta_line(delta: float | None) -> dict | None:
+    return {"y": delta, "label": palette.PALETTE["delta"]["label"]} if delta else None
+
+
+def global_error_note() -> str:
+    return _("The strategy bounds the local error by δ; the global error can accumulate.")
+
+
+def exact_curve_traces(exact: tuple, delta: float | None, *, component: int = 0) -> list[dict]:
+    """The exact solution of a scalar problem: its line, and the band ± δ when the strategy has a tolerance."""
+    t, y = exact[0], exact[1][component]
+    if not delta:
+        return [exact_trace(t, y)]
+    return band_traces(t, y, delta, exact_band_label(), "exact", "exact") + [exact_trace(t, y, legend=False)]
+
+
+def scalar_charts(result: ScalarResult, exact: tuple | None = None, global_error: list[float] | None = None,
+                  delta: float | None = None) -> list[dict]:
+    """``exact``: ``(t, comps)`` of the closed-form solution, or ``None``; ``global_error``: ``|xᵢ − x(tᵢ)|`` of the run
+    at ``t₁ … tₙ`` (one value per step); ``delta``: the tolerance of the strategy, if it has one."""
     steps = list(range(len(result.h)))
     solution = [_line(result.t, result.x, "xᵢ")]
     if exact:
-        solution.append(exact_trace(exact[0], exact[1][0]))
+        solution += exact_curve_traces(exact, delta)
     charts = [
         _chart("solution", _("Numerical solution"), solution, "t", "x(t)"),
         _chart("stepsize", _("Step size"), [_line(steps, result.h, "hᵢ", mode="markers")], "i", "hᵢ"),
@@ -89,16 +130,21 @@ def scalar_charts(result: ScalarResult, exact: tuple | None = None, global_error
         )
     if global_error is not None:
         run = {"name": "xᵢ", "t": result.t, "gerr": global_error, "series": "strategy"}
-        charts = _after(charts, global_error_chart([run]), after=("localerror", "stepsize"))
+        charts = _after(charts, global_error_chart([run], delta=delta), after=("localerror", "stepsize"))
     return charts
 
 
 def system_charts(result: SystemResult, *, with_local_error: bool, meanings: list[str] | None = None,
-                  exact: tuple | None = None, global_error: list[float] | None = None) -> list[dict]:
+                  exact: tuple | None = None, global_error: list[float] | None = None,
+                  delta: float | None = None) -> list[dict]:
     steps = list(range(len(result.h)))
     names = [component_label(j, meanings) for j in range(result.n)]
     components = [_line(result.t, result.comps[j], names[j], mode="lines", series=palette.COMPONENT_SERIES[j])
                   for j in range(result.n)]
+    if exact and delta:  # a band y_j(t) ± δ for every component, in the colour of the component (the norm has none)
+        for j in range(result.n):
+            components += band_traces(exact[0], exact[1][j], delta, f"{exact_band_label()}: {names[j]}",
+                                      palette.COMPONENT_SERIES[j], f"exact{j}")
     charts = [
         _chart("components", _("Components of the solution"), components, "t", "xⱼ(t)"),
         _chart("norm", _("Norm of the numerical solution"),
@@ -116,7 +162,7 @@ def system_charts(result: SystemResult, *, with_local_error: bool, meanings: lis
         )
     if global_error is not None:
         run = {"name": "‖X‖", "t": result.t, "gerr": global_error, "series": "strategy"}
-        charts = _after(charts, global_error_chart([run], system=True), after=("localerror", "stepsize"))
+        charts = _after(charts, global_error_chart([run], system=True, delta=delta), after=("localerror", "stepsize"))
     phase = [_line(result.comps[0], result.comps[1], "(x₁, x₂)", mode="lines")]
     if exact:
         phase.append(exact_trace(exact[1][0], exact[1][1]))
@@ -212,19 +258,22 @@ def _ratio_chart(runs: list[dict]) -> dict:
                   hline={"y": 1, "label": palette.PALETTE["delta"]["label"]})
 
 
-def global_error_chart(runs: list[dict], *, system: bool = False) -> dict:
-    """The global error at the step points, ``|xᵢ − x(tᵢ)|`` (the Euclidean norm for a system), of every run in its
-    own colour and line style, on a log axis. ``runs``: dicts with name, t, slot (or ``series``) and ``gerr``.
-    An exact value (0) cannot be shown on a log axis and is left out."""
+def global_error_chart(runs: list[dict], *, system: bool = False, delta: float | None = None) -> dict:
+    """The global error at the step points, ``|xᵢ − x(tᵢ)|`` (the maximum norm for a system), of every run in its
+    own colour and line style, on a log axis, with δ as a dashed horizontal line. ``runs``: dicts with name, t, slot
+    (or ``series``) and ``gerr``: one value per step, at ``t₁ … tₙ`` (the last values of ``t``). An exact value (0)
+    cannot be shown on a log axis and is left out."""
     traces, positive = [], False
     for run in runs:
         values = [v if v > 0 else None for v in run["gerr"]]
+        times = run["t"][len(run["t"]) - len(values):]
         positive = positive or any(v is not None for v in values)
         stride = max(1, len(values) // MAX_DRAWN_POINTS)
         series = run.get("series") or _series(run)
-        traces.append(_line(_thin(run["t"], stride), _thin(values, stride), run["name"], mode="lines+markers", series=series))
-    title = _("Global error ‖Xᵢ − X(tᵢ)‖") if system else _("Global error |xᵢ − x(tᵢ)|")
-    return _chart("globalerror", title, traces, "tᵢ", "‖Xᵢ − X(tᵢ)‖" if system else "|xᵢ − x(tᵢ)|", log_y=positive)
+        traces.append(_line(_thin(times, stride), _thin(values, stride), run["name"], mode="lines+markers", series=series))
+    title = _("Global error ‖Xᵢ − X(tᵢ)‖∞") if system else _("Global error |xᵢ − x(tᵢ)|")
+    return _chart("globalerror", title, traces, "tᵢ", "‖Xᵢ − X(tᵢ)‖∞" if system else "|xᵢ − x(tᵢ)|", log_y=positive,
+                  hline=_delta_line(delta), note=global_error_note())
 
 
 def _after(chart_list: list[dict], chart: dict | None, *, after: tuple[str, ...]) -> list[dict]:
@@ -240,7 +289,8 @@ def _norms(dense_x: list[list[float]]) -> list[float]:
     return [float(v) for v in np.linalg.norm(np.array(dense_x, dtype=float), axis=0)] if dense_x else []
 
 
-def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None, exact: tuple | None = None) -> list[dict]:
+def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None, exact: tuple | None = None,
+                             delta: float | None = None) -> list[dict]:
     """A system strategy next to the fixed-step runs, RK45 and DOP853: norm, phase plane, step size and
     local error. RK45 and DOP853 are continuous curves with their step points marked."""
     norm, phase = [], []
@@ -259,11 +309,11 @@ def system_comparison_charts(runs: list[dict], meanings: list[str] | None = None
         _ratio_chart(runs),
     ]
     if all("gerr" in r for r in runs):  # the exact solution is known
-        chart_list.append(global_error_chart(runs, system=True))
+        chart_list.append(global_error_chart(runs, system=True, delta=delta))
     return chart_list
 
 
-def comparison_charts(runs: list[dict], exact: tuple | None = None) -> list[dict]:
+def comparison_charts(runs: list[dict], exact: tuple | None = None, delta: float | None = None) -> list[dict]:
     """A strategy next to the fixed-step runs, RK45 and DOP853. ``runs``: dicts with name, t, x, h, slot and
     ratio (realised local error / δ of every step); the strategy comes first. The solution is drawn
     for all runs: RK45 and DOP853 as continuous curves with their step points marked."""
@@ -272,7 +322,7 @@ def comparison_charts(runs: list[dict], exact: tuple | None = None) -> list[dict
         dense = r.get("dense_x") or []
         solution += _solution_traces(r, r["t"], r["x"], r.get("dense_t"), dense[0] if dense else None)
     if exact:
-        solution.append(exact_trace(exact[0], exact[1][0]))
+        solution += exact_curve_traces(exact, delta)
     steps = [_step_line(r) for r in runs]
     chart_list = [
         _chart("solution", _("Numerical solution"), solution, "t", "x(t)"),
@@ -281,5 +331,5 @@ def comparison_charts(runs: list[dict], exact: tuple | None = None) -> list[dict
         _ratio_chart(runs),
     ]
     if all("gerr" in r for r in runs):  # the exact solution is known
-        chart_list.append(global_error_chart(runs))
+        chart_list.append(global_error_chart(runs, delta=delta))
     return chart_list

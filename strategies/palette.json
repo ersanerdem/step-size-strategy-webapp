@@ -1,5 +1,5 @@
 {
-  "_note": "The one place that defines the colour, line style and marker of every series in every chart (site, PDF report, comparison table), separately for the light and the dark theme. Python (strategies/palette.py) and the page script (solver.js, via the page's JSON config) both read this file. The exact solution is a wide semi-transparent band, not a line (width 10, alpha 0.35), drawn below all curves; every other line has at least 3:1 contrast against its background (white; the dark card #161d26), the hues of the series of a chart are at least 30 degrees apart, and none is within 25 degrees of the site's teal (the tests check all three). Light colours are the Okabe-Ito hues darkened; the dark ones are brighter tones of the same hues.",
+  "_note": "The one place that defines the colour, line style and marker of every series in every chart (site, PDF report, comparison table), separately for the light and the dark theme. Python (strategies/palette.py) and the page script (solver.js, via the page's JSON config) both read this file. The exact solution is a thin line in its own colour; with a tolerance δ it also gets a band y(t) ± δ in the same colour (the alpha of the band is band.alpha; a system component uses the colour of the component), drawn below all curves; every has at least 3:1 contrast against its background (white; the dark card #161d26), the hues of the series of a chart are at least 30 degrees apart, and none is within 25 degrees of the site's teal (the tests check all three). Light colours are the Okabe-Ito hues darkened; the dark ones are brighter tones of the same hues.",
   "surface": {"light": "#ffffff", "dark": "#161d26"},
   "series": {
     "strategy":        {"light": "#0072B2", "dark": "#0091E6", "dash": "solid",   "width": 3,   "marker": "circle"},
@@ -8,12 +8,13 @@
     "fixed_user":      {"light": "#E43E0C", "dark": "#E9400C", "dash": "dot",     "width": 2.5, "marker": "square"},
     "rk45":            {"light": "#000000", "dark": "#F0F0F0", "dash": "solid",   "width": 1.5, "marker": "circle"},
     "dop853":          {"light": "#9860D7", "dark": "#9A64D8", "dash": "longdash","width": 1.5, "marker": "square"},
-    "exact":           {"light": "rgba(120,120,120,0.35)", "dark": "rgba(200,200,200,0.35)", "dash": "solid", "width": 10, "marker": "circle"},
+    "exact":           {"light": "#2E7D32", "dark": "#4CAF50", "dash": "solid",   "width": 2,   "marker": "circle"},
     "x1":              {"light": "#0072B2", "dark": "#0091E6", "dash": "solid",   "width": 2.5, "marker": "circle"},
     "x2":              {"light": "#E43E0C", "dark": "#E9400C", "dash": "dash",    "width": 2.5, "marker": "square"},
     "x3":              {"light": "#CB4C92", "dark": "#CD5195", "dash": "dot",     "width": 2.5, "marker": "diamond"},
     "x4":              {"light": "#8E7B00", "dark": "#E6C700", "dash": "dashdot", "width": 2.5, "marker": "triangle-up"}
   },
+  "band": {"alpha": 0.25},
   "delta": {"light": "#555555", "dark": "#AAAAAA", "dash": "dash", "width": 1, "label": "δ"},
   "alert": {"light": "#d4271b", "dark": "#ff6b61"}
 }

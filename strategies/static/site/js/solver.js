@@ -146,6 +146,13 @@
     };
   }
 
+  /* The colour of a band y(t) ± δ: the colour of its series with the palette's alpha. */
+  function withAlpha(hex) {
+    var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+    if (!m) { return hex; }
+    return "rgba(" + parseInt(m[1], 16) + "," + parseInt(m[2], 16) + "," + parseInt(m[3], 16) + "," + ((PALETTE.band || {}).alpha || 0.25) + ")";
+  }
+
   /* light = true: the light colours whatever the theme (downloaded images go into papers). */
   function chartColors(light) {
     var dark = !light && document.documentElement.getAttribute("data-bs-theme") === "dark";
@@ -195,6 +202,12 @@
         return copy;
       }
       var style = seriesStyle(trace.series, light);
+      if (trace.flag === "band_lower" || trace.flag === "band") { /* the band: no outline, a translucent fill */
+        copy.mode = "lines";
+        copy.line = { color: style.color, width: 0 };
+        if (trace.flag === "band") { copy.fillcolor = withAlpha(style.color); }
+        return copy;
+      }
       var onlyMarkers = (trace.mode || "") === "markers";
       var many = (trace.x || []).length > MAX_MARKED_POINTS;
       if (many) { copy.mode = "lines"; }
@@ -390,6 +403,7 @@
       img.width = PRINT_CHART_WIDTH;
       img.height = PRINT_CHART_HEIGHT;
       block.appendChild(img);
+      appendNote(block, chart);
       els.charts.appendChild(block);
       var height = chartHeight(chart, PRINT_CHART_HEIGHT, PRINT_CHART_WIDTH, sideLegendFor(chart, PRINT_CHART_WIDTH));
       img.height = height;
@@ -409,6 +423,15 @@
         })
         .catch(function () { /* a chart that cannot be drawn must not block printing */ });
     }));
+  }
+
+  /* A sentence under a chart (what the global error does not say; why there is no exact solution). */
+  function appendNote(block, chart) {
+    if (!chart.note) { return; }
+    var note = document.createElement("p");
+    note.className = "chart-note";
+    note.textContent = chart.note;
+    block.appendChild(note);
   }
 
   function renderCharts(charts) {
@@ -433,6 +456,7 @@
       div.id = "chart-" + chart.id;
       if (chartHeight(chart, 360, screenChartWidth()) > 360) { div.style.height = chartHeight(chart, 360, screenChartWidth()) + "px"; }
       block.appendChild(div);
+      appendNote(block, chart);
       els.charts.appendChild(block);
       window.Plotly.newPlot(div, styledTraces(chart), chartLayout(chart), plotConfig(chart));
     });
