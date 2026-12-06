@@ -1651,3 +1651,22 @@ class PicardErrorExamplesTests(TestCase):
         self.assertAlmostEqual(sum(sol.h), 1.0, places=9)
         self.assertTrue(all(h <= 1 for h in sol.h))
         self.assertLess(sol.h[1], sol.h[0])  # b0 shrank after the first step
+
+
+class CodeHasNoSiteLimitsTests(TestCase):
+    """The Python code a user copies never carries the site's own step limits (max_steps=...)."""
+
+    def test_python_code_of_every_comparison_and_the_notebooks(self):
+        for slug in ("hatanalizicl", "taylorcl", "sisalgocl1", "nonsisalgocl1"):
+            problem = next(p for p in PROBLEMS if p.slug == slug)
+            data = {**sample_data(problem), "cmp": "on", "msel": "1", "hu": "0.05",
+                    **{k: "on" for k in ("m_g", "m_s", "m_u", "m_r", "m_d")}}
+            payload = self.client.post(reverse(slug), data, **AJAX).json()
+            self.assertTrue(payload["ok"], payload)
+            self.assertIn("your_step = ", payload["python"])
+            self.assertIn("same_guarantee = ", payload["python"])
+            self.assertNotIn("max_steps", payload["python"], slug)
+            self.assertNotIn("100001", payload["python"], slug)
+        for name in ("ornekler.ipynb", "bos.ipynb"):
+            text = (Path(__file__).resolve().parent.parent / "notebooks" / name).read_text(encoding="utf-8")
+            self.assertNotIn("max_steps", text, name)

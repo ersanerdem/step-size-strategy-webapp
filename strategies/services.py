@@ -171,7 +171,7 @@ def _fixed_step_code(problem: Problem, data: dict) -> list[str]:
             call = f"sss.baselines.euler({head}, "
     else:
         call = "sss.baselines.euler(" + ("A=A, phi=phi, x0=x0, " if problem.family == "nonlinear" else "A=A, x0=x0, ")
-    tail = f"a=span, t0={t0}, max_steps={FIXED_MAX_STEPS}"
+    tail = f"a=span, t0={t0}"  # no max_steps: the site's own limits are not part of the code you copy
     lines = [
         "# Fixed-step comparison: the same method with one constant step (needs stepsize-strategies 0.2.1 or newer)",
         f"span = sol.t[-1] - {t0}",
@@ -191,7 +191,7 @@ def _fixed_step_code(problem: Problem, data: dict) -> list[str]:
     if chosen["m_u"]:
         lines += [
             f"h_user = {_py_number(data['hu'])}  # your own fixed step",
-            f"your_step = {call}a=span, t0={t0}, max_steps={MAX_USER_STEPS + 1}, h=h_user)",
+            f"your_step = {call}a=span, t0={t0}, h=h_user)",
         ]
         names.append("your_step.steps")
         labels.append("your step")
