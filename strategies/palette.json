@@ -8,7 +8,7 @@
     "fixed_user":      {"light": "#E43E0C", "dark": "#E9400C", "dash": "dot",     "width": 2.5, "marker": "square"},
     "rk45":            {"light": "#000000", "dark": "#F0F0F0", "dash": "solid",   "width": 1.5, "marker": "circle"},
     "dop853":          {"light": "#9860D7", "dark": "#9A64D8", "dash": "longdash","width": 1.5, "marker": "square"},
-    "exact":           {"light": "#2E7D32", "dark": "#4CAF50", "dash": "solid",   "width": 2,   "marker": "circle"},
+    "exact":           {"light": "#009E73", "dark": "#009E73", "dash": "solid",   "width": 2,   "marker": "circle"},
     "x1":              {"light": "#0072B2", "dark": "#0091E6", "dash": "solid",   "width": 2.5, "marker": "circle"},
     "x2":              {"light": "#E43E0C", "dark": "#E9400C", "dash": "dash",    "width": 2.5, "marker": "square"},
     "x3":              {"light": "#CB4C92", "dark": "#CD5195", "dash": "dot",     "width": 2.5, "marker": "diamond"},

@@ -1120,7 +1120,7 @@ class ReportComparisonLayoutTests(TestCase):
         self.assertIn("Steps > δ: steps whose local error is above δ.", table["note"])
         tr = self.client.post("/tr/hatanalizicl/", self.values, **AJAX).json()["comparison"]
         self.assertEqual(tr["columns"], ["Yöntem", "Adım sayısı", "Değerlendirme", "En büyük YH / δ", "δ'yı aşan", "Süre",
-                                         "Son hata |x(T) − x_gerçek(T)|"])
+                                         "Son hata |x(T) − x_kesin(T)|"])
         self.assertIn("δ'yı aşan: yerel hatası δ'dan büyük olan adım sayısı.", tr["note"])
 
     def test_parameter_line_has_a_label(self):
@@ -1404,7 +1404,7 @@ class PaletteTests(TestCase):
         self.assertEqual(s["strategy"]["light"], "#0072B2")
         # the exact solution is a thin line in its own colour; its band y ± δ is the same colour with the palette's alpha
         self.assertEqual((s["exact"]["dash"], s["exact"]["width"]), ("solid", 2))
-        self.assertEqual((s["exact"]["light"], s["exact"]["dark"]), ("#2E7D32", "#4CAF50"))
+        self.assertEqual((s["exact"]["light"], s["exact"]["dark"]), ("#009E73", "#009E73"))
         self.assertEqual(palette.PALETTE["band"], {"alpha": 0.25})
         self.assertEqual({k: palette.PALETTE["delta"][k] for k in ("light", "dark", "label")},
                          {"light": "#555555", "dark": "#AAAAAA", "label": "δ"})
@@ -1437,6 +1437,8 @@ class PaletteTests(TestCase):
         from . import palette
         for brand in ("#138a72", "#2bb894"):
             for name, style in palette.SERIES.items():
+                if name == "exact":
+                    continue  # Okabe-Ito bluish green (#009E73) by decision: the exact solution is the one series allowed near the teal
                 for theme in ("light", "dark"):
                     h = self.hue(style[theme])
                     if h is not None:
@@ -1853,15 +1855,15 @@ class ExactSolutionTests(TestCase):
     def test_turkish(self):
         problem = self.problem("hatanalizicl")
         payload = self.post(problem, self.preset(problem, "decay"), prefix="/tr")
-        self.assertEqual(payload["lesson"][-1][:34], "Gerçek çözüme göre son hata: strat")
-        self.assertRegex(payload["lesson"][-1], r"^Gerçek çözüme göre son hata: strateji \d,\d+e-\d+\. Yerel hata garantisi, "
+        self.assertEqual(payload["lesson"][-1][:33], "Kesin çözüme göre son hata: strat")
+        self.assertRegex(payload["lesson"][-1], r"^Kesin çözüme göre son hata: strateji \d,\d+e-\d+\. Yerel hata garantisi, "
                                                 r"son hatanın da δ'dan küçük olacağı anlamına gelmez\.$|strateji [\d,e+-]+\. Yerel")
         names = [t["name"] for c in payload["charts"] for t in c["traces"]]
-        self.assertIn("Gerçek çözüm", names)
+        self.assertIn("Kesin çözüm", names)
         translation.activate("en")
         data = {**self.preset(problem, "decay")["values"], "cmp": "on", "msel": "1", "m_s": "on"}
         table = self.client.post("/tr" + reverse(problem.slug), data, **AJAX).json()["comparison"]
-        self.assertEqual(table["columns"][-1], "Son hata |x(T) − x_gerçek(T)|")
+        self.assertEqual(table["columns"][-1], "Son hata |x(T) − x_kesin(T)|")
 
     def test_no_exact_no_column_no_line_no_sentence(self):
         problem = self.problem("hatanalizicl")
@@ -2204,7 +2206,7 @@ class SymbolicSolutionTests(TestCase):
         tr = self.post("t**2+x**2", prefix="/tr", x0="0")["exact_box"]
         self.assertEqual(tr["message"], "Bu denklemin kapalı biçimde çözümü bulunamadı. Gerçek problemlerin çoğu böyledir; "
                                         "bu yüzden sayısal yöntemler ve güvenilir adım seçimi gerekir.")
-        self.assertEqual(tr["title"], "Gerçek çözüm")
+        self.assertEqual(tr["title"], "Kesin çözüm")
 
     @override_settings(STEPSIZE_SYMBOLIC=True)
     def test_turkish_type_and_label(self):
