@@ -20,6 +20,6 @@
     "x3":              {"light": "#C8106E", "dark": "#FF5FA2", "dash": "dashdot",   "width": 3, "marker": "triangle-up"},
     "x4":              {"light": "#6A3DB8", "dark": "#B98CFF", "dash": "6px,4px",   "width": 3, "marker": "diamond"}
   },
-  "delta": {"light": "#1A1A1A", "dark": "#F2F2F2", "dash": "dash", "width": 2, "label": "δ"},
+  "delta": {"light": "#1A1A1A", "dark": "#F2F2F2", "dash": "dash", "width": 2, "label": "δ_L"},
   "alert": {"light": "#d4271b", "dark": "#ff6b61"}
 }

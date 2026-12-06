@@ -224,7 +224,93 @@ def _pmatrix(cells: list[list[str]]) -> str:
     return r"\begin{pmatrix}" + r" \\ ".join(" & ".join(row) for row in cells) + r"\end{pmatrix}"
 
 
-def report_data(problem: Problem, data: dict) -> dict:
+def _unit_suffix(example: dict | None, index: int) -> str:
+    """`` s`` for the unit of variable ``index`` of a ready-made example (empty when it has none)."""
+    if not example:
+        return ""
+    try:
+        unit = example["variables"][index]["unit"]
+    except (KeyError, IndexError):
+        return ""
+    return "" if unit in (str(_("none")), str(_("time unit")), str(_("units")), "") else f" {unit}"
+
+
+def param_table(problem: Problem, data: dict, example: dict | None) -> list[dict]:
+    """The parameters of the printed report: ``symbol`` and ``value`` (LaTeX), ``meaning`` (in general) and
+    ``model`` (in the model of the ready-made example; empty for the user's own problem)."""
+    mine = (example or {}).get("param_meaning", {})
+    time_unit = _unit_suffix(example, 0)
+    rows = [
+        ("t_{0}", _tex(data["t0"]), _("Initial time, at which the state is known."),
+         _("The observation starts at t = %(t0)s%(unit)s.") % {"t0": _fmt(data["t0"]), "unit": time_unit} if example else ""),
+        ("a", _tex(data["a"]), _("Length of the interval: the solution is sought on [t₀, t₀ + a]."), mine.get("a", "")),
+        ("b", _tex(data["b"]),
+         _("Half-height of the search rectangle R: |x − x₀| ≤ b; the derivative bounds M are taken in R.")
+         if problem.family == "scalar" else
+         _("Radius of the search region around X₀; the bounds on X, φ and dφ/dt are taken in it."), mine.get("b", "")),
+        ("h^{*}", _tex(data["hp"]), _("Smallest admissible step; the integration stops if the step falls below it."),
+         _("If the step would fall below %(hp)s%(unit)s, the run stops there.") % {"hp": _fmt(data["hp"]), "unit": time_unit}
+         if example else ""),
+    ]
+    if problem.family != "scalar" or problem.method in ("error", "taylor"):
+        rows.append((r"\delta_{L}", _tex(data["d"]), _("Local error allowed in one step."), mine.get("d", "")))
+    if problem.method == "taylor":
+        rows.append(("k", str(data["k"]), _("Order of the Taylor method."), ""))
+    return [{"symbol": symbol, "value": value, "meaning": str(meaning), "model": str(model)}
+            for symbol, value, meaning, model in rows]
+
+
+def model_box(example: dict) -> dict:
+    """The "Model" section of the report: the story, the variables with their units and the initial condition."""
+    return {"title": example["title"], "story": example["story"], "variables": example["variables"],
+            "ic_meaning": example["ic_meaning"]}
+
+
+def interpretation(problem: Problem, example: dict, result) -> str:
+    """One sentence that says what the result means in the language of the model."""
+    variables = example["variables"]
+    t_end = result.t[-1]
+    if problem.family == "scalar":
+        finals = [result.x[-1]]
+    else:
+        finals = [c[-1] for c in result.comps]
+    if problem.family == "scalar":
+        variables = variables[:2]  # t and x; the others are constants of the model (RC, 0.3, ...)
+    use_variables = len(variables) - 1 == len(finals)
+    names = [v["meaning"] for v in variables[1:]] if use_variables else example.get("components") or [f"x{i + 1}" for i in range(len(finals))]
+    parts = []
+    for i, (name, value) in enumerate(zip(names, finals)):
+        unit = _unit_suffix(example, i + 1) if use_variables else ""
+        parts.append(f"{name} {_fmt(value)}{unit}")
+    steps = len(result.h)
+    values = {"t": _fmt(t_end), "tunit": _unit_suffix(example, 0), "values": "; ".join(parts), "steps": steps}
+    return (ngettext("At t = %(t)s%(tunit)s: %(values)s. The strategy used %(steps)d step.",
+                     "At t = %(t)s%(tunit)s: %(values)s. The strategy used %(steps)d steps.", steps) % values)
+
+
+def first_step_box(problem: Problem, data: dict, result) -> dict:
+    """The "First step" box: the formula with the numbers of this run, ``h₀`` taken from the solution itself.
+    ``lines``: LaTeX displays. Where the strategy's ``M`` can be read back from ``h₀`` (Picard, error analysis,
+    Picard + error analysis) it is shown; for the others only ``h₀`` is."""
+    h0 = result.h[0]
+    t0 = _tex(data["t0"])
+    clipped = h0 >= data["a"] * (1 - 1e-9)  # the step is the whole interval: no bound M to show
+    lines = []
+    if problem.family == "scalar" and not clipped:
+        if problem.method == "error":
+            m0 = 2 * data["d"] / h0 ** 2
+            lines = [rf"M_{{t_{{0}}}} = \frac{{2\delta_{{L}}}}{{h_{{0}}^{{2}}}} = {_tex(m0)}",
+                     rf"h_{{0}} = \sqrt{{\frac{{2\cdot {_tex(data['d'])}}}{{M_{{t_{{0}}}}}}}} = {_tex(h0)}"]
+        elif problem.method in ("picard", "pi"):
+            m0 = data["b"] / h0
+            lines = [rf"M_{{0}} = \frac{{b}}{{h_{{0}}}} = {_tex(m0)}",
+                     rf"h_{{0}} = \min\left\{{a, \frac{{b}}{{M_{{0}}}}\right\}} = \min\left\{{{_tex(data['a'])}, \frac{{{_tex(data['b'])}}}{{{_tex(m0)}}}\right\}} = {_tex(h0)}"]
+    if not lines:
+        lines = [rf"h_{{0}} = {_tex(h0)}\quad (t_{{0}} = {t0})"]
+    return {"title": _("First step"), "lines": lines}
+
+
+def report_data(problem: Problem, data: dict, example: dict | None = None, result=None) -> dict:
     """The problem with the entered values (LaTeX) and the parameters, for the printed report. The problem comes in
     two lines: the equation (``problem``) and its conditions (``conditions``: the initial value and the interval),
     so that no line is wider than a phone's screen when the equation itself is short."""
@@ -249,7 +335,15 @@ def report_data(problem: Problem, data: dict) -> dict:
         params.append([r"\delta_{L}", _tex(data["d"])])
     if problem.method == "taylor":
         params.append(["k", str(data["k"])])
-    return {"problem": latex, "conditions": conditions, "params": params}
+    report = {"problem": latex, "conditions": conditions, "params": params,
+              "param_table": param_table(problem, data, example)}
+    if example:
+        report["model"] = model_box(example)
+        if result is not None and result.rows:
+            report["interpretation"] = interpretation(problem, example, result)
+    if result is not None and result.rows:
+        report["first_step"] = first_step_box(problem, data, result)
+    return report
 
 
 def summary(problem: Problem, result, data: dict, elapsed: float) -> list[dict]:
@@ -518,9 +612,9 @@ def exact_sentence(strategy_error: float, user_error: float | None) -> str:
     values = {"strategy": _loc3(strategy_error), "user": _loc3(user_error) if user_error is not None else ""}
     if user_error is None:
         return _("Final error against the exact solution: strategy %(strategy)s. The local error guarantee does not mean "
-                 "the final error is below δ too.") % values
+                 "the final error is below δ_L too.") % values
     return _("Final error against the exact solution: strategy %(strategy)s, your h %(user)s. The local error guarantee does "
-             "not mean the final error is below δ too.") % values
+             "not mean the final error is below δ_L too.") % values
 
 
 # --------------------------------------------------------------------------- comparison with SciPy
@@ -654,7 +748,7 @@ def fixed_step_summary(problem: Problem, data: dict, runs: list[dict]) -> str:
         above = sum(1 for v in guarantee["ratio"] if v > 1.0)
         if above:  # the smallest step of the strategy did not hold the bound everywhere (not seen on the examples)
             parts.append(_("With the strategy's smallest step (h = %(h)s), fixed-step %(method)s takes %(fixed)d steps and the local "
-                           "error exceeds δ in %(above)d of them; the strategy took %(steps)d steps.")
+                           "error exceeds δ_L in %(above)d of them; the strategy took %(steps)d steps.")
                          % {**values, "above": above})
         else:
             share = abs(fixed - steps) / fixed * 100
@@ -670,14 +764,14 @@ def fixed_step_summary(problem: Problem, data: dict, runs: list[dict]) -> str:
         count = sum(1 for v in same_steps["ratio"] if v > 1.0)
         if count:
             parts.append(ngettext(
-                "With the same number of steps, the local error of the fixed step exceeded δ in %(count)d step.",
-                "With the same number of steps, the local error of the fixed step exceeded δ in %(count)d steps.",
+                "With the same number of steps, the local error of the fixed step exceeded δ_L in %(count)d step.",
+                "With the same number of steps, the local error of the fixed step exceeded δ_L in %(count)d steps.",
                 count) % {"count": count})
         else:
-            parts.append(_("With the same number of steps, the local error of the fixed step did not exceed δ either."))
+            parts.append(_("With the same number of steps, the local error of the fixed step did not exceed δ_L either."))
     if guarantee is not None:
         parts.append(_("The safe fixed step was taken from the strategy's own smallest step; without the strategy, "
-                       "which fixed step guarantees δ cannot be known in advance."))
+                       "which fixed step guarantees δ_L cannot be known in advance."))
     return " ".join(parts)
 
 
@@ -687,7 +781,7 @@ def _loc(value: float) -> str:
 
 
 def _share(ratio: float) -> str:
-    """``ratio`` (local error / δ) as a percentage with two significant digits, without an exponent."""
+    """``ratio`` (local error / δ_L) as a percentage with two significant digits, without an exponent."""
     percent = ratio * 100
     if percent <= 0:
         return number_format(0, decimal_pos=1)
@@ -696,8 +790,8 @@ def _share(ratio: float) -> str:
 
 
 def strategy_ratios(problem: Problem, data: dict, result) -> list[float]:
-    """The realised local error of every step of the strategy, divided by δ (the same numbers as the
-    column "Max. LE / δ" of the comparison)."""
+    """The realised local error of every step of the strategy, divided by δ_L (the same numbers as the
+    column "Max. LE / δ_L" of the comparison)."""
     delta = data["d"]
     if problem.family == "scalar":
         f = sp.lambdify((_T, _X), data["f"], modules="numpy")
@@ -710,7 +804,7 @@ def strategy_ratios(problem: Problem, data: dict, result) -> list[float]:
 
 def lesson_sentences(problem: Problem, data: dict, result, ratio: list[float] | None) -> list[str]:
     """The first sentences of the lesson box: how the strategy ended, from the numbers of this result.
-    ``ratio``: local error / δ of every step (``None`` for a strategy without δ)."""
+    ``ratio``: local error / δ_L of every step (``None`` for a strategy without δ_L)."""
     steps = len(result.h)
     values = {"steps": steps, "t": _loc(result.t[-1]), "end": _loc(data["t0"] + data["a"])}
     if ratio:
@@ -720,8 +814,8 @@ def lesson_sentences(problem: Problem, data: dict, result, ratio: list[float] | 
         sentences = [_stop_notice(problem, result)]
         if ratio:
             sentences.append(ngettext(
-                "It reached t = %(t)s of %(end)s in %(steps)d step; the largest local error was %(percent)s%% of δ.",
-                "It reached t = %(t)s of %(end)s in %(steps)d steps; the largest local error was %(percent)s%% of δ.",
+                "It reached t = %(t)s of %(end)s in %(steps)d step; the largest local error was %(percent)s%% of δ_L.",
+                "It reached t = %(t)s of %(end)s in %(steps)d steps; the largest local error was %(percent)s%% of δ_L.",
                 steps) % values)
         else:
             sentences.append(ngettext("It reached t = %(t)s of %(end)s in %(steps)d step.",
@@ -732,15 +826,15 @@ def lesson_sentences(problem: Problem, data: dict, result, ratio: list[float] | 
                          "The strategy reached the end (t = %(t)s) in %(steps)d steps.", steps) % values]
     if values["count"] == 0:
         return [ngettext(
-            "The strategy reached the end in %(steps)d step; the local error did not exceed δ in any step (largest: %(percent)s%% of δ).",
-            "The strategy reached the end in %(steps)d steps; the local error did not exceed δ in any step (largest: %(percent)s%% of δ).",
+            "The strategy reached the end in %(steps)d step; the local error did not exceed δ_L in any step (largest: %(percent)s%% of δ_L).",
+            "The strategy reached the end in %(steps)d steps; the local error did not exceed δ_L in any step (largest: %(percent)s%% of δ_L).",
             steps) % values]
-    return [_("The strategy reached the end in %(steps)d steps; the local error exceeded δ in %(count)d of them (largest: %(percent)s%% of δ).") % values]
+    return [_("The strategy reached the end in %(steps)d steps; the local error exceeded δ_L in %(count)d of them (largest: %(percent)s%% of δ_L).") % values]
 
 
 def comparison_sentences(runs: list[dict]) -> list[str]:
     """What the comparison adds to the lesson: one sentence about the fixed steps (the user's own h first,
-    then the same number of steps, then the same guarantee) and one about RK45 / DOP853 when they exceeded δ."""
+    then the same number of steps, then the same guarantee) and one about RK45 / DOP853 when they exceeded δ_L."""
     def above(run: dict) -> int:
         return sum(1 for v in run["ratio"] if v > 1.0)
 
@@ -750,25 +844,25 @@ def comparison_sentences(runs: list[dict]) -> list[str]:
     if mine is not None:
         k, n, h = above(mine), len(mine["h"]), _h_text(mine["h_fixed"])
         if k:
-            sentences.append(_("With your h = %(h)s, δ was exceeded in %(count)d of %(steps)d steps.") % {"h": h, "count": k, "steps": n})
+            sentences.append(_("With your h = %(h)s, δ_L was exceeded in %(count)d of %(steps)d steps.") % {"h": h, "count": k, "steps": n})
         else:
-            sentences.append(_("With your h = %(h)s, δ was never exceeded in the %(steps)d steps.") % {"h": h, "steps": n})
+            sentences.append(_("With your h = %(h)s, δ_L was never exceeded in the %(steps)d steps.") % {"h": h, "steps": n})
     elif same is not None:
         k, n = above(same), len(same["h"])
         if k:
-            sentences.append(ngettext("With the same number of equal steps (%(steps)d), δ was exceeded in %(count)d step.",
-                                      "With the same number of equal steps (%(steps)d), δ was exceeded in %(count)d steps.",
+            sentences.append(ngettext("With the same number of equal steps (%(steps)d), δ_L was exceeded in %(count)d step.",
+                                      "With the same number of equal steps (%(steps)d), δ_L was exceeded in %(count)d steps.",
                                       k) % {"steps": n, "count": k})
         else:
-            sentences.append(_("With the same number of equal steps (%(steps)d), δ was not exceeded.") % {"steps": n})
+            sentences.append(_("With the same number of equal steps (%(steps)d), δ_L was not exceeded.") % {"steps": n})
     elif safe is not None:
         sentences.append(_("Giving the same guarantee with a fixed step takes %(steps)d steps; that h can only be known after the strategy has run.")
                          % {"steps": len(safe["h"])})
     over = [(r["name"], above(r)) for r in runs if r.get("slot") in (SLOT_RK45, SLOT_DOP853) and above(r)]
     if len(over) == 1:
-        sentences.append(_("For %(name)s, δ is a target, not a bound; it exceeded it in %(count)d steps.") % {"name": over[0][0], "count": over[0][1]})
+        sentences.append(_("For %(name)s, δ_L is a target, not a bound; it exceeded it in %(count)d steps.") % {"name": over[0][0], "count": over[0][1]})
     elif over:
-        sentences.append(_("For %(first)s and %(second)s, δ is a target, not a bound; they exceeded it in %(count1)d and %(count2)d steps.")
+        sentences.append(_("For %(first)s and %(second)s, δ_L is a target, not a bound; they exceeded it in %(count1)d and %(count2)d steps.")
                          % {"first": over[0][0], "second": over[1][0], "count1": over[0][1], "count2": over[1][1]})
     return sentences
 
@@ -801,8 +895,8 @@ def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: floa
         if gerr is not None:
             item["gerr"] = gerr
 
-    note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ. RK45 and DOP853 "
-             "(atol = δ) choose the step after trying it, from an error estimate: for them δ is a target, not a bound. "
+    note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 "
+             "(atol = δ_L) choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound. "
              "Most evaluations of the strategy come from its bounds on a 50 × 50 grid.")
     curve = exact_curve(exact_fn, data["t0"], result.t[-1])
     return charts.comparison_charts(runs, curve, delta), _comparison_table(problem, data, runs, note, skipped, exact_fn)
@@ -810,8 +904,8 @@ def comparison(problem: Problem, result: ScalarResult, data: dict, elapsed: floa
 
 def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str, skipped: list[str], exact_fn=None) -> dict:
     """The comparison table. ``slots``: the series slot of every row (its colour); ``highlight``: cells
-    ``[row, column]`` to stress, the steps above δ of the fixed step with the same number of steps."""
-    columns = [_("Method"), _("Steps"), _("Evaluations"), _("Max. LE / δ"), _("Steps > δ"), _("Time")]
+    ``[row, column]`` to stress, the steps above δ_L of the fixed step with the same number of steps."""
+    columns = [_("Method"), _("Steps"), _("Evaluations"), _("Max. LE / δ_L"), _("Steps > δ_L"), _("Time")]
     highlight = [[row, 4] for row, item in enumerate(runs) if item.get("slot") == SLOT_FIXED_STEPS]
     final = None
     extra = ""
@@ -837,8 +931,8 @@ def _comparison_table(problem: Problem, data: dict, runs: list[dict], note: str,
         "methods": [METHOD_OF_SLOT[item["slot"]] for item in runs if item["slot"] in METHOD_OF_SLOT],  # what the rows contain
         "highlight": highlight,
         "summary": fixed_step_summary(problem, data, runs),
-        "note": _("Evaluations: of f and its derivatives. LE: local error; Max. LE / δ: the largest local error of a "
-                  "step, divided by δ. Steps > δ: steps whose local error is above δ.") + " " + extra + note,
+        "note": _("Evaluations: of f and its derivatives. LE: local error; Max. LE / δ_L: the largest local error of a "
+                  "step, divided by δ_L. Steps > δ_L: steps whose local error is above δ_L.") + " " + extra + note,
         "notes": skipped + [item["name"] + ": " + item["message"] for item in runs if item["message"]],
         # taken out again by run(): the lesson box of the page is made from it
         "lesson_inputs": {"ratio": runs[0]["ratio"], "sentences": comparison_sentences(runs),
@@ -896,15 +990,15 @@ def system_comparison(problem: Problem, result: SystemResult, data: dict, elapse
         gerr = step_global_errors(exact_fn, item["t"], X)
         if gerr is not None:
             item["gerr"] = gerr
-    note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ. RK45 and DOP853 "
-             "choose the step after trying it, from an error estimate: for them δ is a target, not a bound "
-             "(atol = δ/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ).")
+    note = _("The strategy chooses every step before taking it, from a bound: no step may exceed δ_L. RK45 and DOP853 "
+             "choose the step after trying it, from an error estimate: for them δ_L is a target, not a bound "
+             "(atol = δ_L/√N, so that the target is the same Euclidean norm of the local error, ‖LE‖ ≤ δ_L).")
     curve = exact_curve(exact_fn, data["t0"], result.t[-1])
     return charts.system_comparison_charts(runs, meanings, curve, delta), _comparison_table(problem, data, runs, note, skipped, exact_fn)
 
 
 def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
-        meanings: list[str] | None = None, exact=None) -> tuple[object, dict]:
+        meanings: list[str] | None = None, exact=None, example: dict | None = None) -> tuple[object, dict]:
     """Solve and build the payload; returns ``(result, payload)``. ``meanings``: what the components of a
     ready-made system example stand for (prey, predator, ...), shown in the charts and the table. ``exact``: the
     closed-form solution of a ready-made example (see ``exact_function``), drawn and measured against."""
@@ -916,7 +1010,7 @@ def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
                              exact_fn)
     compare = bool(data.get("cmp")) and supports_comparison(problem) and bool(result.rows)
     payload["python"] = python_code(problem, data, legacy=legacy, compare=compare)
-    payload["report"] = report_data(problem, data)
+    payload["report"] = report_data(problem, data, example, result)
     ratio, extra, user_error = None, [], None
     if compare:
         if problem.family == "scalar":
@@ -928,7 +1022,7 @@ def run(problem: Problem, data: dict, *, legacy: bool, max_steps: int,
     elif result.rows and supports_comparison(problem):
         ratio = strategy_ratios(problem, data, result)
     lesson = lesson_sentences(problem, data, result, ratio) + extra if result.rows else []
-    if exact_fn is not None and supports_comparison(problem):  # only a strategy with δ has a local guarantee to set against it
+    if exact_fn is not None and supports_comparison(problem):  # only a strategy with δ_L has a local guarantee to set against it
         final = [result.x[-1]] if problem.family == "scalar" else [c[-1] for c in result.comps]
         lesson.append(exact_sentence(_final_error(exact_fn, result.t[-1], final), user_error))
     payload["lesson"] = lesson

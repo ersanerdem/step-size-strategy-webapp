@@ -76,9 +76,11 @@ class ProblemView(View):
                 max_steps=getattr(settings, "STEPSIZE_MAX_STEPS", 5000),
                 meanings=(example or {}).get("components") or None,
                 exact=(example or {}).get("exact"),
+                example=example,
             )
             # named at the top of every printed report (report page and Ctrl+P on the solver page)
-            payload["example"] = {"title": example["title"], "description": example["description"]} if example else None
+            payload["example"] = ({key: example[key] for key in ("title", "description", "story", "variables", "ic_meaning")}
+                              if example else None)
             # an unchanged ready-made example has its own cell in notebooks/ornekler.ipynb; any other problem
             # is pasted into the empty notebook (the cell would no longer give the result on the page)
             payload["colab"] = colab.example_url(self.problem, example["id"]) if example else None
@@ -173,6 +175,7 @@ class ProblemView(View):
             "reportView": report_view,
             "palette": palette.PALETTE,
             "colabBlank": colab.BLANK_URL,
+            "noneLabel": str(_("none")),
         }
         example = request.GET.get("example", "")
         if result is None and example in {p["id"] for p in config["presets"]}:

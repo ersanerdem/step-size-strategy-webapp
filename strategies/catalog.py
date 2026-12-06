@@ -25,16 +25,16 @@ METHOD_SHORT = {
 }
 METHOD_SUMMARY = {
     "picard": _("For x' = f(t, x). The step is chosen so that the next point stays inside the rectangle where Picard's theorem guarantees a unique solution."),
-    "error": _("For x' = f(t, x). The step is chosen so that the local error of every Euler step stays below the tolerance δ."),
+    "error": _("For x' = f(t, x). The step is chosen so that the local error of every Euler step stays below the tolerance δ_L."),
     "pi": _("For x' = f(t, x) when existence is not known in advance. Combines the Picard bound with an error estimate that shrinks the search rectangle."),
-    "taylor": _("For x' = f(t, x). Taylor methods of order 1 to 4: the step keeps the local error of every step below δ and the solution inside Picard's rectangle."),
+    "taylor": _("For x' = f(t, x). Taylor methods of order 1 to 4: the step keeps the local error of every step below δ_L and the solution inside Picard's rectangle."),
 }
 THEORY_URL = {"picard": "picard", "error": "hatanalizi", "pi": "pihata", "taylor": "taylor", "linear": "sisalgo1", "nonlinear": "nonsisalgo1"}
 
 LINEAR_TITLE = _("Step Size Strategy for Systems of Linear Differential Equations")
 NONLINEAR_TITLE = _("Step Size Strategy for Systems of Non-Linear Differential Equations")
-LINEAR_SUMMARY = _("For X' = AX. The step keeps the local error of every Euler step below δ; the local error is measured with the matrix exponential.")
-NONLINEAR_SUMMARY = _("For X' = AX + φ(t, X). The step keeps the local error of every Euler step below δ, using bounds for X, φ and dφ/dt.")
+LINEAR_SUMMARY = _("For X' = AX. The step keeps the local error of every Euler step below δ_L; the local error is measured with the matrix exponential.")
+NONLINEAR_SUMMARY = _("For X' = AX + φ(t, X). The step keeps the local error of every Euler step below δ_L, using bounds for X, φ and dφ/dt.")
 
 
 @dataclass(frozen=True)
@@ -184,11 +184,11 @@ class Strategy:
 
 STEP_RULE = {
     "picard": _("The next point stays in the rectangle of Picard's theorem."),
-    "error": _("The local error of every step stays below δ."),
+    "error": _("The local error of every step stays below δ_L."),
     "pi": _("Picard's rectangle, shrunk with an error estimate in every step."),
-    "taylor": _("The local error of every step stays below δ, and the solution stays in Picard's rectangle."),
-    "linear": _("The local error of every step stays below δ."),
-    "nonlinear": _("The local error of every step stays below δ."),
+    "taylor": _("The local error of every step stays below δ_L, and the solution stays in Picard's rectangle."),
+    "linear": _("The local error of every step stays below δ_L."),
+    "nonlinear": _("The local error of every step stays below δ_L."),
 }
 REQUIREMENT = {
     "picard": _("Existence and uniqueness of the solution are known."),

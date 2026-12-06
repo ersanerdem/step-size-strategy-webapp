@@ -238,18 +238,33 @@
               <span id="report-url" hidden></span>{# the address: filled by the script and copied by the "Copy the link" button; never printed #}
               <div class="report-band">
               <h1 class="h4 mb-1">{{ problem.title }}{% if problem.size_label %} ({{ problem.size_label }}){% endif %}</h1>
-              <div id="report-example"{% if not report_example %} class="d-none"{% endif %}>
-                <p class="report-example mb-1"><strong>{% translate "Example" %}:</strong> <span id="report-example-title">{{ report_example.title }}</span></p>
-                <p class="small mb-1" id="report-example-description">{{ report_example.description }}</p>
-              </div>
+              <p class="report-story small mb-1 d-none" id="report-story-line"></p>
               <p class="small mb-3">{% translate "Created on" %} <span id="report-date"></span></p>
               </div>
-              <h2 class="report-h">{% translate "Problem" %}</h2>
+              <div id="report-example"{% if not report_example %} class="d-none"{% endif %}>
+                <h2 class="report-h">{% translate "Model" %}: <span id="report-example-title">{{ report_example.title }}</span></h2>
+                <p class="small mb-1" id="report-example-story">{{ report_example.story }}</p>
+                <table class="table table-sm report-table mb-1 d-none" id="report-variables">
+                  <thead><tr><th>{% translate "Symbol" %}</th><th>{% translate "Meaning" %}</th><th>{% translate "Unit" %}</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+                <p class="small mb-2" id="report-example-ic"></p>
+              </div>
+              <h2 class="report-h">{% translate "Mathematical problem" %}</h2>
               <div id="report-problem" class="mb-2"></div>
-              <p class="mb-2"><span class="report-label">{% translate "Parameters" %}</span> <span id="report-params"></span></p>
+              <table class="table table-sm report-table mb-2" id="report-param-table">
+                <thead><tr><th>{% translate "Symbol" %}</th><th>{% translate "Value" %}</th><th>{% translate "Meaning" %}</th><th class="report-model-col">{% translate "In this model" %}</th></tr></thead>
+                <tbody></tbody>
+              </table>
+              <span id="report-params" hidden></span>
               <h2 class="report-h">{% translate "Step size formula" %}</h2>
               <div class="mb-2">\[ {{ strategy.formula_latex }} \]{% for extra in strategy.formula_extra %}\[ {{ extra }} \]{% endfor %}</div>
+              <div class="report-first-step mb-2 d-none" id="report-first-step">
+                <p class="report-label mb-1" id="report-first-step-title"></p>
+                <div id="report-first-step-body"></div>
+              </div>
               <h2 class="report-h">{% translate "Summary" %}</h2>
+              <p class="report-interpretation small mb-2 d-none" id="report-interpretation"></p>
             </header>
             <div class="alert alert-info d-none" role="status" id="result-notice"></div>
             <div class="lesson-box d-none mb-3" role="status" id="result-lesson"></div>

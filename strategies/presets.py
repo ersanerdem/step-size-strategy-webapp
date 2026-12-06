@@ -193,6 +193,208 @@ NONLINEAR = {
 }
 
 
+# The model behind every ready-made example (#8): what is modelled, what the symbols stand for, what the initial
+# condition and the parameters mean in that model. Merged into the presets below by ``id``.
+
+
+def _v(symbol: str, meaning, unit) -> tuple:
+    return (symbol, meaning, unit)
+
+
+def _pm(a, b, d) -> dict:
+    """What a, b and δ_L mean in this model (t₀ and h* are explained in the same way for every example)."""
+    return {"a": a, "b": b, "d": d}
+
+
+_T_S = _("s")
+_NONE = _("none")
+_T_DAY = _("day")
+
+STORIES = {
+    "paper": {
+        "story": _("The linear test problem of the source paper. It models no real system; its exact solution is known, "
+                   "so it measures how accurate the step size strategy is."),
+        "variables": [_v("t", _("independent variable"), _NONE), _v("x", _("unknown function (state)"), _NONE)],
+        "ic_meaning": _("x(0) = 1: the state starts at 1."),
+        "param_meaning": _pm(_("the solution is sought on [0, 1]"),
+                             _("the exact solution reaches 2e − 2 ≈ 3.44, so b = 1 is only a search band; the strategy "
+                               "uses it to bound the derivatives"),
+                             _("each step may add an error of at most 0.001 (dimensionless)")),
+    },
+    "logistic": {
+        "story": _("Logistic growth: a population grows fast while resources are plentiful and levels off at the "
+                   "carrying capacity. x is the population as a fraction of that capacity."),
+        "variables": [_v("t", _("time"), _("time unit")), _v("x", _("population / carrying capacity"), _NONE)],
+        "ic_meaning": _("x(0) = 0.1: the population starts at 10 % of the carrying capacity."),
+        "param_meaning": _pm(_("the first 8 time units of growth"),
+                             _("x stays between 0.1 and 1, so a band of ±1 around x₀ contains the whole solution"),
+                             _("each step may add an error of at most 0.001, i.e. 0.1 % of the carrying capacity")),
+    },
+    "cooling": {
+        "story": _("Newton's law of cooling: a body loses heat at a rate proportional to its temperature difference "
+                   "from the room. x is the body's temperature; 0.3 per minute is the cooling coefficient."),
+        "variables": [_v("t", _("time"), _("min")), _v("x", _("temperature of the body"), _("°C")),
+                      _v("20", _("room temperature"), _("°C")), _v("0.3", _("cooling coefficient"), _("1/min"))],
+        "ic_meaning": _("x(0) = 90: the body is at 90 °C at the start."),
+        "param_meaning": _pm(_("the first 15 minutes of cooling"),
+                             _("the temperature falls from 90 °C to about 20.5 °C, a drop of 70 °C; b = 10 °C is a "
+                               "search band, the solution leaves it"),
+                             _("each step may add an error of at most 0.01 °C")),
+    },
+    "decay": {
+        "story": _("Radioactive decay: the number of undecayed nuclei falls at a rate proportional to the number "
+                   "present. x is the amount left; 0.5 per time unit is the decay constant."),
+        "variables": [_v("t", _("time"), _("time unit")), _v("x", _("amount of the substance left"), _("units")),
+                      _v("0.5", _("decay constant"), _("1/time unit"))],
+        "ic_meaning": _("x(0) = 100: there are 100 units at the start."),
+        "param_meaning": _pm(_("the first 10 time units (about 7 half-lives)"),
+                             _("the amount falls from 100 to 0.7, a drop of about 99; b = 10 is a search band, the "
+                               "solution leaves it"),
+                             _("each step may add an error of at most 0.01 units")),
+    },
+    "riccati": {
+        "story": _("A classic non-linear test problem without an elementary solution; the solution can blow up in "
+                   "finite time. It models no particular system and is used to test step size strategies."),
+        "variables": [_v("t", _("independent variable"), _NONE), _v("x", _("unknown function (state)"), _NONE)],
+        "ic_meaning": _("x(0) = 0: the state starts at zero."),
+        "param_meaning": _pm(_("the solution is sought on [0, 1]"),
+                             _("x stays below 0.4 on [0, 1], so b = 1 contains the solution"),
+                             _("each step may add an error of at most 0.001 (dimensionless)")),
+    },
+    "rc": {
+        "story": _("An RC circuit driven by a sinusoidal source cos t (Kirchhoff's voltage law). x is the voltage "
+                   "across the capacitor; the time constant RC is 1 s."),
+        "variables": [_v("t", _("time"), _T_S), _v("x", _("capacitor voltage"), _("V")),
+                      _v("RC", _("time constant"), _T_S), _v("cos t", _("source voltage"), _("V"))],
+        "ic_meaning": _("x(0) = 0: the capacitor is empty at t = 0."),
+        "param_meaning": _pm(_("the first 10 seconds of the circuit's operation"),
+                             _("the voltage stays within about ±0.71 V, so |x − x₀| ≤ 1 V contains the solution"),
+                             _("each step may add an error of at most 1 mV")),
+    },
+    "oscillator": {
+        "story": _("A harmonic oscillator (a mass on an ideal spring, no friction): u'' + u = 0 with unit mass and "
+                   "stiffness. It is written as a first-order system."),
+        "variables": [_v("t", _("time"), _T_S), _v("x₁ = u", _("position"), _("m")),
+                      _v("x₂ = u′", _("velocity"), _("m/s"))],
+        "ic_meaning": _("Position 1, velocity 0: the mass is pulled 1 m aside and released."),
+        "param_meaning": _pm(_("one full period (2π ≈ 6.28 s)"),
+                             _("the position stays within ±1 m, so a band of 1 around the start holds the motion"),
+                             _("each step may add an error of at most 0.001 m (norm of the state)")),
+    },
+    "spring": {
+        "story": _("A mass–spring–damper: m = 1 kg, damping c = 0.5 N·s/m, stiffness k = 4 N/m. Friction makes the "
+                   "oscillation die out."),
+        "variables": [_v("t", _("time"), _T_S), _v("x₁ = u", _("displacement"), _("m")),
+                      _v("x₂ = u′", _("velocity"), _("m/s"))],
+        "ic_meaning": _("Displacement 1 m, velocity 0: the spring is stretched 1 m and released."),
+        "param_meaning": _pm(_("the first 10 seconds of the motion"),
+                             _("the displacement stays within ±1 m; the velocity reaches about 1.7 m/s, beyond a band of 1"),
+                             _("each step may add an error of at most 0.005 (norm of the state)")),
+    },
+    "rlc": {
+        "story": _("A series RLC circuit with L = 0.5 H, R = 1 Ω, C = 0.2 F, no source. The capacitor discharges "
+                   "through the coil and the resistor in a decaying oscillation."),
+        "variables": [_v("t", _("time"), _T_S), _v("x₁ = q", _("charge on the capacitor"), _("C")),
+                      _v("x₂ = i", _("current"), _("A"))],
+        "ic_meaning": _("q = 1, i = 0: the capacitor is charged and no current flows at t = 0."),
+        "param_meaning": _pm(_("the first 5 seconds after the circuit is closed"),
+                             _("the charge stays within ±1 C; the current reaches about −2.1 A, beyond a band of 1"),
+                             _("each step may add an error of at most 0.01 (norm of the state)")),
+    },
+    "chain": {
+        "story": _("A radioactive decay chain A → B → C with rates k₁ = 1 and k₂ = 0.5 per time unit. A turns into "
+                   "B, B into the stable substance C."),
+        "variables": [_v("t", _("time"), _("time unit")), _v("x₁", _("amount of A"), _("units")),
+                      _v("x₂", _("amount of B"), _("units")), _v("x₃", _("amount of C"), _("units"))],
+        "ic_meaning": _("Only A is present (1 unit); B and C have not formed yet."),
+        "param_meaning": _pm(_("the first 10 time units, until almost everything has become C"),
+                             _("every amount stays between 0 and 1, so a band of 1 holds them"),
+                             _("each step may add an error of at most 0.001 units")),
+    },
+    "third": {
+        "story": _("The third-order equation u''' + 3u'' + 3u' + u = 0, critically damped (a triple root −1). It is "
+                   "written as a first-order system."),
+        "variables": [_v("t", _("independent variable"), _NONE), _v("x₁ = u", _("function"), _NONE),
+                      _v("x₂ = u′", _("first derivative"), _NONE), _v("x₃ = u″", _("second derivative"), _NONE)],
+        "ic_meaning": _("u = 1, u′ = 0, u″ = 0 at t = 0."),
+        "param_meaning": _pm(_("the solution is sought on [0, 5]"),
+                             _("u and its derivatives stay within about ±1, so a band of 1 holds them"),
+                             _("each step may add an error of at most 0.005 (norm of the state)")),
+    },
+    "twomass": {
+        "story": _("Two equal masses between three identical springs (walls at both ends). Their motions are "
+                   "coupled, so energy passes back and forth."),
+        "variables": [_v("t", _("time"), _T_S), _v("x₁, x₂", _("positions of the masses"), _("m")),
+                      _v("x₃, x₄", _("velocities of the masses"), _("m/s"))],
+        "ic_meaning": _("Mass 1 is displaced by 1 m, mass 2 is at rest in place; both start at zero velocity."),
+        "param_meaning": _pm(_("the first 10 seconds of the motion"),
+                             _("the displacements stay within ±1 m, so a band of 1 holds them"),
+                             _("each step may add an error of at most 0.005 (norm of the state)")),
+    },
+    "pendulum": {
+        "story": _("A damped pendulum, θ'' + 0.2θ' + sin θ = 0: gravity pulls it back, friction slows it, and sin θ "
+                   "(not θ) makes the equation non-linear."),
+        "variables": [_v("t", _("time"), _T_S), _v("x₁ = θ", _("angle from the vertical"), _("rad")),
+                      _v("x₂ = θ′", _("angular velocity"), _("rad/s"))],
+        "ic_meaning": _("θ = 1 rad, θ′ = 0: the pendulum is released from rest at about 57°."),
+        "param_meaning": _pm(_("the first 10 seconds of the swing"),
+                             _("the angle stays within ±1 rad and the angular velocity within about ±0.8 rad/s"),
+                             _("each step may add an error of at most 0.001 (norm of the state)")),
+    },
+    "lotka": {
+        "story": _("Lotka–Volterra predator–prey: prey multiply on their own and are eaten, predators die out "
+                   "without prey. The two populations rise and fall in turn."),
+        "variables": [_v("t", _("time"), _("time unit")), _v("x₁ = x", _("prey population"), _("units")),
+                      _v("x₂ = y", _("predator population"), _("units"))],
+        "ic_meaning": _("2 prey and 1 predator at the start."),
+        "param_meaning": _pm(_("the first 5 time units of the populations' cycle"),
+                             _("the prey rise to about 4.3 and the predators to 3.5; b = 1 is a search band, "
+                               "the solution leaves it"),
+                             _("each step may add an error of at most 0.01 (norm of the state)")),
+    },
+    "vanderpol": {
+        "story": _("The Van der Pol oscillator (μ = 1) from electronics: it feeds energy in at small amplitudes and "
+                   "removes it at large ones, so it settles into a self-sustained oscillation (limit cycle)."),
+        "variables": [_v("t", _("time"), _T_S), _v("x₁ = u", _("voltage / displacement"), _("V")),
+                      _v("x₂ = u′", _("its rate of change"), _("V/s"))],
+        "ic_meaning": _("u = 1, u′ = 0 at t = 0."),
+        "param_meaning": _pm(_("the first 3 seconds, before the limit cycle is reached"),
+                             _("u stays within about ±2 and u′ within about ±2.1; b = 1 is only a search band"),
+                             _("each step may add an error of at most 0.01 (norm of the state)")),
+    },
+    "sir": {
+        "story": _("The SIR epidemic model: the population is split into susceptible, infected and recovered "
+                   "people (as fractions). Infection rate β = 0.5 per day, recovery rate γ = 0.1 per day."),
+        "variables": [_v("t", _("time"), _T_DAY), _v("x₁ = x", _("susceptible fraction"), _NONE),
+                      _v("x₂ = y", _("infected fraction"), _NONE), _v("x₃ = z", _("recovered fraction"), _NONE)],
+        "ic_meaning": _("99 % susceptible, 1 % infected, nobody recovered: the epidemic has just started."),
+        "param_meaning": _pm(_("the first 40 days of the epidemic"),
+                             _("all fractions are between 0 and 1, so a band of 1 holds the whole solution"),
+                             _("each step may add an error of at most 0.01, i.e. 1 % of the population")),
+    },
+    "seir": {
+        "story": _("The SEIR epidemic model: SIR with a latent (exposed) stage between catching the disease and "
+                   "being infectious. β = 0.5, incubation rate σ = 0.2, recovery rate γ = 0.1 per day."),
+        "variables": [_v("t", _("time"), _T_DAY), _v("x₁ = x", _("susceptible fraction"), _NONE),
+                      _v("x₂ = y", _("exposed fraction"), _NONE), _v("x₃ = z", _("infected fraction"), _NONE),
+                      _v("x₄ = w", _("recovered fraction"), _NONE)],
+        "ic_meaning": _("99 % susceptible, none exposed, 1 % infected, nobody recovered."),
+        "param_meaning": _pm(_("the first 40 days of the epidemic"),
+                             _("all fractions are between 0 and 1, so a band of 1 holds the whole solution"),
+                             _("each step may add an error of at most 0.01, i.e. 1 % of the population")),
+    },
+}
+
+
+def _attach_stories() -> None:
+    for table in (SCALAR, *LINEAR.values(), *NONLINEAR.values()):
+        for preset in table:
+            preset.update(STORIES[preset["id"]])
+
+
+_attach_stories()
+
+
 # The same examples for Taylor methods, solved with order k = 3 (the order can be changed on the page).
 TAYLOR = [{**p, "values": {**p["values"], "k": "3"}} for p in SCALAR]
 
@@ -240,7 +442,11 @@ def presets_json(problem: Problem) -> list[dict]:
     """JSON-ready presets (lazy translations evaluated in the current language)."""
     return [
         {"id": p["id"], "title": str(p["title"]), "description": str(p["description"]), "values": p["values"],
-         "components": [str(c) for c in p.get("components", [])], "exact": p.get("exact")}
+         "components": [str(c) for c in p.get("components", [])], "exact": p.get("exact"),
+         "story": str(p["story"]),
+         "variables": [{"symbol": symbol, "meaning": str(meaning), "unit": str(unit)} for symbol, meaning, unit in p["variables"]],
+         "ic_meaning": str(p["ic_meaning"]),
+         "param_meaning": {key: str(text) for key, text in p["param_meaning"].items()}}
         for p in presets_for(problem)
     ]
 
@@ -262,7 +468,7 @@ def matching_preset(problem: Problem, query, fields=None) -> dict | None:
     Only then is it named in the report and are its components called by what they stand for:
     with any value changed, the problem is the user's own and the meanings may no longer fit.
     ``fields``: the names of the page's inputs. A preset value for an input the page does not have
-    (δ on the Picard pages: the scalar examples are shared with the error-analysis pages) is not
+    (δ_L on the Picard pages: the scalar examples are shared with the error-analysis pages) is not
     sent, so it is not compared."""
     for preset in presets_json(problem):
         values = {name: str(value) for name, value in preset["values"].items()

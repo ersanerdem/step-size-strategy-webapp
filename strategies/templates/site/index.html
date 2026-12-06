@@ -9,7 +9,7 @@
       <p class="text-uppercase small fw-semibold mb-2" style="letter-spacing: .08em; color: #7fe0c4;">{% translate "Online ODE solver · Euler's method" %}</p>
       <h1 class="mb-3">Step Size Strategies</h1>
       <p class="lead mb-2">{% translate "Solve ordinary differential equations and systems with step size strategies that choose every step in advance, from a bound — and see every step." %}</p>
-      <p class="hero-text mb-2">{% translate "The strategies here choose the step size in advance, so that the local error of every step stays below a tolerance δ you set. Each result is compared with RK45, DOP853 and the same method at a fixed step; when the exact solution is known, it is drawn as a dotted line on top of the numerical one, with the global error below it. A local error below δ does not make the global error small, and the charts show how far apart the two are." %}</p>
+      <p class="hero-text mb-2">{% translate "The strategies here choose the step size in advance, so that the local error of every step stays below a tolerance δ_L you set. Each result is compared with RK45, DOP853 and the same method at a fixed step; when the exact solution is known, it is drawn as a dotted line on top of the numerical one, with the global error below it. A local error below δ_L does not make the global error small, and the charts show how far apart the two are." %}</p>
       <p class="hero-text hero-links small mb-3">{% url 'hatanalizicl' as report_url %}{% blocktranslate trimmed with pypi='<a href="https://pypi.org/project/stepsize-strategies/" target="_blank" rel="noopener">' colab='<a href="https://colab.research.google.com/github/ersanerdem/step-size-strategy-webapp/blob/main/notebooks/stepsize_strategies_demo.ipynb" target="_blank" rel="noopener">' report='<a href="'|add:report_url|add:'?example=logistic">'|safe %}Repeat any result with the stepsize-strategies {{ pypi }}Python package</a>, try it in {{ colab }}Google Colab</a>, and save it as a {{ report }}PDF report</a>.{% endblocktranslate %}</p>
       <p class="mb-4 small" style="color: rgba(255,255,255,.7);">Ersan ERDEM</p>
       <div class="d-flex flex-wrap gap-2">
@@ -67,7 +67,7 @@
           <div class="card-body d-flex flex-column">
             <span class="feature-icon mb-3"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
             <h3 class="h6 mb-2">{% translate "Existence and uniqueness are known" %}</h3>
-            <p class="small text-body-secondary flex-grow-1">{% translate "The step keeps the next point in Picard's rectangle, or the local error of every Euler step below δ." %}</p>
+            <p class="small text-body-secondary flex-grow-1">{% translate "The step keeps the next point in Picard's rectangle, or the local error of every Euler step below δ_L." %}</p>
             <div class="choose-links"><a href="{% url 'picardcl' %}">{% translate "Picard theorem" %}</a><a href="{% url 'hatanalizicl' %}">{% translate "Error analysis" %}</a></div>
           </div>
         </div>
@@ -87,7 +87,7 @@
           <div class="card-body d-flex flex-column">
             <span class="feature-icon mb-3"><i class="bi bi-lightning" aria-hidden="true"></i></span>
             <h3 class="h6 mb-2">{% translate "Fewer, larger steps" %}</h3>
-            <p class="small text-body-secondary flex-grow-1">{% translate "Taylor methods of order 2 to 4 reach the same δ with far fewer steps than Euler's method." %}</p>
+            <p class="small text-body-secondary flex-grow-1">{% translate "Taylor methods of order 2 to 4 reach the same δ_L with far fewer steps than Euler's method." %}</p>
             <div class="choose-links"><a href="{% url 'taylorcl' %}">{% translate "Taylor methods" %}</a></div>
           </div>
         </div>
@@ -105,7 +105,7 @@
     </div>
     <p class="choose-compare small mt-3 mb-0">
       <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
-      {% translate "Every solver with a tolerance δ can also solve the same problem with RK45 and DOP853 and show how far each step stays below δ." %}
+      {% translate "Every solver with a tolerance δ_L can also solve the same problem with RK45 and DOP853 and show how far each step stays below δ_L." %}
       <a href="{% url 'rkdp' %}">{% translate "How do they differ?" %}</a>
     </p>
   </section>
