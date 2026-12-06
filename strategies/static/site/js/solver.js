@@ -72,6 +72,7 @@
   }
 
   function formatNumber(value, isIndex) {
+    if (value === null || value === undefined) { return "—"; }  /* the h of the last point t_N = T */
     if (typeof value !== "number") { return String(value); }
     if (isIndex) { return String(value); }
     if (value === 0) { return "0"; }
@@ -357,7 +358,7 @@
 
   function downloadCsv() {
     var head = state.columns.map(function (c) { return csvCell(c.plain); }).join(",");
-    var lines = state.rows.map(function (row) { return row.map(function (v) { return String(v); }).join(","); });
+    var lines = state.rows.map(function (row) { return row.map(function (v) { return v === null ? "" : String(v); }).join(","); });
     var blob = new Blob([head + "\n" + lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
     var url = URL.createObjectURL(blob);
     saveFile(url, config.slug + ".csv");
@@ -496,7 +497,7 @@
     });
     els.tableBody.innerHTML = "";
     els.tableBody.appendChild(fragment);
-    els.tableInfo.textContent = format(text.pageInfo, { page: state.page + 1, pages: pages, rows: state.rows.length });
+    els.tableInfo.textContent = format(text.pageInfo, { page: state.page + 1, pages: pages, rows: Math.max(state.rows.length - 1, 0), points: state.rows.length });
     els.prev.disabled = state.page === 0;
     els.next.disabled = state.page >= pages - 1;
   }
@@ -732,8 +733,8 @@
       body.appendChild(line);
     });
     els.reportStepsNote.textContent = cut
-      ? format(text.reportSteps, { first: REPORT_STEPS, last: REPORT_STEPS, rows: rows.length })
-      : format(text.reportAll, { rows: rows.length });
+      ? format(text.reportSteps, { first: REPORT_STEPS, last: REPORT_STEPS, rows: rows.length - 1, points: rows.length })
+      : format(text.reportAll, { rows: Math.max(rows.length - 1, 0), points: rows.length });
     typeset([head]);
   }
 

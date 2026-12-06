@@ -668,10 +668,6 @@ msgstr "En büyük yerel hata sınırı"
 msgid "Largest local error"
 msgstr "En büyük yerel hata"
 
-#: views.py:181
-msgid "Page {page} of {pages} · {rows} steps"
-msgstr "Sayfa {page} / {pages} · {rows} adım"
-
 #: views.py:182
 msgid ""
 "Connection problem. Please check your internet connection and try again."
@@ -1532,18 +1528,6 @@ msgstr "Özet"
 msgid "How to cite"
 msgstr "Nasıl atıf yapılır?"
 
-#: views.py:184
-msgid ""
-"The first {first} and the last {last} of {rows} steps. The full table is on "
-"the page and in the Excel file."
-msgstr ""
-"{rows} adımın ilk {first} ve son {last} adımı. Tablonun tamamı sayfada ve "
-"Excel dosyasında."
-
-#: views.py:185
-msgid "All {rows} steps."
-msgstr "{rows} adımın tamamı."
-
 #: about.html:87
 msgid ""
 "If you use this site or the package in your work, please cite the article. "
@@ -2251,3 +2235,19 @@ msgstr ""
 #, python-format
 msgid "Your h = %(h)s."
 msgstr "Sizin h = %(h)s."
+
+#: views.py
+msgid "Page {page} of {pages} · {rows} steps, {points} points"
+msgstr "Sayfa {page} / {pages} · {rows} adım, {points} nokta"
+
+#: views.py
+msgid ""
+"The first {first} and the last {last} of {rows} steps ({points} points). The"
+" full table is on the page and in the Excel file."
+msgstr ""
+"{rows} adımın ilk {first} ve son {last} adımı ({points} nokta). Tablonun "
+"tamamı sayfada ve Excel dosyasında."
+
+#: views.py
+msgid "All {rows} steps ({points} points)."
+msgstr "{rows} adımın tamamı ({points} nokta)."

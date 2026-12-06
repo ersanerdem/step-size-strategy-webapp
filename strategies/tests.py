@@ -248,7 +248,7 @@ class PageTests(TestCase):
         self.assertTrue(payload["ok"], payload)
         self.assertEqual([c["key"] for c in payload["columns"]], ["ite", "hi", "ti", "xi", "Bi"])
         self.assertIn("localerror", [c["id"] for c in payload["charts"]])
-        self.assertTrue(all(row[4] <= 1e-5 * (1 + 1e-12) for row in payload["rows"]))
+        self.assertTrue(all(row[4] <= 1e-5 * (1 + 1e-12) for row in payload["rows"][:-1]))  # the end point has no bound
         for _i, _h, t, x, _bound in payload["rows"]:  # exact solution 1 / (1 + 9 e^{-t})
             self.assertAlmostEqual(x, 1 / (1 + 9 * math.exp(-t)), places=4)
         bad = self.client.post(reverse("taylorcl"), {**data, "k": "9"}, **AJAX).json()
@@ -536,14 +536,14 @@ class PythonCodeTests(TestCase):
             self.assertNotIn("baselines", payload["python"], label)
         keys = [c["key"] for c in payload["columns"]]
         rows = payload["rows"]
-        self.assertEqual(sol.steps, len(rows), label)
-        np.testing.assert_array_equal(sol.h, [row[keys.index("hi")] for row in rows], err_msg=label)
+        self.assertEqual(sol.steps, len(rows) - 1, label)  # N steps, N + 1 points
+        np.testing.assert_array_equal(sol.h, [row[keys.index("hi")] for row in rows[:-1]], err_msg=label)
         if problem.family == "scalar":
-            np.testing.assert_array_equal(sol.x[:-1], [row[keys.index("xi")] for row in rows], err_msg=label)
+            np.testing.assert_array_equal(sol.x, [row[keys.index("xi")] for row in rows], err_msg=label)
         else:
             for j in range(problem.n):
                 column = keys.index(f"x{j + 1}ti")
-                np.testing.assert_array_equal(sol.x[:-1, j], [row[column] for row in rows], err_msg=label)
+                np.testing.assert_array_equal(sol.x[:, j], [row[column] for row in rows], err_msg=label)
 
     def test_code_reproduces_every_example(self):
         for problem in [p for p in PROBLEMS if not p.is_calc]:
@@ -1761,7 +1761,7 @@ class LessonBoxTests(TestCase):
 
     def test_picard_only_has_no_local_error_sentence(self):
         lesson, payload = self.lesson("picardcl", "decay")
-        steps = len(payload["rows"])
+        steps = len(payload["rows"]) - 1
         self.assertEqual(lesson, [f"The strategy reached the end (t = 10) in {steps} steps."])
         tr, _p = self.lesson("picardcl", "decay", prefix="/tr")
         translation.activate("tr")
@@ -1995,7 +1995,7 @@ class ExactBandTests(TestCase):
         self.assertEqual(error["hline"], {"y": 0.001, "label": "δ"})
         self.assertEqual(error["note"], "The strategy bounds the local error by δ; the global error can accumulate.")
         self.assertEqual(error["yaxis"]["type"], "log")
-        steps = len(payload["rows"])
+        steps = len(payload["rows"]) - 1  # the last row is the end point t_N = T
         self.assertEqual(len(error["traces"][0]["y"]), steps)  # one value per step
         self.assertEqual(len(error["traces"][0]["x"]), steps)
         self.assertNotIn("exact_note", payload)
@@ -2107,6 +2107,26 @@ class ExactBandTests(TestCase):
         self.assertEqual(payload["comparison"]["columns"][6], "Final error")
         self.assertIn("|x(T) − x_exact(T)|", payload["comparison"]["note"])
         self.assertEqual(payload["comparison"]["rows"][0][0].count("(h ="), 0)
+
+    def test_table_ends_with_the_point_t_N_equal_T(self):  # #7
+        payload = self._solve("hatanalizicl", "rc", cmp="on")
+        keys = [c["key"] for c in payload["columns"]]
+        rows = payload["rows"]
+        steps = int(next(i["value"] for i in payload["summary"] if "step" in i["label"].lower()).replace(" ", "").replace(",", ""))
+        self.assertEqual(len(rows), steps + 1)  # N steps, N + 1 points
+        last = rows[-1]
+        self.assertEqual(last[keys.index("ite")], steps)
+        self.assertIsNone(last[keys.index("hi")])  # "—" on the page, empty in the CSV
+        final_x = next(i["value"] for i in payload["summary"] if i["label"] == "Final value x")
+        self.assertEqual(format(last[keys.index("xi")], ".6g"), final_x)
+        self.assertAlmostEqual(last[-1], float(payload["comparison"]["rows"][0][6]), delta=1e-3 * last[-1])  # same as "Final error"
+
+    def test_system_table_has_the_end_point_row_too(self):  # #7
+        payload = self._solve("sisalgocl1", "spring")
+        keys = [c["key"] for c in payload["columns"]]
+        self.assertIsNone(payload["rows"][-1][keys.index("hi")])
+        self.assertIsNotNone(payload["rows"][-1][keys.index("x1ti")])
+        self.assertEqual(payload["rows"][-1][0], len(payload["rows"]) - 1)
 
     def test_t_times_x_columns_equal_the_csv_rows(self):
         problem, preset = self.preset("hatanalizicl", "decay")
