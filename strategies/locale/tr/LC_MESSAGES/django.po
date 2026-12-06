@@ -409,10 +409,6 @@ msgstr "x' = x(1 − x): taşıma kapasitesi 1'de doyuma ulaşan büyüme."
 msgid "Newton's law of cooling"
 msgstr "Newton'un soğuma yasası"
 
-#: presets.py:53
-msgid "A 90 °C object in a 20 °C room: x' = −0.3 (x − 20)."
-msgstr "20 °C'lik bir odada 90 °C'lik bir cisim: x' = −0.3 (x − 20)."
-
 #: presets.py:59
 msgid "Radioactive decay"
 msgstr "Radyoaktif bozunma"
@@ -1513,10 +1509,6 @@ msgstr "Rapor (PDF)"
 msgid "Created on"
 msgstr "Oluşturulma tarihi:"
 
-#: solver.html:249
-msgid "Parameters"
-msgstr "Parametreler"
-
 #: solver.html:250
 msgid "Step size formula"
 msgstr "Adım genişliği formülü"
@@ -2285,14 +2277,6 @@ msgstr "x(0) = 1: durum 1 değerinden başlar."
 msgid "the solution is sought on [0, 1]"
 msgstr "çözüm [0, 1] üzerinde aranır"
 
-#: strategies/presets.py:220
-msgid ""
-"the exact solution reaches 2e − 2 ≈ 3.44, so b = 1 is only a search band; "
-"the strategy uses it to bound the derivatives"
-msgstr ""
-"kesin çözüm 2e − 2 ≈ 3,44 değerine ulaşır; bu nedenle b = 1 yalnızca bir "
-"arama bandıdır; strateji bunu türevleri sınırlamak için kullanır"
-
 #: strategies/presets.py:222 strategies/presets.py:262
 msgid "each step may add an error of at most 0.001 (dimensionless)"
 msgstr "her adım en fazla 0,001 hata ekleyebilir (birimsiz)"
@@ -2333,14 +2317,6 @@ msgstr "x(0) = 0,1: popülasyon taşıma kapasitesinin %10'u ile başlar."
 #: strategies/presets.py:229
 msgid "the first 8 time units of growth"
 msgstr "büyümenin ilk 8 zaman birimi"
-
-#: strategies/presets.py:230
-msgid ""
-"x stays between 0.1 and 1, so a band of ±1 around x₀ contains the whole "
-"solution"
-msgstr ""
-"x, 0,1 ile 1 arasında kalır; bu nedenle x₀ çevresindeki ±1 bandı tüm çözümü "
-"içerir"
 
 #: strategies/presets.py:231
 msgid ""
@@ -2391,14 +2367,6 @@ msgstr "x(0) = 90: cisim başlangıçta 90 °C sıcaklıktadır."
 msgid "the first 15 minutes of cooling"
 msgstr "soğumanın ilk 15 dakikası"
 
-#: strategies/presets.py:240
-msgid ""
-"the temperature falls from 90 °C to about 20.5 °C, a drop of 70 °C; b = 10 "
-"°C is a search band, the solution leaves it"
-msgstr ""
-"sıcaklık 90 °C'den yaklaşık 20,5 °C'ye düşer, yani 70 °C düşüş; b = 10 °C "
-"bir arama bandıdır, çözüm bu bandı terk eder"
-
 #: strategies/presets.py:242
 msgid "each step may add an error of at most 0.01 °C"
 msgstr "her adım en fazla 0,01 °C hata ekleyebilir"
@@ -2438,14 +2406,6 @@ msgstr "x(0) = 100: başlangıçta 100 birim vardır."
 msgid "the first 10 time units (about 7 half-lives)"
 msgstr "ilk 10 zaman birimi (yaklaşık 7 yarılanma ömrü)"
 
-#: strategies/presets.py:251
-msgid ""
-"the amount falls from 100 to 0.7, a drop of about 99; b = 10 is a search "
-"band, the solution leaves it"
-msgstr ""
-"miktar 100'den 0,7'ye düşer, yani yaklaşık 99 düşüş; b = 10 bir arama "
-"bandıdır, çözüm bu bandı terk eder"
-
 #: strategies/presets.py:253
 msgid "each step may add an error of at most 0.01 units"
 msgstr "her adım en fazla 0,01 birim hata ekleyebilir"
@@ -2463,12 +2423,6 @@ msgstr ""
 #: strategies/presets.py:259
 msgid "x(0) = 0: the state starts at zero."
 msgstr "x(0) = 0: durum sıfırdan başlar."
-
-#: strategies/presets.py:261
-msgid "x stays below 0.4 on [0, 1], so b = 1 contains the solution"
-msgstr ""
-"[0, 1] üzerinde x, 0,4 değerinin altında kalır; bu nedenle b = 1 çözümü "
-"içerir"
 
 #: strategies/presets.py:265
 msgid ""
@@ -2503,14 +2457,6 @@ msgstr "x(0) = 0: kondansatör t = 0 anında boştur."
 msgid "the first 10 seconds of the circuit's operation"
 msgstr "devrenin çalışmasının ilk 10 saniyesi"
 
-#: strategies/presets.py:271
-msgid ""
-"the voltage stays within about ±0.71 V, so |x − x₀| ≤ 1 V contains the "
-"solution"
-msgstr ""
-"gerilim yaklaşık ±0,71 V içinde kalır; bu nedenle |x − x₀| ≤ 1 V çözümü "
-"içerir"
-
 #: strategies/presets.py:272
 msgid "each step may add an error of at most 1 mV"
 msgstr "her adım en fazla 1 mV hata ekleyebilir"
@@ -2541,14 +2487,6 @@ msgstr "Konum 1, hız 0: kütle 1 m yana çekilir ve serbest bırakılır."
 msgid "one full period (2π ≈ 6.28 s)"
 msgstr "bir tam periyot (2π ≈ 6,28 s)"
 
-#: strategies/presets.py:281
-msgid ""
-"the position stays within ±1 m, so a band of 1 around the start holds the "
-"motion"
-msgstr ""
-"konum ±1 m içinde kalır; bu nedenle başlangıç çevresindeki 1 bandı hareketi "
-"içerir"
-
 #: strategies/presets.py:282
 msgid "each step may add an error of at most 0.001 m (norm of the state)"
 msgstr "her adım en fazla 0,001 m hata ekleyebilir (durum vektörünün normu)"
@@ -2577,14 +2515,6 @@ msgstr "Yer değiştirme 1 m, hız 0: yay 1 m gerilir ve serbest bırakılır."
 #: strategies/presets.py:290 strategies/presets.py:330
 msgid "the first 10 seconds of the motion"
 msgstr "hareketin ilk 10 saniyesi"
-
-#: strategies/presets.py:291
-msgid ""
-"the displacement stays within ±1 m; the velocity reaches about 1.7 m/s, "
-"beyond a band of 1"
-msgstr ""
-"yer değiştirme ±1 m içinde kalır; hız yaklaşık 1,7 m/s'ye ulaşır, bu da 1 "
-"bandının ötesindedir"
 
 #: strategies/presets.py:292 strategies/presets.py:322
 #: strategies/presets.py:332
@@ -2624,14 +2554,6 @@ msgstr "q = 1, i = 0: kondansatör dolu ve t = 0 anında akım akmaz."
 msgid "the first 5 seconds after the circuit is closed"
 msgstr "devre kapatıldıktan sonraki ilk 5 saniye"
 
-#: strategies/presets.py:301
-msgid ""
-"the charge stays within ±1 C; the current reaches about −2.1 A, beyond a "
-"band of 1"
-msgstr ""
-"yük ±1 C içinde kalır; akım yaklaşık −2,1 A'e ulaşır, bu da 1 bandının "
-"ötesindedir"
-
 #: strategies/presets.py:302 strategies/presets.py:353
 #: strategies/presets.py:363
 msgid "each step may add an error of at most 0.01 (norm of the state)"
@@ -2652,10 +2574,6 @@ msgstr "Yalnızca A vardır (1 birim); B ve C henüz oluşmamıştır."
 #: strategies/presets.py:310
 msgid "the first 10 time units, until almost everything has become C"
 msgstr "neredeyse her şey C'ye dönüşene kadar ilk 10 zaman birimi"
-
-#: strategies/presets.py:311
-msgid "every amount stays between 0 and 1, so a band of 1 holds them"
-msgstr "her miktar 0 ile 1 arasında kalır; bu nedenle 1 bandı bunları içerir"
 
 #: strategies/presets.py:312
 msgid "each step may add an error of at most 0.001 units"
@@ -2689,11 +2607,6 @@ msgstr "u = 1, u′ = 0, u″ = 0 (t = 0 anında)."
 msgid "the solution is sought on [0, 5]"
 msgstr "çözüm [0, 5] üzerinde aranır"
 
-#: strategies/presets.py:321
-msgid "u and its derivatives stay within about ±1, so a band of 1 holds them"
-msgstr ""
-"u ve türevleri yaklaşık ±1 içinde kalır; bu nedenle 1 bandı bunları içerir"
-
 #: strategies/presets.py:325
 msgid ""
 "Two equal masses between three identical springs (walls at both ends). Their"
@@ -2717,11 +2630,6 @@ msgid ""
 msgstr ""
 "Kütle 1, 1 m yer değiştirir; kütle 2 yerinde durur; her ikisi de sıfır hızla"
 " başlar."
-
-#: strategies/presets.py:331
-msgid "the displacements stay within ±1 m, so a band of 1 holds them"
-msgstr ""
-"yer değiştirmeler ±1 m içinde kalır; bu nedenle 1 bandı bunları içerir"
 
 #: strategies/presets.py:335
 msgid ""
@@ -2757,12 +2665,6 @@ msgstr ""
 msgid "the first 10 seconds of the swing"
 msgstr "sallanmanın ilk 10 saniyesi"
 
-#: strategies/presets.py:341
-msgid ""
-"the angle stays within ±1 rad and the angular velocity within about ±0.8 "
-"rad/s"
-msgstr "açı ±1 rad içinde, açısal hız yaklaşık ±0,8 rad/s içinde kalır"
-
 #: strategies/presets.py:345
 msgid ""
 "Lotka–Volterra predator–prey: prey multiply on their own and are eaten, "
@@ -2786,14 +2688,6 @@ msgstr "Başlangıçta 2 av ve 1 avcı."
 #: strategies/presets.py:350
 msgid "the first 5 time units of the populations' cycle"
 msgstr "popülasyonların döngüsünün ilk 5 zaman birimi"
-
-#: strategies/presets.py:351
-msgid ""
-"the prey rise to about 4.3 and the predators to 3.5; b = 1 is a search band,"
-" the solution leaves it"
-msgstr ""
-"avlar yaklaşık 4,3'e, avcılar 3,5'e yükselir; b = 1 bir arama bandıdır, "
-"çözüm bu bandı terk eder"
 
 #: strategies/presets.py:356
 msgid ""
@@ -2824,14 +2718,6 @@ msgstr "u = 1, u′ = 0 (t = 0 anında)."
 #: strategies/presets.py:361
 msgid "the first 3 seconds, before the limit cycle is reached"
 msgstr "limit döngüsüne ulaşılmadan önceki ilk 3 saniye"
-
-#: strategies/presets.py:362
-msgid ""
-"u stays within about ±2 and u′ within about ±2.1; b = 1 is only a search "
-"band"
-msgstr ""
-"u yaklaşık ±2 içinde, u′ yaklaşık ±2,1 içinde kalır; b = 1 yalnızca bir "
-"arama bandıdır"
 
 #: strategies/presets.py:366
 msgid ""
@@ -2864,11 +2750,6 @@ msgstr "%99 duyarlı, %1 enfekte, iyileşen yok: salgın yeni başlamıştır."
 #: strategies/presets.py:371 strategies/presets.py:382
 msgid "the first 40 days of the epidemic"
 msgstr "salgının ilk 40 günü"
-
-#: strategies/presets.py:372 strategies/presets.py:383
-msgid ""
-"all fractions are between 0 and 1, so a band of 1 holds the whole solution"
-msgstr "tüm oranlar 0 ile 1 arasındadır; bu nedenle 1 bandı tüm çözümü içerir"
 
 #: strategies/presets.py:373 strategies/presets.py:384
 msgid "each step may add an error of at most 0.01, i.e. 1 % of the population"
@@ -2904,22 +2785,6 @@ msgstr "Gözlem t = %(t0)s%(unit)s anında başlar."
 #: strategies/services.py:246
 msgid "Length of the interval: the solution is sought on [t₀, t₀ + a]."
 msgstr "Aralığın uzunluğu: çözüm [t₀, t₀ + a] üzerinde aranır."
-
-#: strategies/services.py:248
-msgid ""
-"Half-height of the search rectangle R: |x − x₀| ≤ b; the derivative bounds M"
-" are taken in R."
-msgstr ""
-"Arama dikdörtgeni R'nin yarı yüksekliği: |x − x₀| ≤ b; türev sınırları M, R "
-"içinde alınır."
-
-#: strategies/services.py:250
-msgid ""
-"Radius of the search region around X₀; the bounds on X, φ and dφ/dt are "
-"taken in it."
-msgstr ""
-"X₀ çevresindeki arama bölgesinin yarıçapı; X, φ ve dφ/dt üzerindeki sınırlar"
-" bu bölgede alınır."
 
 #: strategies/services.py:251
 msgid ""
@@ -2973,3 +2838,128 @@ msgstr[0] ""
 "t = %(t)s%(tunit)s anında: %(values)s. Strateji %(steps)d adım kullandı."
 msgstr[1] ""
 "t = %(t)s%(tunit)s anında: %(values)s. Strateji %(steps)d adım kullandı."
+
+msgid "the last step was shortened to reach T"
+msgstr "son adım T'ye ulaşmak için kısaltıldı"
+
+msgid "active"
+msgstr "aktif"
+
+msgid ""
+"Half-height of the search rectangle R_i = {|t − t_i| ≤ a, |x − x_i| ≤ b} "
+"around the current point (t_i, x_i); the derivative bounds M are taken in "
+"R_i."
+msgstr ""
+"Mevcut nokta (t_i, x_i) çevresindeki arama dikdörtgeni R_i = {|t − t_i| ≤ a,"
+" |x − x_i| ≤ b} için yarı yükseklik; türev sınırları M, R_i içinde alınır."
+
+msgid ""
+"Radius of the search region around the current state X_i; the bounds on X, φ"
+" and dφ/dt are taken in it."
+msgstr ""
+"Mevcut durum X_i çevresindeki arama bölgesinin yarıçapı; X, φ ve dφ/dt için "
+"sınırlar bu bölgede alınır."
+
+msgid "The steps were limited by: %(counts)s"
+msgstr "Adımlar şu şekilde sınırlandı: %(counts)s"
+
+msgid "Taylor method of order %(k)d; the local error is O(h%(p)s)."
+msgstr "Taylor yöntemi, mertebe %(k)d; yerel hata O(h%(p)s)."
+
+msgid "The first step was limited by %(term)s"
+msgstr "İlk adım %(term)s tarafından sınırlandı"
+
+msgid "The first %(n)d steps were limited by %(term)s"
+msgstr "İlk %(n)d adımı %(term)s sınırladı"
+
+msgid "Final population"
+msgstr "Son nüfus"
+
+msgid "Final temperature"
+msgstr "Son sıcaklık"
+
+msgid "Final amount"
+msgstr "Son miktar"
+
+msgid "Final voltage"
+msgstr "Son gerilim"
+
+msgid "x may change by at most %(b)s in one step."
+msgstr "Bir adımda x en fazla %(b)s değişebilir."
+
+msgid "The population fraction may change by at most %(b)s in one step."
+msgstr "Bir adımda nüfus oranı en fazla %(b)s değişebilir."
+
+msgid "The temperature may change by at most %(b)s °C in one step."
+msgstr "Bir adımda sıcaklık en fazla %(b)s °C değişebilir."
+
+msgid "The amount may change by at most %(b)s units in one step."
+msgstr "Bir adımda miktar en fazla %(b)s birim değişebilir."
+
+msgid "The capacitor voltage may change by at most %(b)s V in one step."
+msgstr "Bir adımda kondansatör gerilimi en fazla %(b)s V değişebilir."
+
+msgid ""
+"The position (m) and the velocity (m/s) may each change by at most %(b)s in "
+"one step."
+msgstr ""
+"Bir adımda konum (m) ve hız (m/s) her biri en fazla %(b)s değişebilir."
+
+msgid ""
+"The displacement (m) and the velocity (m/s) may each change by at most %(b)s"
+" in one step."
+msgstr ""
+"Bir adımda yer değiştirme (m) ve hız (m/s) her biri en fazla %(b)s "
+"değişebilir."
+
+msgid ""
+"The charge (C) and the current (A) may each change by at most %(b)s in one "
+"step."
+msgstr "Bir adımda yük (C) ve akım (A) her biri en fazla %(b)s değişebilir."
+
+msgid "Each amount may change by at most %(b)s units in one step."
+msgstr "Bir adımda her miktar en fazla %(b)s birim değişebilir."
+
+msgid "u, u′ and u″ may each change by at most %(b)s in one step."
+msgstr "Bir adımda u, u′ ve u″ her biri en fazla %(b)s değişebilir."
+
+msgid ""
+"Each position (m) and velocity (m/s) may change by at most %(b)s in one "
+"step."
+msgstr "Bir adımda her konum (m) ve hız (m/s) en fazla %(b)s değişebilir."
+
+msgid ""
+"The angle (rad) and the angular velocity (rad/s) may each change by at most "
+"%(b)s in one step."
+msgstr ""
+"Bir adımda açı (rad) ve açısal hız (rad/s) her biri en fazla %(b)s "
+"değişebilir."
+
+msgid "Each population may change by at most %(b)s units in one step."
+msgstr "Bir adımda her popülasyon en fazla %(b)s birim değişebilir."
+
+msgid "u and u′ may each change by at most %(b)s in one step."
+msgstr "Bir adımda u ve u′ her biri en fazla %(b)s değişebilir."
+
+msgid "Each fraction may change by at most %(b)s in one step."
+msgstr "Bir adımda her oran en fazla %(b)s değişebilir."
+
+msgid "T (last step)"
+msgstr "T (son adım)"
+
+msgid "The step was limited by %(term)s"
+msgid_plural "All %(n)d steps were limited by %(term)s"
+msgstr[0] "Adım %(term)s tarafından sınırlandı"
+msgstr[1] "Tüm %(n)d adım %(term)s tarafından sınırlandı"
+
+msgid "the next %(n)d step by %(term)s"
+msgid_plural "the next %(n)d steps by %(term)s"
+msgstr[0] "sonraki %(n)d adımı %(term)s"
+msgstr[1] "sonraki %(n)d adımı %(term)s"
+
+msgid ""
+"A 90 °C object in a 20 °C room: x' = −k_c (x − T_a) with k_c = 0.3 1/min, "
+"T_a = 20 °C."
+msgstr ""
+"20 °C'lik bir odada 90 °C'lik bir cisim: x' = −k_c (x − T_a), burada k_c = "
+"0.3 1/dk ve T_a = 20 °C."

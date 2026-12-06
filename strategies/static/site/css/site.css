@@ -227,6 +227,7 @@ mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width:
 .form-text { font-size: 0.8rem; }
 .results-empty { min-height: 22rem; }
 .results-empty .bi { font-size: 2.6rem; color: var(--brand); }
+.summary-grid, .lesson-box { break-inside: avoid; } /* the summary and the lesson never split across pages (#9) */
 .summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.6rem; }
 .summary-item { background: var(--surface-muted); border-radius: 0.6rem; padding: 0.55rem 0.75rem; min-width: 0; }
 .summary-item .label { font-size: 0.72rem; color: var(--bs-secondary-color); text-transform: uppercase; letter-spacing: 0.03em; }
